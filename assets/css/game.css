@@ -1,0 +1,107 @@
+/* =========================================
+TELA DO JOGO E CHAT (OCULTA INICIALMENTE)
+========================================= */
+#game-screen {
+display: none;
+width: 100vw;
+height: 100vh;
+flex-direction: column;
+background: var(--bg-dark);
+overflow: hidden;
+}
+
+#game-view {
+flex: 1;
+position: relative;
+display: flex;
+justify-content: center;
+align-items: center;
+background: #050505;
+}
+
+canvas {
+max-width: 100%;
+max-height: 100%;
+box-shadow: 0 0 30px rgba(0,0,0,0.9);
+border-bottom: 4px solid var(--wood-dark);
+}
+
+#chat-interface {
+height: 200px;
+background: var(--ui-bg);
+border-top: 2px solid var(--amber-intense);
+display: flex;
+flex-direction: column;
+padding: 15px 30px;
+box-shadow: 0 -10px 20px rgba(0,0,0,0.8);
+font-family: 'Roboto', sans-serif;
+}
+
+.chat-controls {
+display: flex;
+gap: 15px;
+margin-bottom: 10px;
+align-items: center;
+}
+
+.chat-controls label {
+font-family: 'Press Start 2P', monospace;
+font-size: 0.6rem;
+color: var(--amber-glow);
+margin: 0;
+}
+
+#target-select {
+font-family: 'Roboto', sans-serif;
+font-weight: 500;
+font-size: 1rem;
+padding: 8px;
+border-radius: 4px;
+background: #1a1a1a;
+color: var(--text-light);
+border: 1px solid var(--wood-mid);
+width: 250px;
+}
+
+.chat-input-area {
+display: flex;
+gap: 15px;
+flex: 1;
+}
+
+#chat-input {
+flex: 1;
+resize: none;
+font-family: 'Roboto', sans-serif;
+font-size: 1.1rem;
+padding: 12px;
+border-radius: 6px;
+background: rgba(0, 0, 0, 0.7);
+border: 1px solid var(--wood-mid);
+color: white;
+outline: none;
+}
+
+#chat-input:focus {
+border-color: var(--accent-cyan);
+box-shadow: 0 0 10px rgba(46, 196, 182, 0.2);
+}
+
+#btn-send {
+background: var(--accent-cyan);
+color: #000;
+font-family: 'Press Start 2P', monospace;
+font-size: 0.8rem;
+padding: 0 30px;
+border: none;
+border-radius: 6px;
+cursor: pointer;
+transition: all 0.2s;
+}
+
+#btn-send:hover {
+background: #fff;
+box-shadow: 0 0 15px var(--accent-cyan);
+}
+
+

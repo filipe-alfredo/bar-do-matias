@@ -1,0 +1,173 @@
+(function (Boteco) {
+  'use strict';
+
+  const C = Boteco.constants;
+  const defaults = Boteco.defaults;
+  const storage = Boteco.storage;
+  const state = Boteco.state;
+  const configScreen = Boteco.ui && Boteco.ui.configScreen;
+  const history = Boteco.chat && Boteco.chat.history;
+  const chatView = Boteco.ui && Boteco.ui.chatView;
+  const auto = Boteco.chat && Boteco.chat.auto;
+  const controller = Boteco.chat && Boteco.chat.controller;
+  const renderer = Boteco.scene && Boteco.scene.renderer;
+  const characters = Boteco.scene && Boteco.scene.characters;
+  const catalog = Boteco.catalog;
+  const random = Boteco.random;
+  const color = Boteco.color;
+  const text = Boteco.text;
+
+  function bindChat() {
+    const btnSend = document.getElementById('btn-send');
+    const input = document.getElementById('chat-input');
+    const clear = document.getElementById('btn-clear-chat');
+    if (btnSend && controller && controller.sendMessage) btnSend.addEventListener('click', controller.sendMessage);
+    if (input) {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (controller && controller.sendMessage) controller.sendMessage();
+        }
+      });
+    }
+    if (clear) {
+      clear.addEventListener('click', () => {
+        if (!confirm('Limpar o histórico desta conversa neste navegador?')) return;
+        if (history && history.clear) history.clear(); else if (state) { state.conversationHistory = []; if (storage && storage.clearHistory) storage.clearHistory(); if (chatView && chatView.renderConversation) chatView.renderConversation([]); }
+        if (Array.isArray(state && state.activeCharacters)) {
+          state.activeCharacters.forEach(c => { c.currentMessage = null; c.messageTimeout = 0; });
+        }
+      });
+    }
+  }
+
+  function bindStart() {
+    const btn = document.getElementById('btn-start');
+    if (btn) btn.addEventListener('click', startGame);
+  }
+
+  function bindBackConfig() {
+    const btn = document.getElementById('btn-back-config');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        document.getElementById('game-screen').style.display = 'none';
+        document.getElementById('config-screen').style.display = 'block';
+        if (renderer && renderer.stop) renderer.stop();
+        if (state && state.auto && state.auto.timer) { clearTimeout(state.auto.timer); state.auto.timer = null; }
+      });
+    }
+  }
+
+  function bindAutoToggle() {
+    if (auto && auto.bindToggle) auto.bindToggle();
+  }
+
+  function startGame() {
+    if (!state) return;
+    const config = state.config || {};
+    if (!Array.isArray(config.agents) || config.agents.length === 0) { alert('Adicione ao menos um cliente!'); return; }
+    if (!config.barman || !Array.isArray(config.barman.skills) || config.barman.skills.length === 0) { alert('Matias está sem skills (adicione ao menos uma)!'); return; }
+    for (let i = 0; i < config.agents.length; i++) {
+      if (!Array.isArray(config.agents[i].skills) || config.agents[i].skills.length === 0) {
+        alert(`O cliente '${config.agents[i].name}' está sem assunto (adicione skills)!`);
+        return;
+      }
+    }
+    if (config) config.apiKey = '';
+    if (history && history.load) history.load();
+    document.getElementById('config-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'flex';
+    state.activeCharacters = [];
+    const allProv = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
+    const allModels = catalog && catalog.ALL_MODELS ? catalog.ALL_MODELS : [{ provider: 'Gemini', model: '' }];
+    const barmanProvider = allProv[config.barman.provider] ? config.barman.provider : allModels[0].provider;
+    const barmanModels = allProv[barmanProvider] || [];
+    const barmanModel = barmanModels.includes(config.barman.model) ? config.barman.model : (barmanModels[0] || allModels[0].model);
+    state.activeCharacters.push({
+      ...config.barman,
+      provider: barmanProvider,
+      model: barmanModel,
+      x: 640, y: 250, scale: 1.1, zIndex: 0, turn: 1, headTurn: 1,
+      drunk: 0,
+      visuals: {
+        skinColor: '#c68642',
+        shirtColor: '#1a1a1a',
+        hasBeret: true,
+        hairColor: '#2c222b',
+        hairStyle: 'short'
+      },
+      currentMessage: 'Boa noite! O que vão beber hoje?',
+      messageTimeout: Date.now() + 5000
+    });
+    const startX = 250;
+    const spacing = 220;
+    const rand = random && random.hashStr ? random.hashStr : (s => { let h=5381; const str=String(s); for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))>>>0; return h; });
+    const pickHair = color && color.pickHairColor ? color.pickHairColor : () => '#4a3628';
+    (config.agents || []).forEach((agent, index) => {
+      const hs = rand(agent.id + agent.name);
+      const hairPool = agent.gender === 'homem' ? ['short', 'short', 'spiky', 'curly', 'bald'] : agent.gender === 'mulher' ? ['long', 'long', 'curly', 'short'] : C.HAIR_STYLES;
+      const defaultHair = C.HAIR_STYLES.includes(agent.hairStyle) ? agent.hairStyle : hairPool[hs % hairPool.length];
+      const provider = allProv[agent.provider] ? agent.provider : allModels[0].provider;
+      const models = allProv[provider] || [];
+      const model = models.includes(agent.model) ? agent.model : (models[0] || allModels[0].model);
+      state.activeCharacters.push({
+        ...agent,
+        provider,
+        model,
+        x: startX + (index * spacing),
+        y: 380,
+        scale: 1.0 + (hs % 10) / 100,
+        phase: (hs % 100) / 10,
+        turn: 0,
+        headTurn: 0,
+        faceUntil: 0,
+        drunk: 0,
+        zIndex: 1,
+        visuals: {
+          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[Math.floor(Math.random() * C.SKIN_TONES.length)],
+          hairColor: agent.hairColor in C.HAIR_NAMED ? agent.hairColor : pickHair(hs >>> 2, C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[3]),
+          beard: C.BEARD_TYPES.includes(agent.beard) ? agent.beard : 'none',
+          mustache: agent.mustache === 'sim',
+          glasses: C.GLASSES_TYPES.includes(agent.glasses) ? agent.glasses : 'none',
+          shirtColor: C.SHIRT_COLORS[(hs >>> 5) % C.SHIRT_COLORS.length],
+          hairStyle: defaultHair,
+          hasBeret: false
+        },
+        currentMessage: null,
+        messageTimeout: 0
+      });
+    });
+    const select = document.getElementById('target-select');
+    if (select) {
+      let options = `<option value="todos">Todos no Bar</option><option value="matias">Matias (Barman)</option>`;
+      (config.agents || []).forEach(a => {
+        const esc = text && text.escapeHTML ? text.escapeHTML(a.name) : a.name;
+        options += `<option value="${text && text.escapeHTML ? text.escapeHTML(a.id) : a.id}">${esc}</option>`;
+      });
+      select.innerHTML = options;
+    }
+    if (auto && auto.schedule) auto.schedule();
+    if (renderer && renderer.start) renderer.start();
+  }
+
+  function init() {
+    if (!state) return;
+    const loaded = storage && storage.loadConfig ? storage.loadConfig() : null;
+    if (loaded) {
+      state.config = loaded;
+    } else {
+      if (defaults) {
+        if (!Array.isArray(state.config.agents) || state.config.agents.length === 0) {
+          state.config.agents = defaults.createSampleAgents ? defaults.createSampleAgents() : [];
+        }
+      }
+    }
+    if (configScreen && configScreen.init) configScreen.init();
+    bindChat();
+    bindStart();
+    bindBackConfig();
+    bindAutoToggle();
+  }
+
+  Boteco.app = { init, startGame, bindChat, bindStart, bindBackConfig };
+})(window.Boteco = window.Boteco || {});

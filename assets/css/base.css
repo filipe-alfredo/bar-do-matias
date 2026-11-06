@@ -1,0 +1,120 @@
+/* =========================================
+VARIÁVEIS DE ESTÉTICA GERAL
+========================================= */
+:root {
+--bg-dark: #100b09;
+--wood-dark: #24140f;
+--wood-mid: #553321;
+--wood-light: #815035;
+--amber-glow: #ffd08a;
+--amber-intense: #ff9f43;
+--neon-red: #f06458;
+--accent-cyan: #77d8c4;
+--text-light: #fff6e9;
+--text-muted: #c1afa0;
+--ui-bg: rgba(25, 16, 12, 0.94);
+--panel-border: rgba(255, 208, 138, 0.22);
+}
+
+body {
+margin: 0;
+padding: 0;
+background-color: var(--bg-dark);
+color: var(--text-light);
+font-family: 'VT323', monospace;
+min-height: 100vh;
+display: flex;
+justify-content: center;
+align-items: center;
+background-image: radial-gradient(circle at 50% 0%, rgba(255, 140, 66, 0.1) 0%, transparent 60%);
+}
+
+h1, h2, h3 {
+font-family: 'Press Start 2P', monospace;
+text-transform: uppercase;
+font-weight: normal;
+}
+
+/* =========================================
+TELA DE CONFIGURAÇÃO (TELAS ALTERNADAS)
+========================================= */
+#config-screen {
+max-width: 900px;
+width: 90%;
+margin: 20px auto;
+background: var(--ui-bg);
+border: 2px solid var(--wood-light);
+box-shadow: inset 0 0 50px rgba(0,0,0,0.8), 0 0 15px rgba(255, 179, 71, 0.1);
+border-radius: 8px;
+padding: 30px;
+display: block;
+max-height: 90vh;
+overflow-y: auto;
+}
+
+#config-screen h1 {
+color: var(--amber-glow);
+text-align: center;
+font-size: 1.5rem;
+text-shadow: 0 0 10px var(--amber-intense), 0 0 20px var(--neon-red);
+margin-bottom: 40px;
+}
+
+.section {
+border-bottom: 2px dashed var(--wood-mid);
+padding-bottom: 25px;
+margin-bottom: 25px;
+}
+
+.section-title { color: var(--accent-cyan); font-size: 1rem; margin-bottom: 20px; text-shadow: 0 0 5px rgba(46, 196, 182, 0.5); }
+.form-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+label { color: var(--amber-glow); margin-bottom: 5px; font-size: 1.2rem; }
+
+input, select {
+background-color: rgba(0, 0, 0, 0.6);
+border: 1px solid var(--wood-mid);
+color: var(--text-light);
+font-family: 'VT323', monospace;
+font-size: 1.2rem;
+padding: 8px 12px;
+border-radius: 4px;
+outline: none;
+transition: all 200ms ease;
+}
+
+input:focus, select:focus { border-color: var(--amber-intense); box-shadow: 0 0 8px rgba(255, 140, 66, 0.4); }
+.warning { color: var(--neon-red); font-size: 1rem; margin-top: 5px; opacity: 0.8; }
+.input-with-btn { display: flex; gap: 10px; }
+.input-with-btn input { flex: 1; }
+
+.card {
+background: linear-gradient(135deg, var(--wood-dark), rgba(18, 10, 6, 0.9));
+border: 1px solid var(--wood-mid);
+border-left: 4px solid var(--accent-cyan);
+padding: 15px;
+border-radius: 6px;
+margin-bottom: 15px;
+position: relative;
+}
+
+.card.barman { border-left-color: var(--amber-intense); }
+.badge { position: absolute; top: 10px; right: 10px; background: var(--amber-intense); color: var(--bg-dark); font-family: 'Press Start 2P', monospace; font-size: 0.6rem; padding: 5px 8px; border-radius: 3px; }
+
+button {
+background-color: var(--wood-mid); color: var(--text-light); border: 1px solid var(--wood-light);
+font-family: 'VT323', monospace; font-size: 1.2rem; padding: 10px 20px; cursor: pointer; border-radius: 4px; transition: all 200ms ease;
+}
+button:hover:not(:disabled) { background-color: var(--wood-light); box-shadow: 0 0 10px var(--amber-glow); transform: translateY(-2px); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-danger { background-color: rgba(230, 57, 70, 0.2); border-color: var(--neon-red); color: var(--neon-red); }
+.btn-danger:hover:not(:disabled) { background-color: var(--neon-red); color: var(--text-light); box-shadow: 0 0 10px var(--neon-red); }
+.btn-primary { background-color: rgba(46, 196, 182, 0.2); border-color: var(--accent-cyan); color: var(--accent-cyan); font-family: 'Press Start 2P', monospace; font-size: 0.8rem; padding: 15px; width: 100%; margin-top: 15px; }
+.btn-primary:hover { background-color: var(--accent-cyan); color: var(--bg-dark); box-shadow: 0 0 15px var(--accent-cyan); }
+
+.skills-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tag { background-color: rgba(255, 179, 71, 0.1); border: 1px solid var(--amber-glow); color: var(--amber-glow); padding: 4px 10px; border-radius: 12px; font-size: 1.1rem; display: flex; align-items: center; gap: 5px; }
+.tag-remove { cursor: pointer; color: var(--neon-red); font-weight: bold; }
+.suggestions { margin-top: 10px; font-size: 1rem; color: var(--text-muted); }
+.suggestion-chip { cursor: pointer; text-decoration: underline; margin-right: 10px; transition: color 200ms; }
+.suggestion-chip:hover { color: var(--accent-cyan); }
