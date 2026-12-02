@@ -1,0 +1,9 @@
+# Owner padrão para revisão humana
+* @filipe-alfredo
+
+# CI/CD, segurança, instrução de agente, deploy
+.github/ @filipe-alfredo
+.github/workflows/ @filipe-alfredo
+.github/dependabot.yml @filipe-alfredo
+AGENTS.md @filipe-alfredo
+SECURITY.md @filipe-alfredo
