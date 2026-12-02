@@ -3,33 +3,14 @@
 
   const C = Boteco.constants;
 
-  const BACKEND_URL = (() => {
-    try {
-      const override = new URLSearchParams(location.search).get('backend');
-      if (override) return override;
-      if (location.protocol === 'http:' || location.protocol === 'https:') {
-        return location.origin + '/api/chat';
-      }
-      return 'http://localhost:8080/api/chat';
-    } catch (_) {
-      return 'http://localhost:8080/api/chat';
-    }
-  })();
-
-  function getBackendUrl() {
-    return BACKEND_URL;
-  }
-
-  async function requestAgentReply(character, userMessage) {
-    if (!character) throw new Error('Personagem inválido');
+  function buildPayload(character, userMessage) {
     const history = Array.isArray(Boteco.state && Boteco.state.conversationHistory)
       ? Boteco.state.conversationHistory.slice(-C.LIMITS.REQUEST_HISTORY_LIMIT).map(m => ({ role: m.role, content: m.content, name: m.name }))
       : [];
     const last = history[history.length - 1];
     if (last && last.role === 'user' && last.content === userMessage) history.pop();
 
-    const endpoint = BACKEND_URL;
-    const payload = {
+    return {
       provider: character.provider,
       model: character.model,
       agent: {
@@ -46,34 +27,16 @@
         ? Boteco.state.activeCharacters.map(c => ({ id: c.id, name: c.name, skills: c.skills || [], isBarman: !!c.isBarman }))
         : []
     };
+  }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), C.TIMING.REQUEST_TIMEOUT_MS);
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const detail = data?.error?.message || data?.error || `HTTP ${response.status}`;
-        throw new Error(`${character.provider}/${character.model}: ${detail}`);
-      }
-      const reply = typeof data.reply === 'string' ? data.reply : typeof data.content === 'string' ? data.content : '';
-      if (!reply.trim()) throw new Error('Resposta do backend sem campo reply/content');
-      return reply.trim().slice(0, C.LIMITS.MESSAGE_LENGTH);
-    } catch (error) {
-      if (error.name === 'AbortError') {
-        throw new Error(`Tempo esgotado ao falar com ${character.provider}/${character.model}. O provedor demorou mais de 50s.`);
-      }
-      throw error;
-    } finally {
-      clearTimeout(timeout);
+  async function requestAgentReply(character, userMessage) {
+    if (!character) throw new Error('Personagem inválido');
+    if (!Boteco.chat || !Boteco.chat.direct || !Boteco.chat.direct.callDirect) {
+      throw new Error('Cliente direto de IA não carregado. Recarregue a página.');
     }
+    return Boteco.chat.direct.callDirect(buildPayload(character, userMessage));
   }
 
   Boteco.chat = Boteco.chat || {};
-  Boteco.chat.api = { getBackendUrl, requestAgentReply };
+  Boteco.chat.api = { requestAgentReply };
 })(window.Boteco = window.Boteco || {});

@@ -2,94 +2,101 @@
 
 Simulação de boteco em HTML/Canvas onde cada frequentador conversa usando um modelo de IA real, escolhido individualmente na tela de configuração.
 
-Não há mock: se o provedor não estiver configurado, o jogo mostra o erro do backend em vez de inventar uma resposta.
+O site é **100% estático**: não existe backend nem servidor local. Cada visitante usa a própria chave de API (**BYOK**), enviada direto do navegador ao provedor.
 
-## Como rodar
+Não há mock: se a chave não estiver configurada, o jogo mostra o erro real em vez de inventar uma resposta.
 
-Requisitos: Node.js 18+ (fetch nativo).
+## Como usar
+
+Não há dependências nem etapa de build. Basta abrir `index.html` no navegador ou servir a pasta com qualquer servidor estático.
 
 ```bash
-npm install
-cp .env.example .env   # se ainda não existir
-# edite o .env e preencha as chaves que você tiver
-npm start              # ou: node server.js
-npm test               # testes do backend e das regras de bebida
+npm test               # testes do modo direto e das regras de bebida
 ```
 
-Abra <http://localhost:8080>. O próprio servidor entrega o `matias.html` e os assets em `/assets/*`.
+Node.js 18+ é necessário apenas para rodar os testes (`node --test`).
 
-Também é possível abrir o `matias.html` direto (`file://`): nesse caso o front-end usa `http://localhost:8080/api/chat`, e o backend responde com os cabeçalhos CORS necessários. Se você abrir o HTML por outro servidor (por exemplo, a extensão Live Server, em outra porta), use `?backend=http://localhost:8080/api/chat` na URL. Para apontar para outro backend, o mesmo parâmetro serve.
+## Publicar no GitHub Pages
 
-## Estrutura do projeto
+1. Faça commit e push para `main`.
+2. No GitHub, abra **Settings → Pages**.
+3. Em **Build and deployment**, escolha **Deploy from a branch**.
+4. Selecione a branch `main` e a pasta `/ (root)`.
+5. A URL será `https://SEU-USUARIO.github.io/bar-do-matias/`.
 
-```text
-matias.html              # markup do jogo (mantém a URL original)
-assets/css/              # base, estilos do jogo e camada de redesign
-assets/js/               # front-end em scripts clássicos (namespace window.Boteco)
-  config/                # constantes, catálogo de modelos e defaults
-  chat/                  # envio, histórico, papo espontâneo e conversa em grupo
-  scene/                 # cenário, personagens, balões e renderização do canvas
-  ui/                    # tela de configuração e log de conversa
-  utils/                 # texto, cores e aleatoriedade
-server/                  # backend CommonJS (HTTP, rotas, provedores, prompts e IA)
-server.js                # bootstrap do servidor
-test/                    # testes com node:test, sem dependências extras
-```
+O `.nojekyll` na raiz desativa o processamento do Jekyll. O `matias.html` redireciona para `index.html` e mantém links antigos funcionando.
 
-O catálogo de modelos do front-end fica em `assets/js/config/catalog.js`. O catálogo de provedores do backend fica em `server/providers.js`; mantenha os dois separados.
+O repositório precisa ser público para Pages no plano gratuito (ou GitHub Pro para repositório privado).
 
-## Como as chaves funcionam
+## Chaves de IA (BYOK)
 
-As chaves ficam **somente no `.env` do servidor**. O navegador conversa apenas com o backend local, então não existe CORS entre o jogo e Gemini/Groq/OpenRouter/etc. O endpoint `GET /api/providers` informa quais provedores estão prontos, sem revelar nenhuma chave.
+Abra **Configurações → 🔑 Chaves de IA** e cole a chave do provedor escolhido.
 
-Cada cliente pode escolher um provedor + modelo diferente. O seletor na tela de configuração está agrupado por provedor e mostra uma dica de cota gratuita.
+- Por padrão, a chave fica no **`sessionStorage`** e some quando a aba é fechada.
+- Marque **“Lembrar neste navegador”** para guardá-la no **`localStorage`** e não precisar colar de novo.
+- A chave é enviada **direto do navegador ao provedor**. Ela não passa por este site, não fica no código e não é registrada em log.
+- **Limpar chaves salvas** remove a chave das duas áreas de armazenamento.
+
+A página usa uma **Content-Security-Policy** (`CSP`) restritiva: apenas scripts do próprio site e conexões com os provedores listados são permitidos. O script de inicialização saiu do HTML para eliminar a necessidade de `script-src 'unsafe-inline'`.
+
+Avisos de segurança:
+
+- Use chaves de **cota gratuita** e com **limite de gasto**, nunca uma chave com cobrança.
+- Em `*.github.io`, o `localStorage` é compartilhado entre projetos do mesmo usuário; outra página dessa origem pode, em tese, lê-lo. Para isolar, use um **domínio próprio**.
+- A CSP reduz o impacto de XSS, mas **não protege** contra extensões maliciosas do navegador, DevTools ou acesso físico ao computador.
+- Se a chave for sua e precisar ficar secreta, um site estático não resolve: seria necessário um backend serverless (por exemplo, um Cloudflare Worker) guardando a chave em secrets.
 
 ## Provedores incluídos
 
-| Provedor | Variáveis no `.env` | Observações |
+Todos os provedores abaixo liberam CORS para chamadas do navegador (testado em 02/12/2026).
+
+| Provedor | Variável da chave | Observações |
 | --- | --- | --- |
 | Google Gemini | `GEMINI_API_KEY` | Free tier sem cartão; cotas por modelo no AI Studio. Dados do free tier podem ser usados para treino. |
 | Groq | `GROQ_API_KEY` | Free: ~30 RPM, 1.000 req/dia e 200k tokens/dia por modelo. |
 | OpenRouter | `OPENROUTER_API_KEY` | Modelos `:free`; 20 RPM e 50 req/dia no total até comprar US$ 10. |
 | Mistral AI | `MISTRAL_API_KEY` | Plano free com créditos mensais limitados. |
-| Cloudflare Workers AI | `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` | ~10.000 neurons/dia. Precisa dos dois valores. |
-| SambaNova Cloud | `SAMBANOVA_API_KEY` | Cota gratuita por modelo (req/dia e tokens/dia). |
-| Cerebras | `CEREBRAS_API_KEY` | Trial com crédito e prazo; cartão para ativar. |
 | Cohere | `COHERE_API_KEY` | Trial mensal de chamadas (compatibilidade OpenAI). |
-| Z.AI (GLM) | `ZAI_API_KEY` | Modelos `glm-*-flash` gratuitos. |
 | Hugging Face | `HUGGINGFACE_API_KEY` | Inference Providers com crédito free mensal; IDs usam sufixo `:cheapest`. |
 | Requesty | `REQUESTY_API_KEY` | 200 req/dia e 20 RPM nos modelos gratuitos. |
 | OVHcloud AI Endpoints | `OVHCLOUD_API_KEY` (opcional) | Sem chave: ~2 req/min por IP. Com chave: cota maior. |
-| Ollama (local) | `OLLAMA_URL` | Sem cota. Rode `ollama serve` e baixe os modelos com `ollama pull`. |
 | OpenAI | `OPENAI_API_KEY` | Pago; opcional. |
 
-NVIDIA NIM não está incluído de propósito: o endpoint público dele causa problemas de CORS/instabilidade quando chamado do navegador, e não queremos depender de gambiarras.
+Ficaram de fora de propósito, por não funcionarem de forma confiável direto no navegador: Cloudflare Workers AI e SambaNova (sem CORS), Cerebras e Z.AI (CORS inconsistente) e Ollama (só local). Sem backend, eles não teriam como funcionar no Pages.
 
-Limites e nomes de modelos mudam com frequência. Se um modelo específico falhar, confira o painel do provedor e ajuste o ID em `assets/js/config/catalog.js`; se o provedor ou a URL mudarem, ajuste também `server/providers.js`.
+Limites e nomes de modelos mudam com frequência. Se um modelo específico falhar, confira o painel do provedor e ajuste o ID em `assets/js/config/catalog.js`.
 
-## Endpoints do backend
+## Estrutura do projeto
 
-| Método | Rota | Descrição |
-| --- | --- | --- |
-| `GET` | `/` | Serve o jogo. |
-| `GET` | `/assets/*` | Entrega CSS e JavaScript do jogo, com proteção contra path traversal. |
-| `GET` | `/api/providers` | Lista provedores e se estão configurados. |
-| `POST` | `/api/chat` | Recebe `{ provider, model, agent, message, history, cast }` e devolve `{ reply }`. |
-| `OPTIONS` | qualquer | Preflight CORS. |
+```text
+index.html               # markup do jogo (raiz do GitHub Pages)
+matias.html              # redireciona para index.html (links antigos)
+.nojekyll                # desativa o Jekyll no GitHub Pages
+assets/css/              # base, estilos do jogo e camada de redesign
+assets/js/               # front-end em scripts clássicos (namespace window.Boteco)
+  config/                # constantes, catálogo de modelos e defaults
+  chat/                  # cliente direto, histórico, papo espontâneo e conversa em grupo
+  scene/                 # cenário, personagens, balões e renderização do canvas
+  ui/                    # tela de configuração e log de conversa
+  utils/                 # texto, cores e aleatoriedade
+test/                    # testes com node:test, sem dependências extras
+```
 
-Variáveis opcionais:
+## Como as chamadas funcionam
 
-- `PORT` (padrão `8080`)
-- `AI_TIMEOUT_MS` (padrão `45000`)
-- `AI_MAX_TOKENS` (padrão `350`)
-- `OPENROUTER_SITE_URL` (cabeçalho de identificação do OpenRouter)
-- `*_URL` para sobrescrever o endpoint padrão de qualquer provedor
+Cada personagem escolhe um provedor + modelo. Ao enviar uma mensagem, o front-end monta o prompt, pega a chave da área de armazenamento escolhida e faz um `POST` direto para o endpoint do provedor:
+
+- Gemini: `https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent`
+- Demais provedores: endpoint compatível com OpenAI, com `Authorization: Bearer <chave>`
+
+O `connect-src` da CSP lista apenas esses hosts. Se um provedor mudar de domínio, atualize a CSP e o catálogo.
 
 ## Problemas comuns
 
-- **"Não consegui falar com o backend"**: o servidor não está rodando ou a porta está diferente. Rode `node server.js` e confira a URL mostrada na tela de configuração.
-- **HTTP 401/403**: chave inválida ou ausente no `.env`. Reinicie o servidor depois de alterar o `.env`.
+- **“Sem chave para…”**: abra **Configurações → Chaves de IA** e salve a chave do provedor escolhido.
+- **Erro de CORS**: o provedor não permite chamada do navegador. Troque de provedor; não há backend para contornar isso neste projeto.
+- **HTTP 401/403**: chave inválida, revogada ou sem permissão para aquele modelo.
 - **HTTP 429**: cota gratuita atingida. Troque o modelo/provedor daquele cliente ou aguarde a janela de cota.
 - **Modelo não encontrado (404/400)**: o ID mudou. Ajuste em `assets/js/config/catalog.js`.
-- **Cloudflare**: confirme `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`; o token precisa da permissão de Workers AI.
-- **Ollama**: confirme que `ollama serve` está ativo e que o modelo foi baixado (`ollama pull llama3.2:3b`).
+- **Erro de CSP no console**: o host do provedor não está no `connect-src` de `index.html`.
+- **Chave sumiu ao fechar a aba**: era o comportamento padrão (`sessionStorage`). Marque “Lembrar neste navegador” antes de salvar.

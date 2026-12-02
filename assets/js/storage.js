@@ -65,5 +65,155 @@
     }
   }
 
-  Boteco.storage = { loadConfig, saveConfig, loadHistory, saveHistory, clearHistory };
+  const KEY_LIMIT = 512;
+  const KEY_NAME_LIMIT = 40;
+
+  // sessionStorage é o padrão: a chave some ao fechar a aba.
+  // localStorage só é usado quando o visitante marca "lembrar".
+  function safeStore(name) {
+    try {
+      return window[name] || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sessionStore() {
+    return safeStore('sessionStorage');
+  }
+
+  function localStore() {
+    return safeStore('localStorage');
+  }
+
+  function readKeys(store) {
+    if (!store) return {};
+    try {
+      const raw = store.getItem(C.STORAGE_KEYS.PROVIDER_KEYS);
+      const parsed = raw ? JSON.parse(raw) : {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      const safe = {};
+      Object.keys(parsed).forEach(name => {
+        const value = parsed[name];
+        if (name.length > 0 && name.length <= KEY_NAME_LIMIT &&
+            typeof value === 'string' && value.length > 0 && value.length <= KEY_LIMIT) {
+          safe[name] = value;
+        }
+      });
+      return safe;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeKeys(store, keys) {
+    if (!store) return false;
+    try {
+      if (!keys || Object.keys(keys).length === 0) {
+        store.removeItem(C.STORAGE_KEYS.PROVIDER_KEYS);
+      } else {
+        store.setItem(C.STORAGE_KEYS.PROVIDER_KEYS, JSON.stringify(keys));
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // A chave da aba tem prioridade sobre a lembrada.
+  function loadProviderKeys() {
+    return { ...readKeys(localStore()), ...readKeys(sessionStore()) };
+  }
+
+  function providerKeySource(provider) {
+    const name = String(provider || '');
+    if (!name) return '';
+    if (readKeys(sessionStore())[name]) return 'session';
+    if (readKeys(localStore())[name]) return 'local';
+    return '';
+  }
+
+  function saveProviderKey(provider, value, options) {
+    const name = String(provider || '').trim();
+    if (!name || name.length > KEY_NAME_LIMIT) return false;
+    const key = String(value == null ? '' : value).trim();
+    if (key.length > KEY_LIMIT) return false;
+
+    const remember = Boolean(options && options.remember);
+    const target = remember ? localStore() : sessionStore();
+    const other = remember ? sessionStore() : localStore();
+    if (!target) return false;
+
+    const targetKeys = readKeys(target);
+    if (key) targetKeys[name] = key;
+    else delete targetKeys[name];
+    const ok = writeKeys(target, targetKeys);
+
+    if (other) {
+      const otherKeys = readKeys(other);
+      if (Object.prototype.hasOwnProperty.call(otherKeys, name)) {
+        delete otherKeys[name];
+        writeKeys(other, otherKeys);
+      }
+    }
+    return ok;
+  }
+
+  function getProviderKey(provider) {
+    return loadProviderKeys()[String(provider || '')] || '';
+  }
+
+  function hasRememberedProviderKeys() {
+    return Object.keys(readKeys(localStore())).length > 0;
+  }
+
+  function shouldRememberProviderKeys() {
+    const local = localStore();
+    if (local) {
+      try {
+        const pref = local.getItem(C.STORAGE_KEYS.PROVIDER_KEYS_REMEMBER);
+        if (pref === '1') return true;
+        if (pref === '0') return false;
+      } catch (_) {}
+    }
+    return hasRememberedProviderKeys();
+  }
+
+  function setRememberProviderKeys(remember) {
+    const local = localStore();
+    const session = sessionStore();
+    const merged = { ...readKeys(local), ...readKeys(session) };
+    if (remember) {
+      if (!writeKeys(local, merged)) return false;
+      writeKeys(session, {});
+      try { local.setItem(C.STORAGE_KEYS.PROVIDER_KEYS_REMEMBER, '1'); } catch (_) {}
+      return true;
+    }
+    if (!writeKeys(session, merged)) return false;
+    writeKeys(local, {});
+    try { if (local) local.removeItem(C.STORAGE_KEYS.PROVIDER_KEYS_REMEMBER); } catch (_) {}
+    return true;
+  }
+
+  function clearProviderKeys() {
+    const okSession = writeKeys(sessionStore(), {});
+    const okLocal = writeKeys(localStore(), {});
+    return okSession || okLocal;
+  }
+
+  Boteco.storage = {
+    loadConfig,
+    saveConfig,
+    loadHistory,
+    saveHistory,
+    clearHistory,
+    loadProviderKeys,
+    providerKeySource,
+    saveProviderKey,
+    getProviderKey,
+    hasRememberedProviderKeys,
+    shouldRememberProviderKeys,
+    setRememberProviderKeys,
+    clearProviderKeys
+  };
 })(window.Boteco = window.Boteco || {});

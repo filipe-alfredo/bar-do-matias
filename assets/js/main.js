@@ -73,7 +73,6 @@
         return;
       }
     }
-    if (config) config.apiKey = '';
     if (history && history.load) history.load();
     document.getElementById('config-screen').style.display = 'none';
     document.getElementById('game-screen').style.display = 'flex';
@@ -170,4 +169,12 @@
   }
 
   Boteco.app = { init, startGame, bindChat, bindStart, bindBackConfig };
+
+  // O script é carregado com defer; a inicialização saiu do HTML para permitir
+  // uma CSP sem 'unsafe-inline' em script-src.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })(window.Boteco = window.Boteco || {});

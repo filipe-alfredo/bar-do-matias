@@ -3,7 +3,16 @@
 
   const STORAGE_KEYS = {
     CONFIG: 'botecoMatiasConfig',
-    HISTORY: 'botecoMatiasConversationV2'
+    HISTORY: 'botecoMatiasConversationV2',
+    PROVIDER_KEYS: 'botecoMatiasProviderKeys',
+    PROVIDER_KEYS_REMEMBER: 'botecoMatiasRememberKeys'
+  };
+
+  const AI = {
+    TIMEOUT_MS: 45000,
+    MAX_TOKENS: 350,
+    MAX_REPLY_LENGTH: 4000,
+    HISTORY_LIMIT: 14
   };
 
   const TARGETS = {
@@ -95,6 +104,7 @@
 
   Boteco.constants = {
     STORAGE_KEYS,
+    AI,
     TARGETS,
     LIMITS,
     TIMING,

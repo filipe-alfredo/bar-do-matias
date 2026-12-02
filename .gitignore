@@ -1,4 +1,13 @@
 .env
+.env.*
 node_modules/
 *.log
 .DS_Store
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.pypirc
+.netrc
+secrets/

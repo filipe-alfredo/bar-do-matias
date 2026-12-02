@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="Um boteco virtual com personagens personalizáveis, skills e conversas com IA direto no navegador (BYOK).">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai https://api.mistral.ai https://api.cohere.ai https://router.huggingface.co https://router.requesty.ai https://oai.endpoints.kepler.ai.cloud.ovh.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Boteco do Matias</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/game.css">
+  <link rel="stylesheet" href="assets/css/overrides.css">
+</head>
+<body>
+
+<!-- =========================================
+TELA DE CONFIGURAÇÃO
+========================================= -->
+<div id="config-screen">
+<h1>BOTECO DO MATIAS<br><span style="font-size: 0.8rem; color: var(--text-light); text-shadow: none;">Configuração da Noite</span></h1>
+
+<div class="section">
+<h2 class="section-title">1. O Boteco</h2>
+<div class="card barman">
+<div class="badge">FIXO</div>
+<div style="font-size: 1.5rem; color: var(--amber-intense); margin-bottom: 10px;">MATIAS — Barman / Dono</div>
+<div class="form-group">
+<label>Modelo de IA do Matias</label>
+<select id="barman-model"></select>
+</div>
+<div class="form-group">
+<label>Skills / Comportamentos do Matias</label>
+<div class="skills-list" id="barman-skills"></div>
+<input type="text" id="barman-skill-input" maxlength="40" placeholder="Digite uma skill e aperte Enter..." style="margin-top: 10px;">
+<div class="suggestions" id="barman-suggestions"></div>
+</div>
+</div>
+
+<details id="keys-details" class="card keys-card">
+<summary>🔑 Chaves de IA — BYOK (neste navegador)</summary>
+<p class="hint">Este site é 100% estático: cada visitante usa a própria chave, enviada direto do navegador ao provedor. A chave não passa por este site e não fica no código.</p>
+<p class="hint">Por padrão ela fica no <code>sessionStorage</code> e some ao fechar a aba. Marque “Lembrar” para guardá-la no <code>localStorage</code> e não precisar colar de novo.</p>
+<label class="remember-keys"><input type="checkbox" id="remember-keys"> Lembrar neste navegador (menos seguro)</label>
+<p class="warning" id="remember-warning" hidden>Sites em <code>*.github.io</code> compartilham a mesma origem; outra página do mesmo usuário pode, em tese, ler o <code>localStorage</code>. Para isolar, use um domínio próprio.</p>
+<div id="provider-keys"></div>
+<button type="button" id="btn-clear-keys" class="btn-secondary">Limpar chaves salvas</button>
+<p class="hint">Use chaves de cota gratuita e com limite de gasto. Nunca use uma chave com cobrança neste site.</p>
+</details>
+</div>
+
+<div class="section">
+<h2 class="section-title">2. Clientes do Bar (<span id="client-count">0</span>/4)</h2>
+<div id="clients-container"></div>
+<button type="button" id="btn-add-client" style="margin-top: 15px;">+ Adicionar Cliente</button>
+</div>
+
+<div style="display: flex; gap: 15px; margin-top: 20px;">
+<button type="button" id="btn-save" style="flex: 1;">💾 Salvar</button>
+<button type="button" id="btn-start" class="btn-primary" style="margin-top: 0; flex: 2;">🌙 ENTRAR NO BOTECO</button>
+</div>
+</div>
+
+<!-- =========================================
+TELA DO JOGO / INTERAÇÃO
+========================================= -->
+<div id="game-screen">
+<div id="game-view">
+<canvas id="game-canvas" width="1280" height="720"></canvas>
+</div>
+<div id="chat-interface">
+<div class="chat-controls">
+<label for="target-select">Falar com:</label>
+<select id="target-select">
+<option value="todos">Todos no Bar</option>
+<option value="matias">Matias (Barman)</option>
+</select>
+<div class="chat-actions">
+<label class="auto-toggle" title="Frequentadores puxam papo sozinhos (usa a API, máx. 10 por sessão)"><input type="checkbox" id="auto-toggle"> Papo espontâneo</label>
+<button type="button" id="btn-clear-chat" class="btn-secondary">Limpar conversa</button>
+<button type="button" id="btn-back-config" class="btn-secondary">Configurações</button>
+</div>
+</div>
+<div id="conversation-log" class="conversation-log" role="log" aria-live="polite" aria-relevant="additions text">
+<div class="conversation-empty">🍻 O balcão está aberto. Puxe uma cadeira e comece a conversa.</div>
+</div>
+<div class="chat-input-area">
+<textarea id="chat-input" placeholder="Digite sua mensagem aqui... (Ex: Matias, me desce uma gelada!)"></textarea>
+<button id="btn-send">ENVIAR</button>
+</div>
+</div>
+</div>
+
+<script src="assets/js/utils/text.js" defer></script>
+<script src="assets/js/utils/random.js" defer></script>
+<script src="assets/js/utils/color.js" defer></script>
+<script src="assets/js/config/constants.js" defer></script>
+<script src="assets/js/config/catalog.js" defer></script>
+<script src="assets/js/config/defaults.js" defer></script>
+<script src="assets/js/state.js" defer></script>
+<script src="assets/js/storage.js" defer></script>
+<script src="assets/js/drinks.js" defer></script>
+<script src="assets/js/chat/prompts.js" defer></script>
+<script src="assets/js/chat/direct.js" defer></script>
+<script src="assets/js/chat/api.js" defer></script>
+<script src="assets/js/ui/chatView.js" defer></script>
+<script src="assets/js/chat/history.js" defer></script>
+<script src="assets/js/chat/controller.js" defer></script>
+<script src="assets/js/chat/group.js" defer></script>
+<script src="assets/js/chat/auto.js" defer></script>
+<script src="assets/js/scene/scenery.js" defer></script>
+<script src="assets/js/scene/characters.js" defer></script>
+<script src="assets/js/scene/overlays.js" defer></script>
+<script src="assets/js/scene/renderer.js" defer></script>
+<script src="assets/js/ui/configScreen.js" defer></script>
+<script src="assets/js/main.js" defer></script>
+</body>
+</html>

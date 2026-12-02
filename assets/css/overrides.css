@@ -124,6 +124,34 @@ canvas { width:100%; height:100%; object-fit:contain; box-shadow:0 0 55px rgba(0
 #chat-interface #chat-input { min-height: 68px; padding: 10px; font-size: 1rem; }
 #chat-interface #btn-send { min-width: 84px; padding: 0 12px; }
 
+/* Chaves de IA no modo estático (BYOK) */
+.keys-card summary {
+  cursor:pointer; color:#ffcf8b; font:700 .95rem 'Roboto',sans-serif;
+  padding:2px 0; list-style:none;
+}
+.keys-card summary::-webkit-details-marker { display:none; }
+.keys-card summary::before { content:'▸'; display:inline-block; width:1.2em; color:#8ce0ce; }
+.keys-card[open] summary::before { content:'▾'; }
+.keys-card[open] summary { margin-bottom:10px; }
+.keys-card .hint { max-width:78ch; }
+.provider-key-row {
+  display:flex; flex-wrap:wrap; gap:8px 18px; align-items:flex-end;
+  padding:11px 0; border-top:1px dashed rgba(255,208,138,.14);
+}
+.provider-key-row:first-child { border-top:0; }
+.provider-key-head { flex:1 1 210px; display:flex; flex-direction:column; gap:2px; }
+.provider-key-name { color:#fff3e4; font:600 .92rem 'Roboto',sans-serif; }
+.provider-key-hint { color:var(--text-light); font: .72rem ui-monospace,monospace; opacity:.78; }
+.provider-key-control { flex:2 1 320px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.provider-key-control input { flex:1 1 210px; min-width:0; }
+.provider-key-status { font-size:.72rem; color:#c9a24a; white-space:nowrap; }
+.provider-key-status.is-saved { color:#8ce0ce; }
+.remember-keys {
+  display:flex; align-items:center; gap:8px; margin:8px 0 4px;
+  color:#ffcf8b; font: .82rem 'Roboto',sans-serif; cursor:pointer;
+}
+.remember-keys input { margin:0; accent-color:#8ce0ce; }
+
 @media(max-width:700px) {
   #chat-interface {
     top: auto;

@@ -5,6 +5,16 @@
   const text = Boteco.text;
   const catalog = Boteco.catalog;
   const defaults = Boteco.defaults;
+  const storage = Boteco.storage;
+
+  function escapeValue(value) {
+    if (text && text.escapeHTML) return text.escapeHTML(value);
+    return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function providerGroupLabel(info) {
+    return `${info.label} — ${info.note || ''}`;
+  }
 
   function optionsHTML(list, current) {
     return (Array.isArray(list) ? list : []).map(([v, l]) => {
@@ -31,7 +41,7 @@
       const skillTags = Array.isArray(agent.skills) ? agent.skills.map(s => `<span class="tag">${escape(s)} <button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escape(s)}" aria-label="Remover skill ${escape(s)}">×</button></span>`).join('') : '';
       const providerGroups = catalog && catalog.PROVIDER_CATALOG ? Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
         const modelsHtml = (info.models || []).map(m => `<option value="${escape(prov)}|${escape(m.id)}" ${prov === provider && m.id === model ? 'selected' : ''}>${escape(m.label)}</option>`).join('');
-        return `<optgroup label="${escape(info.label)} — ${escape(info.note)}">${modelsHtml}</optgroup>`;
+        return `<optgroup label="${escape(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
       }).join('') : '';
       return `<div class="card">
 <button type="button" class="btn-danger badge" style="right: 10px; top: 10px; border:none;" data-action="remove-client" data-index="${index}">X Remover</button>
@@ -101,7 +111,7 @@ ${suggestions}
     if (modelSelect && catalog && catalog.PROVIDER_CATALOG) {
       modelSelect.innerHTML = Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
         const modelsHtml = (info.models || []).map(m => `<option value="${escape(prov)}|${escape(m.id)}" ${prov === barman.provider && m.id === barman.model ? 'selected' : ''}>${escape(m.label)}</option>`).join('');
-        return `<optgroup label="${escape(info.label)} — ${escape(info.note)}">${modelsHtml}</optgroup>`;
+        return `<optgroup label="${escape(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
       }).join('');
     }
     if (skillsList) {
@@ -115,6 +125,44 @@ ${suggestions}
         .map(s => `<span class="suggestion-chip" role="button" tabindex="0" data-add-barman-skill="${escape(s)}">${escape(s)}</span>`)
         .join('');
     }
+  }
+
+  function renderProviderKeys() {
+    const container = document.getElementById('provider-keys');
+    const details = document.getElementById('keys-details');
+    const remember = document.getElementById('remember-keys');
+    const warning = document.getElementById('remember-warning');
+    if (!container) return;
+
+    const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
+    const entries = catalog && catalog.browserProviders ? catalog.browserProviders() : [];
+    const remembered = storage && storage.shouldRememberProviderKeys ? storage.shouldRememberProviderKeys() : false;
+
+    if (remember) remember.checked = remembered;
+    if (warning) warning.hidden = !remembered;
+    if (details && entries.some(([provider]) => !keys[provider])) details.open = true;
+
+    container.innerHTML = entries.map(([provider, info]) => {
+      const source = storage && storage.providerKeySource ? storage.providerKeySource(provider) : '';
+      const saved = Boolean(keys[provider]);
+      const keyEnv = info.direct && info.direct.keyEnv ? info.direct.keyEnv : 'chave';
+      const optional = info.direct && info.direct.keyOptional ? ' (opcional)' : '';
+      const status = source === 'local'
+        ? '✓ lembrada neste navegador'
+        : source === 'session'
+          ? '✓ salva nesta aba'
+          : 'sem chave';
+      return `<div class="provider-key-row">
+<div class="provider-key-head">
+<span class="provider-key-name">${escapeValue(info.label)}</span>
+<span class="provider-key-hint">${escapeValue(keyEnv)}${optional}</span>
+</div>
+<div class="provider-key-control">
+<input type="password" autocomplete="off" spellcheck="false" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
+<span class="provider-key-status${saved ? ' is-saved' : ''}" data-key-status="${escapeValue(provider)}">${status}</span>
+</div>
+</div>`;
+    }).join('') || '<p class="hint">Nenhum provedor compatível com o modo estático.</p>';
   }
 
   function addClient() {
@@ -245,6 +293,9 @@ ${suggestions}
     const barmanInput = document.getElementById('barman-skill-input');
     const barmanModel = document.getElementById('barman-model');
     const btnSave = document.getElementById('btn-save');
+    const keysContainer = document.getElementById('provider-keys');
+    const clearKeysBtn = document.getElementById('btn-clear-keys');
+    const rememberKeys = document.getElementById('remember-keys');
 
     if (addBtn) addBtn.addEventListener('click', addClient);
     if (container) {
@@ -318,8 +369,57 @@ ${suggestions}
     }
     if (btnSave) btnSave.addEventListener('click', saveConfiguration);
 
+    if (keysContainer) {
+      keysContainer.addEventListener('change', (event) => {
+        const input = event.target.closest('[data-provider-key]');
+        if (!input) return;
+        const provider = input.dataset.providerKey;
+        const value = input.value;
+        input.value = '';
+        const remember = Boolean(rememberKeys && rememberKeys.checked);
+        const ok = storage && storage.saveProviderKey
+          ? storage.saveProviderKey(provider, value, { remember })
+          : false;
+        if (!ok) {
+          alert('Não foi possível salvar a chave neste navegador. Verifique o tamanho da chave e as permissões de armazenamento.');
+          return;
+        }
+        renderProviderKeys();
+      });
+      keysContainer.addEventListener('keydown', (event) => {
+        const input = event.target.closest('[data-provider-key]');
+        if (input && event.key === 'Enter') {
+          event.preventDefault();
+          input.blur();
+        }
+      });
+    }
+
+    if (rememberKeys) {
+      rememberKeys.addEventListener('change', () => {
+        const ok = storage && storage.setRememberProviderKeys
+          ? storage.setRememberProviderKeys(rememberKeys.checked)
+          : false;
+        if (!ok) {
+          rememberKeys.checked = !rememberKeys.checked;
+          alert('Não foi possível mover as chaves entre os armazenamentos deste navegador.');
+          return;
+        }
+        renderProviderKeys();
+      });
+    }
+
+    if (clearKeysBtn) {
+      clearKeysBtn.addEventListener('click', () => {
+        if (!confirm('Remover todas as chaves de IA salvas nesta aba e neste navegador?')) return;
+        if (storage && storage.clearProviderKeys) storage.clearProviderKeys();
+        renderProviderKeys();
+      });
+    }
+
     renderClients();
     renderBarman();
+    renderProviderKeys();
   }
 
   Boteco.ui = Boteco.ui || {};
