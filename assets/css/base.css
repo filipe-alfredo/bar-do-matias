@@ -21,7 +21,7 @@ margin: 0;
 padding: 0;
 background-color: var(--bg-dark);
 color: var(--text-light);
-font-family: 'VT323', monospace;
+font-family: 'Roboto', sans-serif;
 min-height: 100vh;
 min-height: 100dvh;
 display: flex;
@@ -75,7 +75,7 @@ input, select {
 background-color: rgba(0, 0, 0, 0.6);
 border: 1px solid var(--wood-mid);
 color: var(--text-light);
-font-family: 'VT323', monospace;
+font-family: 'Roboto', sans-serif;
 font-size: 1.2rem;
 padding: 8px 12px;
 border-radius: 4px;
@@ -103,7 +103,7 @@ position: relative;
 
 button {
 background-color: var(--wood-mid); color: var(--text-light); border: 1px solid var(--wood-light);
-font-family: 'VT323', monospace; font-size: 1.2rem; padding: 10px 20px; cursor: pointer; border-radius: 4px; transition: all 200ms ease;
+font-family: 'Roboto', sans-serif; font-size: 1.2rem; padding: 10px 20px; cursor: pointer; border-radius: 4px; transition: all 200ms ease;
 }
 button:hover:not(:disabled) { background-color: var(--wood-light); box-shadow: 0 0 10px var(--amber-glow); transform: translateY(-2px); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }

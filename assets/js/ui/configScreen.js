@@ -16,6 +16,61 @@
     return `${info.label} — ${info.note || ''}`;
   }
 
+  function providersInUse() {
+    const state = Boteco.state;
+    if (!state || !state.config) return [];
+    const set = new Set();
+    if (state.config.barman && state.config.barman.provider) set.add(state.config.barman.provider);
+    (state.config.agents || []).forEach(agent => {
+      if (agent && agent.provider) set.add(agent.provider);
+    });
+    return Array.from(set);
+  }
+
+  function missingProviders() {
+    const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
+    return providersInUse().filter(provider => {
+      const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
+      return info && info.direct && !info.direct.keyOptional && !keys[provider];
+    });
+  }
+
+  function updateKeysSummary() {
+    const el = document.getElementById('keys-summary-state');
+    if (!el) return;
+    const missing = missingProviders();
+    const labels = missing.map(provider => catalog.PROVIDER_CATALOG[provider].label);
+    el.classList.toggle('is-warning', missing.length > 0);
+    el.textContent = missing.length
+      ? `${missing.length} ${missing.length === 1 ? 'provedor' : 'provedores'} sem chave`
+      : 'sem pendências';
+    el.title = labels.length
+      ? `Falta chave: ${labels.join(', ')}`
+      : 'Todos os provedores em uso estão prontos.';
+  }
+
+  function maybeOpenKeys(provider) {
+    const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
+    if (!info || !info.direct || info.direct.keyOptional) return;
+    const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
+    if (keys[provider]) return;
+    const details = document.getElementById('keys-details');
+    if (details) details.open = true;
+  }
+
+  function persistConfig() {
+    const state = Boteco.state;
+    if (!state) return false;
+    if (storage && storage.saveConfig) return storage.saveConfig(state.config);
+    try {
+      const safe = defaults && defaults.toStoredConfig ? defaults.toStoredConfig(state.config) : state.config;
+      localStorage.setItem((C.STORAGE_KEYS && C.STORAGE_KEYS.CONFIG) || 'botecoMatiasConfig', JSON.stringify(safe));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
   function optionsHTML(list, current) {
     return (Array.isArray(list) ? list : []).map(([v, l]) => {
       const selected = current === v ? 'selected' : '';
@@ -36,6 +91,7 @@
     container.innerHTML = agents.map((agent, index) => {
       const provider = agent.provider;
       const model = agent.model;
+      const baseId = 'client-' + index;
       const escape = text && text.escapeHTML ? text.escapeHTML : (v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
       const suggestions = (catalog && catalog.SUGGESTED_SKILLS ? catalog.SUGGESTED_SKILLS : []).map(s => `<button type="button" class="suggestion-chip" data-add-skill="${index}" data-skill="${escape(s)}">${escape(s)}</button>`).join('');
       const skillTags = Array.isArray(agent.skills) ? agent.skills.map(s => `<span class="tag">${escape(s)} <button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escape(s)}" aria-label="Remover skill ${escape(s)}">×</button></span>`).join('') : '';
@@ -44,53 +100,53 @@
         return `<optgroup label="${escape(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
       }).join('') : '';
       return `<div class="card">
-<button type="button" class="btn-danger badge badge-corner" data-action="remove-client" data-index="${index}">X Remover</button>
+<button type="button" class="btn-danger badge badge-corner" data-action="remove-client" data-index="${index}" aria-label="Remover cliente ${escape(agent.name || '')}">X Remover</button>
 <div class="form-row">
 <div class="form-group flex-2">
-<label>Nome do Cliente</label>
-<input type="text" maxlength="20" value="${escape(agent.name || '')}" data-field="name" data-index="${index}">
+<label for="${baseId}-name">Nome do Cliente</label>
+<input type="text" id="${baseId}-name" maxlength="20" value="${escape(agent.name || '')}" data-field="name" data-index="${index}">
 </div>
 <div class="form-group flex-1">
-<label>Gênero</label>
-<select data-field="gender" data-index="${index}">
+<label for="${baseId}-gender">Gênero</label>
+<select id="${baseId}-gender" data-field="gender" data-index="${index}">
 <option value="homem" ${agent.gender === 'homem' ? 'selected' : ''}>Homem</option>
 <option value="mulher" ${agent.gender === 'mulher' ? 'selected' : ''}>Mulher</option>
 <option value="outro" ${agent.gender === 'outro' ? 'selected' : ''}>Outro</option>
 </select>
 </div>
 <div class="form-group flex-1">
-<label>Tom de pele</label>
-<select data-field="skinColor" data-index="${index}">
+<label for="${baseId}-skin">Tom de pele</label>
+<select id="${baseId}-skin" data-field="skinColor" data-index="${index}">
 ${(C.SKIN_TONES || []).map((tone, toneIndex) => `<option value="${escape(tone)}" ${agent.skinColor === tone ? 'selected' : ''}>${escape((C.SKIN_LABELS && C.SKIN_LABELS[toneIndex]) || '')}</option>`).join('')}
 </select>
 </div>
 <div class="form-group flex-1">
-<label>Provider + Modelo IA</label>
-<select data-field="model" data-index="${index}">
+<label for="${baseId}-model">Provider + Modelo IA</label>
+<select id="${baseId}-model" data-field="model" data-index="${index}">
 ${providerGroups}
 </select>
 </div>
 </div>
 
 <div class="form-row form-row-compact">
-<div class="form-group flex-1 flex-min-130"><label>Cabelo</label>
-<select data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label>Cor do cabelo</label>
-<select data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label>Barba</label>
-<select data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label>Bigode</label>
-<select data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label>Óculos</label>
-<select data-field="glasses" data-index="${index}">${optionsHTML(C.GLASSES_OPTS || [], agent.glasses || 'none')}</select></div>
+<div class="form-group flex-1 flex-min-130"><label for="${baseId}-hair">Cabelo</label>
+<select id="${baseId}-hair" data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select></div>
+<div class="form-group flex-1 flex-min-130"><label for="${baseId}-hair-color">Cor do cabelo</label>
+<select id="${baseId}-hair-color" data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select></div>
+<div class="form-group flex-1 flex-min-130"><label for="${baseId}-beard">Barba</label>
+<select id="${baseId}-beard" data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select></div>
+<div class="form-group flex-1 flex-min-130"><label for="${baseId}-mustache">Bigode</label>
+<select id="${baseId}-mustache" data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select></div>
+<div class="form-group flex-1 flex-min-130"><label for="${baseId}-glasses">Óculos</label>
+<select id="${baseId}-glasses" data-field="glasses" data-index="${index}">${optionsHTML(C.GLASSES_OPTS || [], agent.glasses || 'none')}</select></div>
 </div>
 
 <div class="form-group">
-<label>Skills / Comportamentos</label>
+<label for="${baseId}-skill">Skills / Comportamentos</label>
 <div class="skills-list">
 ${skillTags}
 </div>
-<input type="text" placeholder="Digite uma skill e aperte Enter..." data-skill-input="${index}" class="mt-10">
+<input type="text" id="${baseId}-skill" placeholder="Digite uma skill e aperte Enter..." data-skill-input="${index}" class="mt-10">
 <div class="suggestions">
 Sugestões:
 ${suggestions}
@@ -98,6 +154,7 @@ ${suggestions}
 </div>
 </div>`;
     }).join('');
+    updateKeysSummary();
   }
 
   function renderBarman() {
@@ -127,7 +184,7 @@ ${suggestions}
     }
   }
 
-  function renderProviderKeys() {
+  function renderProviderKeys(autoOpen) {
     const container = document.getElementById('provider-keys');
     const details = document.getElementById('keys-details');
     const remember = document.getElementById('remember-keys');
@@ -140,13 +197,16 @@ ${suggestions}
 
     if (remember) remember.checked = remembered;
     if (warning) warning.hidden = !remembered;
-    if (details && entries.some(([provider]) => !keys[provider])) details.open = true;
+    if (details && autoOpen) details.open = missingProviders().length > 0;
+    updateKeysSummary();
 
     container.innerHTML = entries.map(([provider, info]) => {
       const source = storage && storage.providerKeySource ? storage.providerKeySource(provider) : '';
       const saved = Boolean(keys[provider]);
       const keyEnv = info.direct && info.direct.keyEnv ? info.direct.keyEnv : 'chave';
       const optional = info.direct && info.direct.keyOptional ? ' (opcional)' : '';
+      const hintId = 'key-hint-' + provider;
+      const statusId = 'key-status-' + provider;
       const status = source === 'local'
         ? '✓ lembrada neste navegador'
         : source === 'session'
@@ -155,11 +215,11 @@ ${suggestions}
       return `<div class="provider-key-row">
 <div class="provider-key-head">
 <span class="provider-key-name">${escapeValue(info.label)}</span>
-<span class="provider-key-hint">${escapeValue(keyEnv)}${optional}</span>
+<span class="provider-key-hint" id="${escapeValue(hintId)}">${escapeValue(keyEnv)}${optional}</span>
 </div>
 <div class="provider-key-control">
-<input type="password" autocomplete="off" spellcheck="false" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
-<span class="provider-key-status${saved ? ' is-saved' : ''}" data-key-status="${escapeValue(provider)}">${status}</span>
+<input type="password" autocomplete="off" spellcheck="false" aria-label="Chave de ${escapeValue(info.label)}" aria-describedby="${escapeValue(hintId)} ${escapeValue(statusId)}" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
+<span class="provider-key-status${saved ? ' is-saved' : ''}" id="${escapeValue(statusId)}" data-key-status="${escapeValue(provider)}">${status}</span>
 </div>
 </div>`;
     }).join('') || '<p class="hint">Nenhum provedor compatível com o modo estático.</p>';
@@ -203,6 +263,8 @@ ${suggestions}
       if (!all[provider] || !all[provider].includes(model)) return;
       state.config.agents[index].provider = provider;
       state.config.agents[index].model = model;
+      updateKeysSummary();
+      maybeOpenKeys(provider);
     }
   }
 
@@ -256,6 +318,8 @@ ${suggestions}
     if (!all[provider] || !all[provider].includes(model)) return;
     state.config.barman.provider = provider;
     state.config.barman.model = model;
+    updateKeysSummary();
+    maybeOpenKeys(provider);
   }
 
   function showConfigStatus(message, isError) {
@@ -275,32 +339,20 @@ ${suggestions}
   }
 
   function saveConfiguration() {
-    const state = Boteco.state;
-    const storageApi = Boteco.storage;
-    if (!state) return;
+    if (!Boteco.state) return;
     showConfigStatus('');
-    if (storageApi && storageApi.saveConfig) {
-      const ok = storageApi.saveConfig(state.config);
-      if (!ok) {
-        showConfigStatus('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.', true);
-        return;
-      }
-      showConfigStatus('Configuração salva.', false);
-      const button = document.getElementById('btn-save');
-      if (button) {
-        const oldText = button.textContent;
-        button.textContent = '✓ Configuração salva';
-        setTimeout(() => { button.textContent = oldText; }, C.TIMING.SAVE_FEEDBACK_MS);
-        return;
-      }
-    }
-    try {
-      const safe = defaults && defaults.toStoredConfig ? defaults.toStoredConfig(state.config) : state.config;
-      localStorage.setItem((C.STORAGE_KEYS && C.STORAGE_KEYS.CONFIG) || 'botecoMatiasConfig', JSON.stringify(safe));
-      showConfigStatus('Configuração salva.', false);
-    } catch (error) {
+    if (!persistConfig()) {
       showConfigStatus('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.', true);
+      return false;
     }
+    showConfigStatus('Configuração salva.', false);
+    const button = document.getElementById('btn-save');
+    if (button) {
+      const oldText = button.textContent;
+      button.textContent = '✓ Configuração salva';
+      setTimeout(() => { button.textContent = oldText; }, C.TIMING.SAVE_FEEDBACK_MS);
+    }
+    return true;
   }
 
   function init() {
@@ -428,9 +480,9 @@ ${suggestions}
 
     renderClients();
     renderBarman();
-    renderProviderKeys();
+    renderProviderKeys(true);
   }
 
   Boteco.ui = Boteco.ui || {};
-  Boteco.ui.configScreen = { init, renderClients, renderBarman, addClient, removeClient, updateClient, updateClientModel, addSkill, removeSkill, addBarmanSkill, removeBarmanSkill, updateBarmanModel, saveConfiguration, optionsHTML };
+  Boteco.ui.configScreen = { init, renderClients, renderBarman, addClient, removeClient, updateClient, updateClientModel, addSkill, removeSkill, addBarmanSkill, removeBarmanSkill, updateBarmanModel, saveConfiguration, persistConfig, updateKeysSummary, optionsHTML };
 })(window.Boteco = window.Boteco || {});
