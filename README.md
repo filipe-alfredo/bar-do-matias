@@ -10,7 +10,7 @@ Não há mock: o elenco de exemplo usa **OVHcloud**, que aceita chamadas anônim
 
 Não há dependências nem etapa de build. Abra `index.html` no navegador ou sirva a pasta com qualquer servidor estático.
 
-Para começar rápido, clique em **🌙 Entrar no bar** no cartão do topo: o elenco de exemplo já está pronto. Ao entrar, a configuração é salva automaticamente neste navegador. Se uma resposta de IA falhar, use **↻ Tentar de novo** na linha do erro — a mensagem não precisa ser digitada outra vez.
+Para começar rápido, clique em **Abrir o bar** no topo: o elenco de exemplo já está pronto. Para trocar clientes, modelos ou assuntos, use **Ajustar o bar → Elenco**; para colar chaves, **Ajustar o bar → Chaves**. Ao entrar, a configuração é salva automaticamente neste navegador. Se uma resposta de IA falhar, use **↻ Tentar de novo** na linha do erro — a mensagem não precisa ser digitada outra vez.
 
 ```bash
 npm test   # testes com node --test, sem dependências extras
@@ -38,7 +38,7 @@ O deploy é feito por GitHub Actions, a partir da branch `main`:
 
 ## Chaves de IA (BYOK)
 
-Você não precisa de chave para experimentar: o provedor padrão (**OVHcloud**) funciona sem chave, com cerca de 2 requisições por minuto por IP. Para usar outro provedor ou aumentar a cota, abra **Configurações → 🔑 Chaves de IA** e cole a chave escolhida.
+Você não precisa de chave para experimentar: o provedor padrão (**OVHcloud**) funciona sem chave, com cerca de 2 requisições por minuto por IP. Para usar outro provedor ou aumentar a cota, abra **Ajustar o bar → Chaves** e cole a chave escolhida.
 
 - Por padrão, a chave fica no **`sessionStorage`** e some quando a aba é fechada.
 - Marque **"Lembrar neste navegador"** para guardá-la no **`localStorage`** e não precisar colar de novo.
@@ -80,7 +80,8 @@ Limites e nomes de modelos mudam com frequência. Se um modelo específico falha
 index.html               # markup do jogo (raiz do GitHub Pages)
 matias.html              # redireciona para index.html (links antigos)
 .nojekyll                # desativa o Jekyll no GitHub Pages
-assets/css/              # base, estilos do jogo e camada de redesign
+assets/css/              # base (lobby, editor) e estilos da cena/chat
+assets/scene/            # arte SVG do salão usada como fundo do canvas
 assets/js/               # front-end em scripts clássicos (namespace window.Boteco)
   config/                # constantes, catálogo de modelos e defaults
   chat/                  # cliente direto, histórico, papo espontâneo e conversa em grupo
@@ -101,7 +102,7 @@ O `connect-src` da CSP lista apenas esses hosts. Se um provedor mudar de domíni
 
 ## Problemas comuns
 
-- **"Sem chave para…"**: abra **Configurações → Chaves de IA** e salve a chave do provedor escolhido.
+- **"Sem chave para…"**: abra **Ajustar o bar → Chaves** e salve a chave do provedor escolhido.
 - **Erro de CORS**: o provedor não permite chamada do navegador. Troque de provedor; não há backend para contornar isso neste projeto.
 - **HTTP 401/403**: chave inválida, revogada ou sem permissão para aquele modelo.
 - **HTTP 429**: cota gratuita atingida. Troque o modelo/provedor daquele cliente ou aguarde a janela de cota.

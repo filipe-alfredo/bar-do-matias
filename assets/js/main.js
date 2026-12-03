@@ -6,6 +6,7 @@
   const storage = Boteco.storage;
   const state = Boteco.state;
   const configScreen = Boteco.ui && Boteco.ui.configScreen;
+  const lobby = Boteco.ui && Boteco.ui.lobby;
   const history = Boteco.chat && Boteco.chat.history;
   const chatView = Boteco.ui && Boteco.ui.chatView;
   const auto = Boteco.chat && Boteco.chat.auto;
@@ -59,6 +60,8 @@
     const configEl = document.getElementById('config-screen');
     const gameEl = document.getElementById('game-screen');
     const showGame = name === 'game';
+    if (lobby && lobby.closeEditor) lobby.closeEditor();
+    document.body.classList.remove('editor-open');
     if (configEl) configEl.classList.toggle('is-hidden', showGame);
     if (gameEl) {
       gameEl.classList.toggle('is-active', showGame);
@@ -125,6 +128,7 @@
     }
     if (history && history.load) history.load();
     if (configScreen && configScreen.persistConfig) configScreen.persistConfig();
+    if (lobby && lobby.closeEditor) lobby.closeEditor();
     setScreen('game');
     state.activeCharacters = [];
     const allProv = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
@@ -212,6 +216,7 @@
       }
     }
     if (configScreen && configScreen.init) configScreen.init();
+    if (lobby && lobby.bind) lobby.bind();
     bindChat();
     bindStart();
     bindBackConfig();
