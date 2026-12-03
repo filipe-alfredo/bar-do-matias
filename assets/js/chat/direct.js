@@ -13,7 +13,7 @@
     const cast = Array.isArray(payload && payload.cast) ? payload.cast.slice(0, 8) : [];
     const me = payload && payload.agent ? payload.agent.id : null;
     return personality
-      + '\nPresentes no boteco: ' + cast.map(c => String(c.name).slice(0, 40) + (c.id === me ? ' (você)' : '')).join(', ')
+      + '\nPresentes no bar: ' + cast.map(c => String(c.name).slice(0, 40) + (c.id === me ? ' (você)' : '')).join(', ')
       + '. Fale com os outros pelo nome quando fizer sentido.' + RULES;
   }
 
@@ -74,7 +74,7 @@
           headers['HTTP-Referer'] = location.origin;
         }
       } catch (_) {}
-      headers['X-Title'] = 'Boteco do Matias';
+      headers['X-Title'] = 'Bar do Matias';
     }
     return headers;
   }

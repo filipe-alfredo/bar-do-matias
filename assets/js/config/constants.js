@@ -76,7 +76,7 @@
   const NAMES = {
     USER: 'Você',
     SYSTEM: 'Sistema',
-    BOTECO: 'Boteco',
+    BOTECO: 'Bar',
     AI_ERROR: 'Erro de IA'
   };
 

@@ -4,6 +4,13 @@
   const C = Boteco.constants;
   const random = Boteco.random;
 
+  function setAutoCount(count) {
+    const el = document.getElementById('auto-count');
+    if (!el) return;
+    const safeCount = Math.max(0, Math.min(C.AUTO.MAX_CALLS, Number(count) || 0));
+    el.textContent = `${safeCount}/${C.AUTO.MAX_CALLS}`;
+  }
+
   function schedule() {
     const state = Boteco.state;
     const auto = state && state.auto;
@@ -42,12 +49,13 @@
     if (gameScreen && gameScreen.style.display === 'none') return;
     if (document.hidden || (state && state.isSendingMessage) || !Array.isArray(state.activeCharacters) || state.activeCharacters.length < 2) return schedule();
     const auto = state.auto;
-    if (auto.count >= C.AUTO.MAX_CALLS - 1) {
+    if (auto.count + 2 > C.AUTO.MAX_CALLS) {
       toggle.checked = false;
       const controller = Boteco.chat && Boteco.chat.controller;
       if (controller && controller.recordMessage) {
         controller.recordMessage('system', C.NAMES.SYSTEM, 'Papo espontâneo pausado (limite de chamadas desta sessão). Ative de novo para continuar.', null);
       }
+      setAutoCount(auto.count);
       return;
     }
     const pool = state.activeCharacters.filter(c => c.id !== auto.last);
@@ -59,11 +67,13 @@
     if (state) state.isSendingMessage = true;
     try {
       auto.count++;
+      setAutoCount(auto.count);
       const api = Boteco.chat && Boteco.chat.api;
-      const first = await api.requestAgentReply(speaker, `(Papo espontâneo no boteco. Puxe assunto com ${listener.name} - pode ser sobre o jogo de ontem, o calor, a cerveja, a vida, qualquer coisa. 1 ou 2 frases, chame ${listener.name} pelo nome.)`);
+      const first = await api.requestAgentReply(speaker, `(Papo espontâneo no bar. Puxe assunto com ${listener.name} - pode ser sobre o jogo de ontem, o calor, a cerveja, a vida, qualquer coisa. 1 ou 2 frases, chame ${listener.name} pelo nome.)`);
       speak(speaker, first);
       await new Promise(r => setTimeout(r, C.AUTO.PAUSE_MS));
       auto.count++;
+      setAutoCount(auto.count);
       const second = await api.requestAgentReply(listener, `(${speaker.name} disse: "${first.slice(0, 400)}". Responda naturalmente - concorde, discorde, zoe, pergunte algo de volta. 1 ou 2 frases.)`);
       speak(listener, second);
     } catch (error) {
@@ -72,6 +82,7 @@
       if (controller && controller.recordMessage) {
         controller.recordMessage('system', C.NAMES.AI_ERROR, `Papo espontâneo desligado: ${String(error && error.message ? error.message : 'falha').slice(0, 200)}`, null);
       }
+      setAutoCount(auto.count);
       return;
     } finally {
       if (state) state.isSendingMessage = false;
@@ -88,6 +99,7 @@
         clearTimeout(state.auto.timer);
         if (e.target.checked) {
           state.auto.count = 0;
+          setAutoCount(0);
           schedule();
         }
       }
@@ -95,5 +107,5 @@
   }
 
   Boteco.chat = Boteco.chat || {};
-  Boteco.chat.auto = { schedule, run, speak, bindToggle };
+  Boteco.chat.auto = { schedule, run, speak, bindToggle, setAutoCount };
 })(window.Boteco = window.Boteco || {});

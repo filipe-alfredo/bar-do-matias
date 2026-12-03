@@ -1,4 +1,4 @@
-# Boteco do Matias
+# Bar do Matias
 
 Simulação de boteco em HTML/Canvas onde cada frequentador conversa usando um modelo de IA real, escolhido individualmente na tela de configuração.
 

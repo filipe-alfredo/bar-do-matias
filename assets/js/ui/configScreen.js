@@ -37,20 +37,20 @@
       const provider = agent.provider;
       const model = agent.model;
       const escape = text && text.escapeHTML ? text.escapeHTML : (v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
-      const suggestions = (catalog && catalog.SUGGESTED_SKILLS ? catalog.SUGGESTED_SKILLS : []).map(s => `<span class="suggestion-chip" role="button" tabindex="0" data-add-skill="${index}" data-skill="${escape(s)}">${escape(s)}</span>`).join('');
+      const suggestions = (catalog && catalog.SUGGESTED_SKILLS ? catalog.SUGGESTED_SKILLS : []).map(s => `<button type="button" class="suggestion-chip" data-add-skill="${index}" data-skill="${escape(s)}">${escape(s)}</button>`).join('');
       const skillTags = Array.isArray(agent.skills) ? agent.skills.map(s => `<span class="tag">${escape(s)} <button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escape(s)}" aria-label="Remover skill ${escape(s)}">×</button></span>`).join('') : '';
       const providerGroups = catalog && catalog.PROVIDER_CATALOG ? Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
         const modelsHtml = (info.models || []).map(m => `<option value="${escape(prov)}|${escape(m.id)}" ${prov === provider && m.id === model ? 'selected' : ''}>${escape(m.label)}</option>`).join('');
         return `<optgroup label="${escape(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
       }).join('') : '';
       return `<div class="card">
-<button type="button" class="btn-danger badge" style="right: 10px; top: 10px; border:none;" data-action="remove-client" data-index="${index}">X Remover</button>
-<div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 10px;">
-<div class="form-group" style="flex: 2;">
+<button type="button" class="btn-danger badge badge-corner" data-action="remove-client" data-index="${index}">X Remover</button>
+<div class="form-row">
+<div class="form-group flex-2">
 <label>Nome do Cliente</label>
 <input type="text" maxlength="20" value="${escape(agent.name || '')}" data-field="name" data-index="${index}">
 </div>
-<div class="form-group" style="flex: 1;">
+<div class="form-group flex-1">
 <label>Gênero</label>
 <select data-field="gender" data-index="${index}">
 <option value="homem" ${agent.gender === 'homem' ? 'selected' : ''}>Homem</option>
@@ -58,13 +58,13 @@
 <option value="outro" ${agent.gender === 'outro' ? 'selected' : ''}>Outro</option>
 </select>
 </div>
-<div class="form-group" style="flex: 1;">
+<div class="form-group flex-1">
 <label>Tom de pele</label>
 <select data-field="skinColor" data-index="${index}">
 ${(C.SKIN_TONES || []).map((tone, toneIndex) => `<option value="${escape(tone)}" ${agent.skinColor === tone ? 'selected' : ''}>${escape((C.SKIN_LABELS && C.SKIN_LABELS[toneIndex]) || '')}</option>`).join('')}
 </select>
 </div>
-<div class="form-group" style="flex: 1;">
+<div class="form-group flex-1">
 <label>Provider + Modelo IA</label>
 <select data-field="model" data-index="${index}">
 ${providerGroups}
@@ -72,16 +72,16 @@ ${providerGroups}
 </div>
 </div>
 
-<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
-<div class="form-group" style="flex: 1; min-width: 130px;"><label>Cabelo</label>
+<div class="form-row form-row-compact">
+<div class="form-group flex-1 flex-min-130"><label>Cabelo</label>
 <select data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select></div>
-<div class="form-group" style="flex: 1; min-width: 130px;"><label>Cor do cabelo</label>
+<div class="form-group flex-1 flex-min-130"><label>Cor do cabelo</label>
 <select data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select></div>
-<div class="form-group" style="flex: 1; min-width: 130px;"><label>Barba</label>
+<div class="form-group flex-1 flex-min-130"><label>Barba</label>
 <select data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select></div>
-<div class="form-group" style="flex: 1; min-width: 130px;"><label>Bigode</label>
+<div class="form-group flex-1 flex-min-130"><label>Bigode</label>
 <select data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select></div>
-<div class="form-group" style="flex: 1; min-width: 130px;"><label>Óculos</label>
+<div class="form-group flex-1 flex-min-130"><label>Óculos</label>
 <select data-field="glasses" data-index="${index}">${optionsHTML(C.GLASSES_OPTS || [], agent.glasses || 'none')}</select></div>
 </div>
 
@@ -90,7 +90,7 @@ ${providerGroups}
 <div class="skills-list">
 ${skillTags}
 </div>
-<input type="text" placeholder="Digite uma skill e aperte Enter..." data-skill-input="${index}" style="margin-top: 10px;">
+<input type="text" placeholder="Digite uma skill e aperte Enter..." data-skill-input="${index}" class="mt-10">
 <div class="suggestions">
 Sugestões:
 ${suggestions}
@@ -122,7 +122,7 @@ ${suggestions}
       const skills = Array.isArray(barman.skills) ? barman.skills : [];
       suggestions.innerHTML = catalog.BARMAN_SUGGESTED_SKILLS
         .filter(s => !skills.includes(s))
-        .map(s => `<span class="suggestion-chip" role="button" tabindex="0" data-add-barman-skill="${escape(s)}">${escape(s)}</span>`)
+        .map(s => `<button type="button" class="suggestion-chip" data-add-barman-skill="${escape(s)}">${escape(s)}</button>`)
         .join('');
     }
   }
@@ -258,16 +258,34 @@ ${suggestions}
     state.config.barman.model = model;
   }
 
+  function showConfigStatus(message, isError) {
+    const el = document.getElementById('config-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+    el.setAttribute('role', isError ? 'alert' : 'status');
+  }
+
+  function showKeysStatus(message, isError) {
+    const el = document.getElementById('keys-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+    el.setAttribute('role', isError ? 'alert' : 'status');
+  }
+
   function saveConfiguration() {
     const state = Boteco.state;
     const storageApi = Boteco.storage;
     if (!state) return;
+    showConfigStatus('');
     if (storageApi && storageApi.saveConfig) {
       const ok = storageApi.saveConfig(state.config);
       if (!ok) {
-        alert('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.');
+        showConfigStatus('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.', true);
         return;
       }
+      showConfigStatus('Configuração salva.', false);
       const button = document.getElementById('btn-save');
       if (button) {
         const oldText = button.textContent;
@@ -279,9 +297,9 @@ ${suggestions}
     try {
       const safe = defaults && defaults.toStoredConfig ? defaults.toStoredConfig(state.config) : state.config;
       localStorage.setItem((C.STORAGE_KEYS && C.STORAGE_KEYS.CONFIG) || 'botecoMatiasConfig', JSON.stringify(safe));
-      alert('Configuração salva.');
+      showConfigStatus('Configuração salva.', false);
     } catch (error) {
-      alert('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.');
+      showConfigStatus('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.', true);
     }
   }
 
@@ -319,12 +337,6 @@ ${suggestions}
         }
       });
       container.addEventListener('keydown', (event) => {
-        const chip = event.target.closest('[data-add-skill]');
-        if (chip && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          addSkill(Number(chip.dataset.addSkill), chip.dataset.skill);
-          return;
-        }
         const input = event.target.closest('[data-skill-input]');
         if (input && event.key === 'Enter') {
           event.preventDefault();
@@ -345,13 +357,7 @@ ${suggestions}
         const chip = event.target.closest('[data-add-barman-skill]');
         if (chip) addBarmanSkill(chip.dataset.addBarmanSkill);
       });
-      barmanSuggestions.addEventListener('keydown', (event) => {
-        const chip = event.target.closest('[data-add-barman-skill]');
-        if (chip && (event.key === 'Enter' || event.key === ' ')) {
-          event.preventDefault();
-          addBarmanSkill(chip.dataset.addBarmanSkill);
-        }
-      });
+      // `<button type="button">` nativo trata Enter/Space; evita disparar duas vezes.
     }
     if (barmanInput) {
       barmanInput.addEventListener('keydown', (event) => {
@@ -381,9 +387,10 @@ ${suggestions}
           ? storage.saveProviderKey(provider, value, { remember })
           : false;
         if (!ok) {
-          alert('Não foi possível salvar a chave neste navegador. Verifique o tamanho da chave e as permissões de armazenamento.');
+          showKeysStatus('Não foi possível salvar a chave neste navegador. Verifique o tamanho da chave e as permissões de armazenamento.', true);
           return;
         }
+        showKeysStatus('Chave salva.', false);
         renderProviderKeys();
       });
       keysContainer.addEventListener('keydown', (event) => {
@@ -402,9 +409,10 @@ ${suggestions}
           : false;
         if (!ok) {
           rememberKeys.checked = !rememberKeys.checked;
-          alert('Não foi possível mover as chaves entre os armazenamentos deste navegador.');
+          showKeysStatus('Não foi possível mover as chaves entre os armazenamentos deste navegador.', true);
           return;
         }
+        showKeysStatus('Chaves atualizadas.', false);
         renderProviderKeys();
       });
     }
@@ -413,6 +421,7 @@ ${suggestions}
       clearKeysBtn.addEventListener('click', () => {
         if (!confirm('Remover todas as chaves de IA salvas nesta aba e neste navegador?')) return;
         if (storage && storage.clearProviderKeys) storage.clearProviderKeys();
+        showKeysStatus('Chaves removidas.', false);
         renderProviderKeys();
       });
     }

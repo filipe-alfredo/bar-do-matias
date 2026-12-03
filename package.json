@@ -1,7 +1,7 @@
 {
   "name": "bar-do-matias",
   "version": "1.0.0",
-  "description": "Boteco do Matias — jogo estático com IA via BYOK.",
+  "description": "Bar do Matias — jogo estático com IA via BYOK.",
   "scripts": {
     "test": "node --test"
   },
