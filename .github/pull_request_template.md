@@ -1,20 +1,21 @@
 ## GitFlow
 
-- [ ] `main` production or `develop` integration; `feature/*`/`fix/*`/`refactor/*`/`test/*`; `release/*`; `hotfix/*`.
-- [ ] `PR`, no `force`, no `pull_request_target`, no `write-all`, no secrets.
-- [ ] `npm test`, `Dependency Review`, `CODEOWNERS`.
-- [ ] `release` no tag/release without approval; `hotfix` `main` + `develop`.
+- [ ] Branch criada a partir da branch correta (`develop` para feature/fix/refactor/test, `main` para hotfix).
+- [ ] Pull request aberto para a branch correta.
+- [ ] Sem `force`, sem `pull_request_target`, sem `write-all`, sem segredos.
+- [ ] `npm test` verde.
+- [ ] Tag ou release somente com aprovação explícita.
 
-## `Bar do Matias`
+## Qualidade
 
-- [ ] no `Boteco do Matias`, no `BOTECO DO MATIAS`, no `Boteco do Matias`.
-- [ ] `P0/P1/P2`, `a11y`, `CSP`, `no alert`, `no inline style`, `no !important`, `no unsafe-inline`, `prefers-reduced-motion`.
-- [ ] `BYOK`, no key in repo/CI/URL/chat, `sessionStorage`/`localStorage`, `CSP`.
+- [ ] Nome "Bar do Matias" mantido (sem "Boteco do Matias").
+- [ ] Acessibilidade preservada (`a11y`, `prefers-reduced-motion`).
+- [ ] CSP intacta: sem `unsafe-inline`, sem `style=` inline, sem `!important`.
+- [ ] BYOK intacto: nenhuma chave no repositório, no CI, em URL ou em log.
 
-## Verification
+## Verificação
 
-- `npm test`
-- `node --check`
-- `git diff --check`
-- `git status`
-- no secrets
+- [ ] `npm test`
+- [ ] `node --check` nos arquivos alterados
+- [ ] `git diff --check`
+- [ ] `git status` limpo

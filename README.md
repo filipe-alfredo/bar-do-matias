@@ -8,40 +8,42 @@ Não há mock: se a chave não estiver configurada, o jogo mostra o erro real em
 
 ## Como usar
 
-Não há dependências nem etapa de build. Basta abrir `index.html` no navegador ou servir a pasta com qualquer servidor estático.
+Não há dependências nem etapa de build. Abra `index.html` no navegador ou sirva a pasta com qualquer servidor estático.
 
 ```bash
-npm test               # testes com node --test, sem dependências extras
+npm test   # testes com node --test, sem dependências extras
 ```
 
-Node.js 18+ é necessário apenas para rodar os testes (`node --test`).
+Node.js 18+ é necessário apenas para rodar os testes.
 
 ## Publicar no GitHub Pages
 
-1. No `GitFlow`, faça `PR` e merge em `main`; `main` é released/protected. No-`force`, no `pull_request_target`.
-2. No GitHub, **Settings → Pages → Build and deployment → Source: `GitHub Actions`**.
-3. `.github/workflows/pages.yml` roda `npm test`, monta `_site` mínimo, usa `github-pages`, `_site`, `.nojekyll`, `actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`, OIDC; no `Deploy from a branch`. `CSP`.
-4. A URL será `https://SEU-USUARIO.github.io/bar-do-matias/`. `matias.html` → `index.html`. No `PASS` sem run + `page_url`.
-5. Repo público no plano gratuito ou `GitHub Pro` repo privado. no secrets.
+O deploy é feito por GitHub Actions, a partir da branch `main`:
+
+1. Abra um pull request e faça merge em `main` (branch protegida; sem `force` e sem `pull_request_target`).
+2. Em **Settings → Pages → Build and deployment**, selecione **Source: GitHub Actions**.
+3. O workflow `.github/workflows/pages.yml` roda `npm test`, monta um `_site` mínimo e publica com `actions/configure-pages`, `actions/upload-pages-artifact` e `actions/deploy-pages`, usando OIDC e o environment `github-pages`. Não use "Deploy from a branch".
+4. A URL fica em `https://SEU-USUARIO.github.io/bar-do-matias/`. O arquivo `matias.html` redireciona para `index.html` para manter links antigos.
+5. O repositório precisa ser público no plano gratuito, ou privado com GitHub Pro.
 
 ## Documentação, contribuição e GitFlow
 
-- `docs/README.md` — índice `docs/`.
-- `docs/gitflow.md` — `main`, `develop`, `feature`, `fix`, `refactor`, `test`, `release`, `hotfix`, `PR`, `npm test`, `Dependency Review`, `CODEOWNERS`, tag/release só com aprovação.
+- `docs/README.md` — índice da documentação.
+- `docs/gitflow.md` — branches, pull requests, release e hotfix.
 - `CONTRIBUTING.md` — como contribuir.
-- `SECURITY.md` — `GitHub Private vulnerability reporting`, no public exploit, no secret.
-- `AGENTS.md` — instrução para agentes; não é enforcement. `@warden-github` para `CI/CD`, `CSP`, `GitFlow`.
+- `SECURITY.md` — como reportar vulnerabilidades.
+- `AGENTS.md` — instruções para agentes de IA; é orientação, não mecanismo de imposição.
 
 ## Chaves de IA (BYOK)
 
 Abra **Configurações → 🔑 Chaves de IA** e cole a chave do provedor escolhido.
 
 - Por padrão, a chave fica no **`sessionStorage`** e some quando a aba é fechada.
-- Marque **“Lembrar neste navegador”** para guardá-la no **`localStorage`** e não precisar colar de novo.
+- Marque **"Lembrar neste navegador"** para guardá-la no **`localStorage`** e não precisar colar de novo.
 - A chave é enviada **direto do navegador ao provedor**. Ela não passa por este site, não fica no código e não é registrada em log.
 - **Limpar chaves salvas** remove a chave das duas áreas de armazenamento.
 
-A página usa uma **Content-Security-Policy** (`CSP`) restritiva: `script-src 'self'`, `style-src 'self' https://fonts.googleapis.com`, `connect-src` só provedores listados, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`; no `script-src 'unsafe-inline'`, no `style-src 'unsafe-inline'`, no `style=`, no `!important`. O script de inicialização saiu do HTML.
+A página usa uma **Content-Security-Policy** (CSP) restritiva: `script-src 'self'`, `style-src 'self' https://fonts.googleapis.com`, `connect-src` apenas com os provedores listados, `object-src 'none'`, `base-uri 'none'` e `form-action 'none'`. Não há `unsafe-inline` em scripts ou estilos, nem `style=` inline, nem `!important`.
 
 Avisos de segurança:
 
@@ -97,10 +99,10 @@ O `connect-src` da CSP lista apenas esses hosts. Se um provedor mudar de domíni
 
 ## Problemas comuns
 
-- **“Sem chave para…”**: abra **Configurações → Chaves de IA** e salve a chave do provedor escolhido.
+- **"Sem chave para…"**: abra **Configurações → Chaves de IA** e salve a chave do provedor escolhido.
 - **Erro de CORS**: o provedor não permite chamada do navegador. Troque de provedor; não há backend para contornar isso neste projeto.
 - **HTTP 401/403**: chave inválida, revogada ou sem permissão para aquele modelo.
 - **HTTP 429**: cota gratuita atingida. Troque o modelo/provedor daquele cliente ou aguarde a janela de cota.
 - **Modelo não encontrado (404/400)**: o ID mudou. Ajuste em `assets/js/config/catalog.js`.
 - **Erro de CSP no console**: o host do provedor não está no `connect-src` de `index.html`.
-- **Chave sumiu ao fechar a aba**: era o comportamento padrão (`sessionStorage`). Marque “Lembrar neste navegador” antes de salvar.
+- **Chave sumiu ao fechar a aba**: era o comportamento padrão (`sessionStorage`). Marque "Lembrar neste navegador" antes de salvar.
