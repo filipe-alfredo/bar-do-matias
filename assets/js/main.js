@@ -133,7 +133,7 @@
         drunk: 0,
         zIndex: 1,
         visuals: {
-          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[Math.floor(Math.random() * C.SKIN_TONES.length)],
+          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[(hs >>> 3) % C.SKIN_TONES.length],
           hairColor: agent.hairColor in C.HAIR_NAMED ? agent.hairColor : pickHair(hs >>> 2, C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[3]),
           beard: C.BEARD_TYPES.includes(agent.beard) ? agent.beard : 'none',
           mustache: agent.mustache === 'sim',
