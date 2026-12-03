@@ -6,6 +6,8 @@
   const catalog = Boteco.catalog;
   const defaults = Boteco.defaults;
   const storage = Boteco.storage;
+  const color = Boteco.color;
+  const random = Boteco.random;
 
   function escapeValue(value) {
     if (text && text.escapeHTML) return text.escapeHTML(value);
@@ -14,6 +16,17 @@
 
   function providerGroupLabel(info) {
     return `${info.label} — ${info.note || ''}`;
+  }
+
+  function providerLabel(provider) {
+    const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
+    return info ? info.label : (provider || 'Provedor');
+  }
+
+  function shortModelName(model) {
+    const overlays = Boteco.scene && Boteco.scene.overlays;
+    if (overlays && overlays.getShortModelName) return overlays.getShortModelName(model);
+    return model ? String(model).slice(0, 22) : '';
   }
 
   function providersInUse() {
@@ -35,18 +48,194 @@
     });
   }
 
+  function hashFor(value) {
+    if (random && random.hashStr) return random.hashStr(value);
+    let h = 5381;
+    const s = String(value || '');
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function safeDarken(hex, amount) {
+    if (color && color.darken) return color.darken(hex, amount);
+    return hex;
+  }
+
+  function safeLighten(hex, amount) {
+    if (color && color.lighten) return color.lighten(hex, amount);
+    return hex;
+  }
+
+  function pickHairColor(seed, skin) {
+    if (color && color.pickHairColor) return color.pickHairColor(seed, skin);
+    return C.HAIR_COLORS[seed % C.HAIR_COLORS.length];
+  }
+
+  function avatarSVG(agent, options) {
+    const opts = options || {};
+    const barman = Boolean(opts.barman);
+    const source = agent || {};
+    const seed = hashFor((source.id || '') + (source.name || '') + (barman ? 'barman' : ''));
+    const skin = C.SKIN_TONES.includes(source.skinColor) ? source.skinColor : C.SKIN_TONES[(seed >>> 3) % C.SKIN_TONES.length];
+    const hairPool = ['short', 'short', 'long', 'curly', 'spiky', 'bald'];
+    const hairStyle = barman
+      ? 'short'
+      : (C.HAIR_STYLES.includes(source.hairStyle) ? source.hairStyle : hairPool[seed % hairPool.length]);
+    const hairColor = barman
+      ? '#2c222b'
+      : (Object.prototype.hasOwnProperty.call(C.HAIR_NAMED, source.hairColor) ? source.hairColor : pickHairColor(seed >>> 2, skin));
+    const shirt = barman ? '#1a1a1a' : C.SHIRT_COLORS[(seed >>> 5) % C.SHIRT_COLORS.length];
+    const beard = barman ? 'none' : (C.BEARD_TYPES.includes(source.beard) ? source.beard : 'none');
+    const mustache = barman ? false : source.mustache === 'sim';
+    const glasses = barman ? 'none' : (C.GLASSES_TYPES.includes(source.glasses) ? source.glasses : 'none');
+    const skinDark = safeDarken(skin, 0.14);
+    const skinLight = safeLighten(skin, 0.12);
+    const shirtDark = safeDarken(shirt, 0.28);
+    const hairDark = safeDarken(hairColor, 0.16);
+
+    const parts = [];
+    parts.push(`<svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">`);
+    parts.push(`<rect width="80" height="80" rx="40" fill="#193028"/>`);
+    parts.push(`<circle cx="40" cy="31" r="27" fill="${escapeValue(skin)}" opacity=".07"/>`);
+
+    if (!barman && (hairStyle === 'long' || hairStyle === 'curly')) {
+      parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v25c0 7-4 12-9 12H30c-5 0-9-5-9-12z" fill="${escapeValue(hairColor)}"/>`);
+    }
+
+    parts.push(`<path d="M7 80c0-18 14-28 33-28s33 10 33 28z" fill="${escapeValue(shirt)}"/>`);
+    parts.push(`<path d="M7 80c0-18 14-28 33-28s33 10 33 28z" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>`);
+    parts.push(`<path d="M32 54h16v9c0 4-3.6 6.5-8 6.5s-8-2.5-8-6.5z" fill="${escapeValue(skinDark)}"/>`);
+    parts.push(`<ellipse cx="40" cy="37" rx="16" ry="19" fill="${escapeValue(skin)}"/>`);
+    parts.push(`<ellipse cx="24" cy="39" rx="3.4" ry="5" fill="${escapeValue(skinDark)}"/>`);
+    parts.push(`<ellipse cx="56" cy="39" rx="3.4" ry="5" fill="${escapeValue(skinDark)}"/>`);
+
+    if (hairStyle === 'short') {
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-7-8-11-16-11s-13 4-16 11z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'long') {
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-6-8-9-16-9s-13 3-16 9z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M24 30c-3 10-2 21 1 29h6c-3-9-4-19-2-27z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M56 30c3 10 2 21-1 29h-6c3-9 4-19 2-27z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'curly') {
+      parts.push(`<circle cx="28" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="40" cy="19" r="9" fill="${escapeValue(hairColor)}"/><circle cx="52" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="23" cy="34" r="6" fill="${escapeValue(hairColor)}"/><circle cx="57" cy="34" r="6" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'spiky') {
+      parts.push(`<path d="M24 32c0-12 7-19 16-19s16 7 16 19l-5-5-3 7-4-8-4 8-4-8-3 7z" fill="${escapeValue(hairColor)}"/>`);
+    } else {
+      parts.push(`<ellipse cx="40" cy="26" rx="15" ry="12" fill="${escapeValue(skinLight)}" opacity=".35"/>`);
+    }
+
+    if (barman) {
+      parts.push(`<ellipse cx="40" cy="18" rx="20" ry="8" fill="#111"/>`);
+      parts.push(`<path d="M21 19c0-9 8-14 19-14s19 5 19 14c0 4-9 6-19 6s-19-2-19-6z" fill="#262626"/>`);
+      parts.push(`<path d="M21 19c0-9 8-14 19-14s19 5 19 14" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.2"/>`);
+      parts.push(`<rect x="38" y="2" width="4" height="5" rx="2" fill="#0b0b0b"/>`);
+    }
+
+    if (beard === 'stubble') {
+      parts.push(`<path d="M27 46c1 8 6 12 13 12s12-4 13-12c-4 4-8 5-13 5s-9-1-13-5z" fill="${escapeValue(hairDark)}" opacity=".3"/>`);
+    } else if (beard === 'full') {
+      parts.push(`<path d="M25 44c0 12 6 19 15 19s15-7 15-19c-3 5-8 7-15 7s-12-2-15-7z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M32 52c2 2 5 3 8 3s6-1 8-3" fill="none" stroke="${escapeValue(skinDark)}" stroke-width="1.4"/>`);
+    } else if (beard === 'goatee') {
+      parts.push(`<path d="M35 54c0 5 2 8 5 8s5-3 5-8c-1 2-3 3-5 3s-4-1-5-3z" fill="${escapeValue(hairColor)}"/>`);
+    }
+
+    if (mustache) {
+      parts.push(`<path d="M34 46c2-2 4-2 6 0 2-2 4-2 6 0-2 3-4 4-6 4s-4-1-6-4z" fill="${escapeValue(hairColor)}"/>`);
+    }
+
+    parts.push(`<ellipse cx="34" cy="36" rx="2" ry="2.4" fill="#241812"/>`);
+    parts.push(`<ellipse cx="46" cy="36" rx="2" ry="2.4" fill="#241812"/>`);
+    parts.push(`<circle cx="34.7" cy="35.3" r=".65" fill="#fff8ec"/>`);
+    parts.push(`<circle cx="46.7" cy="35.3" r=".65" fill="#fff8ec"/>`);
+    parts.push(`<path d="M30 31.5c2-1 5-1 7 0M43 31.5c2-1 5-1 7 0" fill="none" stroke="${escapeValue(hairDark)}" stroke-width="1.5" stroke-linecap="round"/>`);
+    parts.push(`<path d="M40 38.5v4l-2 1.2" fill="none" stroke="${escapeValue(skinDark)}" stroke-width="1.3" stroke-linecap="round"/>`);
+    parts.push(`<path d="M36 48c2.5 2 5.5 2 8 0" fill="none" stroke="#7a332c" stroke-width="1.6" stroke-linecap="round"/>`);
+
+    if (glasses === 'round') {
+      parts.push(`<circle cx="34" cy="36" r="6" fill="rgba(190,225,255,.12)" stroke="#2a2018" stroke-width="1.8"/><circle cx="46" cy="36" r="6" fill="rgba(190,225,255,.12)" stroke="#2a2018" stroke-width="1.8"/><path d="M28 35l-4 1M52 35l4 1" stroke="#2a2018" stroke-width="1.8" stroke-linecap="round"/>`);
+    } else if (glasses === 'square') {
+      parts.push(`<rect x="27" y="30" width="12" height="10" rx="3" fill="rgba(190,225,255,.12)" stroke="#2a2018" stroke-width="1.8"/><rect x="41" y="30" width="12" height="10" rx="3" fill="rgba(190,225,255,.12)" stroke="#2a2018" stroke-width="1.8"/><path d="M39 35h2M27 34l-4 1M53 34l4 1" stroke="#2a2018" stroke-width="1.8" stroke-linecap="round"/>`);
+    }
+
+    parts.push(`<path d="M22 62c5-2 11-3 18-3s13 1 18 3" fill="none" stroke="${escapeValue(shirtDark)}" stroke-width="2.2" stroke-linecap="round"/>`);
+    parts.push(`</svg>`);
+    return parts.join('');
+  }
+
+  function renderLobbySummary() {
+    const state = Boteco.state;
+    const cast = document.getElementById('lobby-cast');
+    const countEl = document.getElementById('lobby-client-count');
+    const readiness = document.getElementById('lobby-readiness');
+    const note = document.getElementById('lobby-model-note');
+    if (!state || !cast) return;
+
+    const agents = state.config.agents || [];
+    const barman = state.config.barman || {};
+    if (countEl) countEl.textContent = String(agents.length);
+
+    const rows = [];
+    rows.push(`<div class="cast-row is-barman">
+      <span class="avatar" aria-hidden="true">${avatarSVG(barman, { barman: true })}</span>
+      <div class="cast-row-copy">
+        <p class="cast-row-name">Matias</p>
+        <p class="cast-row-meta">${escapeValue(providerLabel(barman.provider))}${barman.model ? ' · ' + escapeValue(shortModelName(barman.model)) : ''}</p>
+      </div>
+      <span class="cast-row-role">Barman</span>
+    </div>`);
+
+    agents.forEach(agent => {
+      const skills = Array.isArray(agent.skills) ? agent.skills.filter(Boolean) : [];
+      const meta = skills.length ? skills.slice(0, 2).join(' · ') : 'Sem assuntos ainda';
+      rows.push(`<div class="cast-row">
+        <span class="avatar" aria-hidden="true">${avatarSVG(agent)}</span>
+        <div class="cast-row-copy">
+          <p class="cast-row-name">${escapeValue(agent.name || 'Cliente')}</p>
+          <p class="cast-row-meta">${escapeValue(meta)}</p>
+        </div>
+        <span class="cast-row-role">${escapeValue(providerLabel(agent.provider).replace(' AI Endpoints', ''))}</span>
+      </div>`);
+    });
+
+    if (!agents.length) {
+      rows.push('<div class="cast-empty">Nenhum cliente ainda. Abra o elenco para chamar a primeira pessoa para o balcão.</div>');
+    }
+    cast.innerHTML = rows.join('');
+
+    const missing = missingProviders();
+    if (readiness) {
+      readiness.classList.toggle('is-warning', missing.length > 0);
+      readiness.textContent = missing.length
+        ? `${missing.length} ${missing.length === 1 ? 'chave pendente' : 'chaves pendentes'}`
+        : 'Pronto para abrir';
+    }
+
+    if (note) {
+      const labels = providersInUse().map(providerLabel);
+      if (missing.length) {
+        note.textContent = `Falta chave para ${missing.map(providerLabel).join(', ')}. O resto da casa está pronto.`;
+      } else if (labels.length) {
+        note.textContent = `Modelos: ${labels.join(' · ')}.`;
+      } else {
+        note.textContent = 'Escolha um modelo para começar.';
+      }
+    }
+  }
+
   function updateKeysSummary() {
     const el = document.getElementById('keys-summary-state');
-    if (!el) return;
-    const missing = missingProviders();
-    const labels = missing.map(provider => catalog.PROVIDER_CATALOG[provider].label);
-    el.classList.toggle('is-warning', missing.length > 0);
-    el.textContent = missing.length
-      ? `${missing.length} ${missing.length === 1 ? 'provedor' : 'provedores'} sem chave`
-      : 'sem pendências';
-    el.title = labels.length
-      ? `Falta chave: ${labels.join(', ')}`
-      : 'Todos os provedores em uso estão prontos.';
+    if (el) {
+      const missing = missingProviders();
+      const labels = missing.map(providerLabel);
+      el.classList.toggle('is-warning', missing.length > 0);
+      el.textContent = missing.length
+        ? `${missing.length} ${missing.length === 1 ? 'provedor' : 'provedores'} sem chave`
+        : 'sem pendências';
+      el.title = labels.length
+        ? `Falta chave: ${labels.join(', ')}`
+        : 'Todos os provedores em uso estão prontos.';
+    }
+    renderLobbySummary();
   }
 
   function maybeOpenKeys(provider) {
@@ -56,6 +245,7 @@
     if (keys[provider]) return;
     const details = document.getElementById('keys-details');
     if (details) details.open = true;
+    if (Boteco.ui && Boteco.ui.lobby && Boteco.ui.lobby.activateTab) Boteco.ui.lobby.activateTab('keys');
   }
 
   function persistConfig() {
@@ -74,7 +264,15 @@
   function optionsHTML(list, current) {
     return (Array.isArray(list) ? list : []).map(([v, l]) => {
       const selected = current === v ? 'selected' : '';
-      return `<option value="${(text && text.escapeHTML) ? text.escapeHTML(v) : v}" ${selected}>${(text && text.escapeHTML) ? text.escapeHTML(l) : l}</option>`;
+      return `<option value="${escapeValue(v)}" ${selected}>${escapeValue(l)}</option>`;
+    }).join('');
+  }
+
+  function clientModelOptions(provider, model) {
+    if (!catalog || !catalog.PROVIDER_CATALOG) return '';
+    return Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
+      const modelsHtml = (info.models || []).map(m => `<option value="${escapeValue(prov)}|${escapeValue(m.id)}" ${prov === provider && m.id === model ? 'selected' : ''}>${escapeValue(m.label)}</option>`).join('');
+      return `<optgroup label="${escapeValue(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
     }).join('');
   }
 
@@ -84,76 +282,86 @@
     const countEl = document.getElementById('client-count');
     const addBtn = document.getElementById('btn-add-client');
     if (!container || !state) return;
-    if (countEl) countEl.innerText = (state.config.agents || []).length;
-    if (addBtn) addBtn.disabled = (state.config.agents || []).length >= C.LIMITS.MAX_CLIENTS;
-
     const agents = state.config.agents || [];
+    if (countEl) countEl.textContent = String(agents.length);
+    if (addBtn) addBtn.disabled = agents.length >= C.LIMITS.MAX_CLIENTS;
+
     container.innerHTML = agents.map((agent, index) => {
-      const provider = agent.provider;
-      const model = agent.model;
       const baseId = 'client-' + index;
-      const escape = text && text.escapeHTML ? text.escapeHTML : (v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
-      const suggestions = (catalog && catalog.SUGGESTED_SKILLS ? catalog.SUGGESTED_SKILLS : []).map(s => `<button type="button" class="suggestion-chip" data-add-skill="${index}" data-skill="${escape(s)}">${escape(s)}</button>`).join('');
-      const skillTags = Array.isArray(agent.skills) ? agent.skills.map(s => `<span class="tag">${escape(s)} <button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escape(s)}" aria-label="Remover skill ${escape(s)}">×</button></span>`).join('') : '';
-      const providerGroups = catalog && catalog.PROVIDER_CATALOG ? Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
-        const modelsHtml = (info.models || []).map(m => `<option value="${escape(prov)}|${escape(m.id)}" ${prov === provider && m.id === model ? 'selected' : ''}>${escape(m.label)}</option>`).join('');
-        return `<optgroup label="${escape(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
-      }).join('') : '';
-      return `<div class="card">
-<button type="button" class="btn-danger badge badge-corner" data-action="remove-client" data-index="${index}" aria-label="Remover cliente ${escape(agent.name || '')}">X Remover</button>
-<div class="form-row">
-<div class="form-group flex-2">
-<label for="${baseId}-name">Nome do Cliente</label>
-<input type="text" id="${baseId}-name" maxlength="20" value="${escape(agent.name || '')}" data-field="name" data-index="${index}">
-</div>
-<div class="form-group flex-1">
-<label for="${baseId}-gender">Gênero</label>
-<select id="${baseId}-gender" data-field="gender" data-index="${index}">
-<option value="homem" ${agent.gender === 'homem' ? 'selected' : ''}>Homem</option>
-<option value="mulher" ${agent.gender === 'mulher' ? 'selected' : ''}>Mulher</option>
-<option value="outro" ${agent.gender === 'outro' ? 'selected' : ''}>Outro</option>
-</select>
-</div>
-<div class="form-group flex-1">
-<label for="${baseId}-skin">Tom de pele</label>
-<select id="${baseId}-skin" data-field="skinColor" data-index="${index}">
-${(C.SKIN_TONES || []).map((tone, toneIndex) => `<option value="${escape(tone)}" ${agent.skinColor === tone ? 'selected' : ''}>${escape((C.SKIN_LABELS && C.SKIN_LABELS[toneIndex]) || '')}</option>`).join('')}
-</select>
-</div>
-<div class="form-group flex-1">
-<label for="${baseId}-model">Provider + Modelo IA</label>
-<select id="${baseId}-model" data-field="model" data-index="${index}">
-${providerGroups}
-</select>
-</div>
-</div>
+      const suggestions = (catalog && catalog.SUGGESTED_SKILLS ? catalog.SUGGESTED_SKILLS : [])
+        .map(s => `<button type="button" class="suggestion-chip" data-add-skill="${index}" data-skill="${escapeValue(s)}">${escapeValue(s)}</button>`)
+        .join('');
+      const skillTags = Array.isArray(agent.skills)
+        ? agent.skills.map(s => `<span class="tag">${escapeValue(s)}<button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escapeValue(s)}" aria-label="Remover assunto ${escapeValue(s)}">×</button></span>`).join('')
+        : '';
+      return `<article class="client-card" data-client-index="${index}">
+        <div class="client-card-head">
+          <span class="avatar" data-client-avatar="${index}" aria-hidden="true">${avatarSVG(agent)}</span>
+          <div class="client-card-id">
+            <p class="cast-role">Cliente ${index + 1}</p>
+            <input class="client-name-input" type="text" id="${baseId}-name" maxlength="${C.LIMITS.MAX_NAME_LENGTH}" value="${escapeValue(agent.name || '')}" data-field="name" data-index="${index}" aria-label="Nome do cliente ${index + 1}" autocomplete="off">
+          </div>
+          <button type="button" class="client-remove" data-action="remove-client" data-index="${index}" aria-label="Remover ${escapeValue(agent.name || 'cliente')}">×</button>
+        </div>
 
-<div class="form-row form-row-compact">
-<div class="form-group flex-1 flex-min-130"><label for="${baseId}-hair">Cabelo</label>
-<select id="${baseId}-hair" data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label for="${baseId}-hair-color">Cor do cabelo</label>
-<select id="${baseId}-hair-color" data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label for="${baseId}-beard">Barba</label>
-<select id="${baseId}-beard" data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label for="${baseId}-mustache">Bigode</label>
-<select id="${baseId}-mustache" data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select></div>
-<div class="form-group flex-1 flex-min-130"><label for="${baseId}-glasses">Óculos</label>
-<select id="${baseId}-glasses" data-field="glasses" data-index="${index}">${optionsHTML(C.GLASSES_OPTS || [], agent.glasses || 'none')}</select></div>
-</div>
+        <div class="client-fields">
+          <div class="field">
+            <label for="${baseId}-gender">Gênero</label>
+            <select id="${baseId}-gender" data-field="gender" data-index="${index}">
+              <option value="homem" ${agent.gender === 'homem' ? 'selected' : ''}>Homem</option>
+              <option value="mulher" ${agent.gender === 'mulher' ? 'selected' : ''}>Mulher</option>
+              <option value="outro" ${agent.gender === 'outro' ? 'selected' : ''}>Outro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="${baseId}-skin">Tom de pele</label>
+            <select id="${baseId}-skin" data-field="skinColor" data-index="${index}">
+              ${(C.SKIN_TONES || []).map((tone, toneIndex) => `<option value="${escapeValue(tone)}" ${agent.skinColor === tone ? 'selected' : ''}>${escapeValue((C.SKIN_LABELS && C.SKIN_LABELS[toneIndex]) || '')}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field field-wide">
+            <label for="${baseId}-model">Provider + modelo de IA</label>
+            <select id="${baseId}-model" data-field="model" data-index="${index}">
+              ${clientModelOptions(agent.provider, agent.model)}
+            </select>
+          </div>
+        </div>
 
-<div class="form-group">
-<label for="${baseId}-skill">Skills / Comportamentos</label>
-<div class="skills-list">
-${skillTags}
-</div>
-<input type="text" id="${baseId}-skill" placeholder="Digite uma skill e aperte Enter..." data-skill-input="${index}" class="mt-10">
-<div class="suggestions">
-Sugestões:
-${suggestions}
-</div>
-</div>
-</div>`;
+        <details class="appearance">
+          <summary>Aparência de ${escapeValue(agent.name || 'cliente')}</summary>
+          <div class="appearance-body">
+            <div class="field">
+              <label for="${baseId}-hair">Cabelo</label>
+              <select id="${baseId}-hair" data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select>
+            </div>
+            <div class="field">
+              <label for="${baseId}-hair-color">Cor do cabelo</label>
+              <select id="${baseId}-hair-color" data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select>
+            </div>
+            <div class="field">
+              <label for="${baseId}-beard">Barba</label>
+              <select id="${baseId}-beard" data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select>
+            </div>
+            <div class="field">
+              <label for="${baseId}-mustache">Bigode</label>
+              <select id="${baseId}-mustache" data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select>
+            </div>
+            <div class="field field-wide">
+              <label for="${baseId}-glasses">Óculos</label>
+              <select id="${baseId}-glasses" data-field="glasses" data-index="${index}">${optionsHTML(C.GLASSES_OPTS || [], agent.glasses || 'none')}</select>
+            </div>
+          </div>
+        </details>
+
+        <div class="client-skills">
+          <label for="${baseId}-skill">Assuntos e comportamentos</label>
+          <div class="skills-list">${skillTags}</div>
+          <input type="text" id="${baseId}-skill" placeholder="Digite um assunto e aperte Enter…" data-skill-input="${index}" autocomplete="off">
+          <div class="suggestions">Sugestões: ${suggestions}</div>
+        </div>
+      </article>`;
     }).join('');
+
     updateKeysSummary();
   }
 
@@ -162,26 +370,28 @@ ${suggestions}
     const modelSelect = document.getElementById('barman-model');
     const skillsList = document.getElementById('barman-skills');
     const suggestions = document.getElementById('barman-suggestions');
+    const avatar = document.getElementById('barman-avatar');
     if (!state) return;
     const barman = state.config.barman || {};
-    const escape = text && text.escapeHTML ? text.escapeHTML : (v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+    if (avatar) avatar.innerHTML = avatarSVG(barman, { barman: true });
     if (modelSelect && catalog && catalog.PROVIDER_CATALOG) {
       modelSelect.innerHTML = Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
-        const modelsHtml = (info.models || []).map(m => `<option value="${escape(prov)}|${escape(m.id)}" ${prov === barman.provider && m.id === barman.model ? 'selected' : ''}>${escape(m.label)}</option>`).join('');
-        return `<optgroup label="${escape(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
+        const modelsHtml = (info.models || []).map(m => `<option value="${escapeValue(prov)}|${escapeValue(m.id)}" ${prov === barman.provider && m.id === barman.model ? 'selected' : ''}>${escapeValue(m.label)}</option>`).join('');
+        return `<optgroup label="${escapeValue(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
       }).join('');
     }
     if (skillsList) {
       const skills = Array.isArray(barman.skills) ? barman.skills : [];
-      skillsList.innerHTML = skills.map(s => `<span class="tag">${escape(s)} <button type="button" class="tag-remove" data-remove-barman-skill="${escape(s)}" aria-label="Remover skill ${escape(s)}">×</button></span>`).join('') || '<span class="hint">Sem skills. Adicione ao menos uma para o Matias ter assunto.</span>';
+      skillsList.innerHTML = skills.map(s => `<span class="tag">${escapeValue(s)}<button type="button" class="tag-remove" data-remove-barman-skill="${escapeValue(s)}" aria-label="Remover assunto ${escapeValue(s)}">×</button></span>`).join('') || '<span class="hint">Sem assuntos. Adicione ao menos um para o Matias ter o que falar.</span>';
     }
     if (suggestions && catalog && catalog.BARMAN_SUGGESTED_SKILLS) {
       const skills = Array.isArray(barman.skills) ? barman.skills : [];
       suggestions.innerHTML = catalog.BARMAN_SUGGESTED_SKILLS
         .filter(s => !skills.includes(s))
-        .map(s => `<button type="button" class="suggestion-chip" data-add-barman-skill="${escape(s)}">${escape(s)}</button>`)
+        .map(s => `<button type="button" class="suggestion-chip" data-add-barman-skill="${escapeValue(s)}">${escapeValue(s)}</button>`)
         .join('');
     }
+    renderLobbySummary();
   }
 
   function renderProviderKeys(autoOpen) {
@@ -197,7 +407,7 @@ ${suggestions}
 
     if (remember) remember.checked = remembered;
     if (warning) warning.hidden = !remembered;
-    if (details && autoOpen) details.open = missingProviders().length > 0;
+    if (details && autoOpen) details.open = missingProviders().length > 0 || details.open;
     updateKeysSummary();
 
     container.innerHTML = entries.map(([provider, info]) => {
@@ -213,16 +423,24 @@ ${suggestions}
           ? '✓ salva nesta aba'
           : 'sem chave';
       return `<div class="provider-key-row">
-<div class="provider-key-head">
-<span class="provider-key-name">${escapeValue(info.label)}</span>
-<span class="provider-key-hint" id="${escapeValue(hintId)}">${escapeValue(keyEnv)}${optional}</span>
-</div>
-<div class="provider-key-control">
-<input type="password" autocomplete="off" spellcheck="false" aria-label="Chave de ${escapeValue(info.label)}" aria-describedby="${escapeValue(hintId)} ${escapeValue(statusId)}" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
-<span class="provider-key-status${saved ? ' is-saved' : ''}" id="${escapeValue(statusId)}" data-key-status="${escapeValue(provider)}">${status}</span>
-</div>
-</div>`;
+        <div class="provider-key-head">
+          <span class="provider-key-name">${escapeValue(info.label)}</span>
+          <span class="provider-key-hint" id="${escapeValue(hintId)}">${escapeValue(keyEnv)}${optional}</span>
+        </div>
+        <div class="provider-key-control">
+          <input type="password" autocomplete="off" spellcheck="false" aria-label="Chave de ${escapeValue(info.label)}" aria-describedby="${escapeValue(hintId)} ${escapeValue(statusId)}" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
+          <span class="provider-key-status${saved ? ' is-saved' : ''}" id="${escapeValue(statusId)}" data-key-status="${escapeValue(provider)}">${status}</span>
+        </div>
+      </div>`;
     }).join('') || '<p class="hint">Nenhum provedor compatível com o modo estático.</p>';
+  }
+
+  function refreshClientAvatar(index) {
+    const state = Boteco.state;
+    const agent = state && state.config.agents ? state.config.agents[index] : null;
+    if (!agent) return;
+    const el = document.querySelector(`[data-client-avatar="${index}"]`);
+    if (el) el.innerHTML = avatarSVG(agent);
   }
 
   function addClient() {
@@ -251,6 +469,10 @@ ${suggestions}
     if (!state) return;
     if (state.config.agents && state.config.agents[index]) {
       state.config.agents[index][field] = value;
+      if (['skinColor', 'hairStyle', 'hairColor', 'beard', 'mustache', 'glasses', 'gender'].includes(field)) {
+        refreshClientAvatar(index);
+      }
+      renderLobbySummary();
     }
   }
 
@@ -339,7 +561,7 @@ ${suggestions}
   }
 
   function saveConfiguration() {
-    if (!Boteco.state) return;
+    if (!Boteco.state) return false;
     showConfigStatus('');
     if (!persistConfig()) {
       showConfigStatus('Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.', true);
@@ -349,7 +571,7 @@ ${suggestions}
     const button = document.getElementById('btn-save');
     if (button) {
       const oldText = button.textContent;
-      button.textContent = '✓ Configuração salva';
+      button.textContent = '✓ Salvo';
       setTimeout(() => { button.textContent = oldText; }, C.TIMING.SAVE_FEEDBACK_MS);
     }
     return true;
@@ -368,6 +590,7 @@ ${suggestions}
     const rememberKeys = document.getElementById('remember-keys');
 
     if (addBtn) addBtn.addEventListener('click', addClient);
+
     if (container) {
       container.addEventListener('click', (event) => {
         const removeButton = event.target.closest('[data-action="remove-client"]');
@@ -388,6 +611,12 @@ ${suggestions}
           updateClient(index, field, event.target.value);
         }
       });
+      container.addEventListener('input', (event) => {
+        const field = event.target.dataset.field;
+        const idx = event.target.dataset.index;
+        if (field !== 'name' || idx === undefined) return;
+        updateClient(Number(idx), 'name', event.target.value);
+      });
       container.addEventListener('keydown', (event) => {
         const input = event.target.closest('[data-skill-input]');
         if (input && event.key === 'Enter') {
@@ -398,6 +627,7 @@ ${suggestions}
         }
       });
     }
+
     if (barmanSkills) {
       barmanSkills.addEventListener('click', (event) => {
         const btn = event.target.closest('[data-remove-barman-skill]');
@@ -409,7 +639,6 @@ ${suggestions}
         const chip = event.target.closest('[data-add-barman-skill]');
         if (chip) addBarmanSkill(chip.dataset.addBarmanSkill);
       });
-      // `<button type="button">` nativo trata Enter/Space; evita disparar duas vezes.
     }
     if (barmanInput) {
       barmanInput.addEventListener('keydown', (event) => {
@@ -481,8 +710,28 @@ ${suggestions}
     renderClients();
     renderBarman();
     renderProviderKeys(true);
+    renderLobbySummary();
   }
 
   Boteco.ui = Boteco.ui || {};
-  Boteco.ui.configScreen = { init, renderClients, renderBarman, addClient, removeClient, updateClient, updateClientModel, addSkill, removeSkill, addBarmanSkill, removeBarmanSkill, updateBarmanModel, saveConfiguration, persistConfig, updateKeysSummary, optionsHTML };
+  Boteco.ui.configScreen = {
+    init,
+    renderClients,
+    renderBarman,
+    renderLobbySummary,
+    avatarSVG,
+    addClient,
+    removeClient,
+    updateClient,
+    updateClientModel,
+    addSkill,
+    removeSkill,
+    addBarmanSkill,
+    removeBarmanSkill,
+    updateBarmanModel,
+    saveConfiguration,
+    persistConfig,
+    updateKeysSummary,
+    optionsHTML
+  };
 })(window.Boteco = window.Boteco || {});

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">
+  <!-- Corpo base do cliente (proporções naturais, em pé).
+       Tokens: __SKIN__ (pele), __SHIRT__ (camisa), __PANTS__ (calça), __SHOE__ (sapato).
+       Origem no topo; centro em x=100. Pescoço no topo, pés na base. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+
+    <!-- Calça: quadril -> duas pernas -->
+    <path d="M50 250 Q100 264 150 250 L148 300 L144 452 L106 452 L102 322 L98 322 L94 452 L56 452 L52 300 Z"
+          fill="__PANTS__"/>
+    <!-- Costura central da calça -->
+    <path d="M100 262 L100 320" stroke="#000000" stroke-opacity="0.18" stroke-width="2" fill="none"/>
+
+    <!-- Sapatos -->
+    <path d="M52 448 L96 448 L98 470 Q98 476 90 476 L50 476 Q44 476 46 468 Z" fill="__SHOE__"/>
+    <path d="M148 448 L104 448 L102 470 Q102 476 110 476 L150 476 Q156 476 154 468 Z" fill="__SHOE__"/>
+
+    <!-- Antebraços e mãos (pele) -->
+    <path d="M30 168 L48 168 C46 196 47 216 48 236 L32 236 C31 210 30 190 30 168 Z" fill="__SKIN__"/>
+    <path d="M170 168 L152 168 C154 196 153 216 152 236 L168 236 C169 210 170 190 170 168 Z" fill="__SKIN__"/>
+    <ellipse cx="40" cy="242" rx="9" ry="8" fill="__SKIN__"/>
+    <ellipse cx="160" cy="242" rx="9" ry="8" fill="__SKIN__"/>
+
+    <!-- Camisa: ombros -> cintura com barra -->
+    <path d="M100 30
+             C 72 30 44 34 32 46
+             C 24 64 26 120 30 172
+             L 50 172
+             C 46 206 48 236 52 256
+             Q 100 270 148 256
+             C 152 236 154 206 150 172
+             L 170 172
+             C 174 120 176 64 168 46
+             C 156 34 128 30 100 30 Z"
+          fill="__SHIRT__"/>
+    <!-- Barra da camisa (dobradiça) -->
+    <path d="M52 254 Q100 268 148 254" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>
+    <!-- Abertura/gola -->
+    <path d="M84 32 Q100 46 116 32 L108 28 Q100 34 92 28 Z" fill="#000000" fill-opacity="0.18"/>
+    <!-- Costura central -->
+    <path d="M100 44 L100 250" stroke="#000000" stroke-opacity="0.12" stroke-width="2" fill="none"/>
+    <!-- Brilho lateral -->
+    <path d="M40 60 C34 96 36 140 40 168" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>
+
+    <!-- Pescoço (pele) -->
+    <path d="M86 6 L114 6 L114 34 Q100 42 86 34 Z" fill="__SKIN__"/>
+  </g>
+</svg>

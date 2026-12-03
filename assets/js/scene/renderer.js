@@ -6,12 +6,97 @@
   const charsMod = Boteco.scene && Boteco.scene.characters;
   const overlays = Boteco.scene && Boteco.scene.overlays;
 
+  const DESIGN_W = 1280;
+  const DESIGN_H = 720;
+  const MAX_DPR = 2;
+
   const motionQuery = (typeof window !== 'undefined' && window.matchMedia)
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null;
 
   function reducedMotion() {
     return Boolean(motionQuery && motionQuery.matches);
+  }
+
+  // A cena é desenhada num espaço lógico de 1280x720 e "coberta" (cover)
+  // sobre o canvas real. Isso evita esticar os personagens e permite
+  // enquadrar melhor o balcão em telas estreitas.
+  function viewportFor(canvas) {
+    const w = (canvas && canvas.width) || DESIGN_W;
+    const h = (canvas && canvas.height) || DESIGN_H;
+    const scale = Math.max(w / DESIGN_W, h / DESIGN_H) || 1;
+    const visW = w / scale;
+    const visH = h / scale;
+    return {
+      scale,
+      visW,
+      visH,
+      offsetX: (DESIGN_W - visW) / 2,
+      offsetY: (DESIGN_H - visH) / 2
+    };
+  }
+
+  function syncCanvasSize(canvas) {
+    if (!canvas) return;
+    const dpr = Math.min(MAX_DPR, Math.max(1, window.devicePixelRatio || 1));
+    const rect = canvas.getBoundingClientRect();
+    const cssW = rect.width || canvas.clientWidth || DESIGN_W;
+    const cssH = rect.height || canvas.clientHeight || DESIGN_H;
+    const w = Math.max(1, Math.round(cssW * dpr));
+    const h = Math.max(1, Math.round(cssH * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function clamp(value, min, max) {
+    if (max < min) return min;
+    return Math.max(min, Math.min(max, value));
+  }
+
+  // Distribui os clientes dentro da área realmente visível do canvas.
+  // O barman permanece no centro, atrás do balcão.
+  function layoutCharacters(canvas, characters) {
+    const vp = viewportFor(canvas);
+    const list = Array.isArray(characters) ? characters : [];
+    const barman = list.find(c => c && c.isBarman);
+    const clients = list.filter(c => c && !c.isBarman);
+
+    const visibleBottom = vp.offsetY + vp.visH;
+
+    function fitBody(c) {
+      c.bodyBottom = Math.max(300, (visibleBottom - c.y) / c.scale + 40);
+    }
+
+    if (barman) {
+      barman.x = DESIGN_W / 2;
+      barman.y = 250;
+      barman.scale = 1.1;
+      barman.bubbleLift = 0;
+      fitBody(barman);
+    }
+
+    const n = clients.length;
+    if (!n) return;
+
+    const margin = Math.min(120, vp.visW * 0.12);
+    const left = vp.offsetX + margin;
+    const right = vp.offsetX + vp.visW - margin;
+    const usable = Math.max(120, right - left);
+    const spacing = n > 1 ? Math.min(230, usable / (n - 1)) : 0;
+    const total = spacing * (n - 1);
+    const start = DESIGN_W / 2 - total / 2;
+    const fitScale = Math.min(0.98, usable / (n * 190));
+
+    clients.forEach((c, index) => {
+      c.x = start + index * spacing;
+      c.y = 380;
+      c.scale = Math.max(0.72, fitScale);
+      // Com muita gente, alterna a altura das bolhas para não empilhar.
+      c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
+      fitBody(c);
+    });
   }
 
   function start() {
@@ -21,11 +106,16 @@
       state.canvas = canvas;
       state.ctx = ctx;
       state.lastFrame = 0;
+      state.hoveredCharacterId = null;
+      state.detailCharacterId = null;
     }
     if (state && state.animationFrameId) {
       cancelAnimationFrame(state.animationFrameId);
       state.animationFrameId = null;
     }
+    if (canvas) syncCanvasSize(canvas);
+    bindResize();
+    bindHover();
     drawLoop();
   }
 
@@ -36,13 +126,125 @@
     }
   }
 
+  function scenePointFromEvent(canvas, event) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    const canvasX = (event.clientX - rect.left) * sx;
+    const canvasY = (event.clientY - rect.top) * sy;
+    const vp = viewportFor(canvas);
+    return { x: canvasX / vp.scale + vp.offsetX, y: canvasY / vp.scale + vp.offsetY };
+  }
+
+  function setHoveredCharacter(id) {
+    if (!state) return;
+    if (state.hoveredCharacterId === id) return;
+    state.hoveredCharacterId = id || null;
+    if (reducedMotion() && state.canvas && state.ctx) drawFrame(state.canvas, state.ctx, performance.now(), true);
+  }
+
+  function setDetailCharacter(id) {
+    if (!state) return;
+    const next = id || null;
+    if (state.detailCharacterId === next) return;
+    state.detailCharacterId = next;
+    if (reducedMotion() && state.canvas && state.ctx) drawFrame(state.canvas, state.ctx, performance.now(), true);
+  }
+
+  function setPointerActive(active) {
+    const canvas = state && state.canvas;
+    if (!canvas) return;
+    if (active) canvas.classList.add('is-hovering');
+    else canvas.classList.remove('is-hovering');
+  }
+
+  function bindHover() {
+    if (typeof window === 'undefined' || window.__botecoHoverBound) return;
+    const canvas = state && state.canvas;
+    if (!canvas) return;
+    window.__botecoHoverBound = true;
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      const pt = scenePointFromEvent(canvas, event);
+      if (!pt || !overlays) return;
+      const btnHit = overlays.infoButtonAtPoint ? overlays.infoButtonAtPoint(pt.x, pt.y, state.activeCharacters) : null;
+      const bodyHit = overlays.characterAtPoint ? overlays.characterAtPoint(pt.x, pt.y, state.activeCharacters) : null;
+      setHoveredCharacter((btnHit || bodyHit) ? (btnHit || bodyHit).id : null);
+      setPointerActive(Boolean(btnHit));
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      setHoveredCharacter(null);
+      setPointerActive(false);
+    });
+
+    let lastPress = 0;
+    const handlePress = (event) => {
+      const now = Date.now();
+      if (now - lastPress < 350) return;
+      lastPress = now;
+      const pt = scenePointFromEvent(canvas, event);
+      if (!pt || !overlays) return;
+      const btnHit = overlays.infoButtonAtPoint ? overlays.infoButtonAtPoint(pt.x, pt.y, state.activeCharacters) : null;
+      if (btnHit) {
+        setDetailCharacter(state.detailCharacterId === btnHit.id ? null : btnHit.id);
+        return;
+      }
+      // Clique dentro da ficha: mantém aberta. Fora: fecha.
+      if (state.detailCharacterId) {
+        const b = state.detailCardBounds;
+        const inside = b && pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+        if (!inside) setDetailCharacter(null);
+      }
+    };
+
+    canvas.addEventListener('click', handlePress);
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+      handlePress(event);
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state && state.detailCharacterId) setDetailCharacter(null);
+    });
+  }
+
+  function bindResize() {
+    if (typeof window === 'undefined' || window.__botecoResizeBound) return;
+    window.__botecoResizeBound = true;
+    window.addEventListener('resize', () => {
+      const canvas = state && state.canvas;
+      if (!canvas) return;
+      syncCanvasSize(canvas);
+      if (reducedMotion() && state.ctx) {
+        drawFrame(canvas, state.ctx, performance.now(), true);
+      }
+    });
+  }
+
   function drawFrame(canvas, ctx, nowMs, reduced) {
     const last = state.lastFrame || nowMs;
     const dt = Math.min(0.05, (nowMs - last) / 1000);
     state.lastFrame = nowMs;
 
+    syncCanvasSize(canvas);
+    const vp = viewportFor(canvas);
+    if (state) state.viewport = vp;
+
     if (!reduced && charsMod && charsMod.updateFacing) charsMod.updateFacing(state.activeCharacters, dt);
+    layoutCharacters(canvas, state.activeCharacters);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(
+      vp.scale, 0, 0, vp.scale,
+      -vp.offsetX * vp.scale,
+      -vp.offsetY * vp.scale
+    );
+
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, canvas);
     if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, reduced ? 0 : nowMs);
     const chars = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
@@ -54,6 +256,9 @@
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));
     if (scenery && scenery.drawLighting) scenery.drawLighting(ctx, canvas);
+    if (overlays && overlays.drawCharacterDetail) overlays.drawCharacterDetail(ctx, canvas, chars);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   function drawLoop() {
@@ -75,5 +280,16 @@
   }
 
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.renderer = { start, stop, drawLoop, drawFrame, reducedMotion };
+  Boteco.scene.renderer = {
+    start,
+    stop,
+    drawLoop,
+    drawFrame,
+    reducedMotion,
+    viewportFor,
+    syncCanvasSize,
+    layoutCharacters,
+    DESIGN_W,
+    DESIGN_H
+  };
 })(window.Boteco = window.Boteco || {});
