@@ -8,6 +8,7 @@ Este diretório reúne a documentação de apoio. O `README.md` da raiz é o pon
 | [`gitflow.md`](gitflow.md) | Branches, pull requests, release, hotfix e regras de proteção. |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Passo a passo para contribuir e checklist de PR. |
 | [`../SECURITY.md`](../SECURITY.md) | Versões suportadas e como reportar vulnerabilidades. |
+| [`../LICENSE`](../LICENSE) | Licença MIT do código. |
 | [`../AGENTS.md`](../AGENTS.md) | Limites de confiança e política para agentes de IA. |
 | [`../.github/workflows/pages.yml`](../.github/workflows/pages.yml) | Workflow de build e deploy no GitHub Pages. |
 | [`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Testes e Dependency Review em pull requests. |

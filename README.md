@@ -106,3 +106,7 @@ O `connect-src` da CSP lista apenas esses hosts. Se um provedor mudar de domíni
 - **Modelo não encontrado (404/400)**: o ID mudou. Ajuste em `assets/js/config/catalog.js`.
 - **Erro de CSP no console**: o host do provedor não está no `connect-src` de `index.html`.
 - **Chave sumiu ao fechar a aba**: era o comportamento padrão (`sessionStorage`). Marque "Lembrar neste navegador" antes de salvar.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
