@@ -25,12 +25,12 @@
     ctx.shadowColor = (color && color.varColor ? color.varColor('--neon-red', '#e63946') : '#e63946');
     ctx.fillStyle = '#ffb3ba';
     ctx.font = '40px "Press Start 2P"';
-    ctx.fillText('BOTECO', 540, 80);
+    ctx.fillText('BAR', 540, 80);
     ctx.shadowBlur = 0;
   }
 
-  function drawAmbience(ctx, canvas) {
-    const t = performance.now() / 1000;
+  function drawAmbience(ctx, canvas, time) {
+    const t = (time == null ? performance.now() : time) / 1000;
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     for (let x = 0; x < 1280; x += 64) ctx.fillRect(x, 0, 3, 450);
     [130, 1150].forEach((x, i) => {

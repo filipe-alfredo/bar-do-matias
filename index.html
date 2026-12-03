@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="description" content="Um boteco virtual com personagens personalizáveis, skills e conversas com IA direto no navegador (BYOK).">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai https://api.mistral.ai https://api.cohere.ai https://router.huggingface.co https://router.requesty.ai https://oai.endpoints.kepler.ai.cloud.ovh.net; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Boteco do Matias</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai https://api.mistral.ai https://api.cohere.ai https://router.huggingface.co https://router.requesty.ai https://oai.endpoints.kepler.ai.cloud.ovh.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Bar do Matias</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,13 +20,13 @@
 TELA DE CONFIGURAÇÃO
 ========================================= -->
 <div id="config-screen">
-<h1>BOTECO DO MATIAS<br><span style="font-size: 0.8rem; color: var(--text-light); text-shadow: none;">Configuração da Noite</span></h1>
+<h1>BAR DO MATIAS<br><span class="app-title-sub">Configuração da Noite</span></h1>
 
 <div class="section">
-<h2 class="section-title">1. O Boteco</h2>
+<h2 class="section-title">1. O bar</h2>
 <div class="card barman">
 <div class="badge">FIXO</div>
-<div style="font-size: 1.5rem; color: var(--amber-intense); margin-bottom: 10px;">MATIAS — Barman / Dono</div>
+<div class="barman-title">MATIAS — Barman / Dono</div>
 <div class="form-group">
 <label>Modelo de IA do Matias</label>
 <select id="barman-model"></select>
@@ -34,7 +34,7 @@ TELA DE CONFIGURAÇÃO
 <div class="form-group">
 <label>Skills / Comportamentos do Matias</label>
 <div class="skills-list" id="barman-skills"></div>
-<input type="text" id="barman-skill-input" maxlength="40" placeholder="Digite uma skill e aperte Enter..." style="margin-top: 10px;">
+<input type="text" id="barman-skill-input" maxlength="40" placeholder="Digite uma skill e aperte Enter..." class="mt-10">
 <div class="suggestions" id="barman-suggestions"></div>
 </div>
 </div>
@@ -46,6 +46,7 @@ TELA DE CONFIGURAÇÃO
 <label class="remember-keys"><input type="checkbox" id="remember-keys"> Lembrar neste navegador (menos seguro)</label>
 <p class="warning" id="remember-warning" hidden>Sites em <code>*.github.io</code> compartilham a mesma origem; outra página do mesmo usuário pode, em tese, ler o <code>localStorage</code>. Para isolar, use um domínio próprio.</p>
 <div id="provider-keys"></div>
+<p id="keys-status" class="hint" role="status" aria-live="polite" hidden></p>
 <button type="button" id="btn-clear-keys" class="btn-secondary">Limpar chaves salvas</button>
 <p class="hint">Use chaves de cota gratuita e com limite de gasto. Nunca use uma chave com cobrança neste site.</p>
 </details>
@@ -54,12 +55,14 @@ TELA DE CONFIGURAÇÃO
 <div class="section">
 <h2 class="section-title">2. Clientes do Bar (<span id="client-count">0</span>/4)</h2>
 <div id="clients-container"></div>
-<button type="button" id="btn-add-client" style="margin-top: 15px;">+ Adicionar Cliente</button>
+<button type="button" id="btn-add-client" class="mt-15">+ Adicionar Cliente</button>
 </div>
 
-<div style="display: flex; gap: 15px; margin-top: 20px;">
-<button type="button" id="btn-save" style="flex: 1;">💾 Salvar</button>
-<button type="button" id="btn-start" class="btn-primary" style="margin-top: 0; flex: 2;">🌙 ENTRAR NO BOTECO</button>
+<div class="action-row">
+<button type="button" id="btn-save" class="flex-1">💾 Salvar</button>
+<button type="button" id="btn-start" class="btn-primary flex-2 margin-0" aria-describedby="start-error" aria-errormessage="start-error" aria-invalid="false">🌙 ENTRAR NO BAR</button>
+<p id="start-error" class="warning flex-basis-100" role="alert" hidden></p>
+<p id="config-status" class="hint flex-basis-100" role="status" aria-live="polite" hidden></p>
 </div>
 </div>
 
@@ -68,7 +71,7 @@ TELA DO JOGO / INTERAÇÃO
 ========================================= -->
 <div id="game-screen">
 <div id="game-view">
-<canvas id="game-canvas" width="1280" height="720"></canvas>
+<canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, barman, e clientes; falas também aparecem no registro de conversa."></canvas>
 </div>
 <div id="chat-interface">
 <div class="chat-controls">
@@ -78,14 +81,15 @@ TELA DO JOGO / INTERAÇÃO
 <option value="matias">Matias (Barman)</option>
 </select>
 <div class="chat-actions">
-<label class="auto-toggle" title="Frequentadores puxam papo sozinhos (usa a API, máx. 10 por sessão)"><input type="checkbox" id="auto-toggle"> Papo espontâneo</label>
+<label class="auto-toggle" title="Frequentadores puxam papo sozinhos (usa a API, máx. 10 por sessão)"><input type="checkbox" id="auto-toggle" aria-describedby="auto-count"> Papo espontâneo <span id="auto-count" aria-live="polite">0/10</span></label>
 <button type="button" id="btn-clear-chat" class="btn-secondary">Limpar conversa</button>
 <button type="button" id="btn-back-config" class="btn-secondary">Configurações</button>
 </div>
 </div>
-<div id="conversation-log" class="conversation-log" role="log" aria-live="polite" aria-relevant="additions text">
+<div id="conversation-log" class="conversation-log" role="log" aria-live="polite" aria-relevant="additions text" aria-busy="false">
 <div class="conversation-empty">🍻 O balcão está aberto. Puxe uma cadeira e comece a conversa.</div>
 </div>
+<p id="chat-status" class="sr-only" role="status" aria-live="polite"></p>
 <div class="chat-input-area">
 <textarea id="chat-input" placeholder="Digite sua mensagem aqui... (Ex: Matias, me desce uma gelada!)"></textarea>
 <button id="btn-send">ENVIAR</button>

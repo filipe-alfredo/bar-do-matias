@@ -2,6 +2,23 @@
   'use strict';
 
   const PROVIDER_CATALOG = {
+    OVHcloud: {
+      label: "OVHcloud AI Endpoints",
+      note: "anônimo: 2 req/min",
+      browser: true,
+      direct: {
+        format: "openai",
+        url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        keyEnv: "OVHCLOUD_API_KEY",
+        keyOptional: true
+      },
+      models: [
+        { id: "Meta-Llama-3_3-70B-Instruct", label: "Llama 3.3 70B" },
+        { id: "gpt-oss-120b", label: "GPT-OSS 120B" },
+        { id: "gpt-oss-20b", label: "GPT-OSS 20B" },
+        { id: "Mistral-Small-3.1-24B-Instruct-2503", label: "Mistral Small 3.1" }
+      ]
+    },
     Gemini: {
       label: "Google Gemini",
       note: "free tier sem cartão",
@@ -148,23 +165,6 @@
         { id: "poolside/laguna-xs-2.1", label: "Laguna XS 2.1" }
       ]
     },
-    OVHcloud: {
-      label: "OVHcloud AI Endpoints",
-      note: "anônimo: 2 req/min",
-      browser: true,
-      direct: {
-        format: "openai",
-        url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        keyEnv: "OVHCLOUD_API_KEY",
-        keyOptional: true
-      },
-      models: [
-        { id: "Meta-Llama-3_3-70B-Instruct", label: "Llama 3.3 70B" },
-        { id: "gpt-oss-120b", label: "GPT-OSS 120B" },
-        { id: "gpt-oss-20b", label: "GPT-OSS 20B" },
-        { id: "Mistral-Small-3.1-24B-Instruct-2503", label: "Mistral Small 3.1" }
-      ]
-    }
   };
   
   // Mantém a validação antiga (provider -> lista de IDs) e a lista plana usada

@@ -5,6 +5,7 @@ TELA DO JOGO E CHAT (OCULTA INICIALMENTE)
 display: none;
 width: 100vw;
 height: 100vh;
+height: 100dvh;
 flex-direction: column;
 background: var(--bg-dark);
 overflow: hidden;

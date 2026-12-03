@@ -1,6 +1,6 @@
 # AGENTS.md — Política de Segurança para Agentes de IA
 
-Projeto: Boteco do Matias
+Projeto: Bar do Matias
 
 Este arquivo define o limite de confiança entre este repositório e agentes de IA. Ele se aplica a todo agente que trabalhar neste repositório.
 

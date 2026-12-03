@@ -1,6 +1,6 @@
 # Política de segurança
 
-Projeto: Boteco do Matias. Site 100% estático; sem backend; BYOK no navegador.
+Projeto: Bar do Matias. Site 100% estático; sem backend; BYOK no navegador.
 
 ## Versões suportadas
 

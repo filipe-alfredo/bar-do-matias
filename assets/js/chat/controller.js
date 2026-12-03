@@ -82,7 +82,7 @@
     if (charactersMod && charactersMod.faceTargets) charactersMod.faceTargets(s.activeCharacters, targetId);
     if (targetId === C.TARGETS.ALL) {
       if (Boteco.chat && Boteco.chat.group && Boteco.chat.group.run) {
-        return Boteco.chat.group.run(msg);
+        return await Boteco.chat.group.run(msg);
       }
     }
     const targets = chooseResponders(targetId);
