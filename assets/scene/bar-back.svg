@@ -1,0 +1,371 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Interior de um boteco: parede verde, prateleiras de madeira com garrafas variadas, luminárias âmbar e placa luminosa.">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#163029"/>
+      <stop offset="0.55" stop-color="#10241e"/>
+      <stop offset="1" stop-color="#081310"/>
+    </linearGradient>
+    <linearGradient id="wallGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf8b" stop-opacity="0.20"/>
+      <stop offset="0.55" stop-color="#ff9f43" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a3521"/>
+      <stop offset="0.45" stop-color="#3c2114"/>
+      <stop offset="1" stop-color="#1d0e08"/>
+    </linearGradient>
+    <linearGradient id="woodDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c170e"/>
+      <stop offset="1" stop-color="#120805"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4d99a"/>
+      <stop offset="0.35" stop-color="#c99a4a"/>
+      <stop offset="0.7" stop-color="#8a6428"/>
+      <stop offset="1" stop-color="#5c3f16"/>
+    </linearGradient>
+    <linearGradient id="brassSoft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8c987"/>
+      <stop offset="1" stop-color="#8a6428"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe4b0" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#ffbe63" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ff9f43" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="neonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd08a" stop-opacity="0.75"/>
+      <stop offset="0.45" stop-color="#ff9f43" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ff9f43" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mirror" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fc7bd" stop-opacity="0.24"/>
+      <stop offset="0.45" stop-color="#4c7d72" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#0d1a16" stop-opacity="0.4"/>
+    </linearGradient>
+    <linearGradient id="signBoard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24120c"/>
+      <stop offset="1" stop-color="#0d0705"/>
+    </linearGradient>
+    <linearGradient id="pot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a8542f"/>
+      <stop offset="1" stop-color="#5e2a18"/>
+    </linearGradient>
+
+    <pattern id="wallTexture" width="46" height="46" patternUnits="userSpaceOnUse">
+      <rect width="46" height="46" fill="none"/>
+      <path d="M0 12H46M0 34H46" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+      <path d="M12 0V46M34 0V46" stroke="#000000" stroke-opacity="0.10" stroke-width="1"/>
+      <circle cx="5" cy="5" r="1" fill="#ffffff" fill-opacity="0.035"/>
+      <circle cx="28" cy="22" r="1" fill="#000000" fill-opacity="0.10"/>
+      <circle cx="40" cy="39" r="1" fill="#ffffff" fill-opacity="0.025"/>
+    </pattern>
+
+    <pattern id="woodGrain" width="64" height="18" patternUnits="userSpaceOnUse">
+      <path d="M0 5C16 2 30 8 64 4M0 13C18 16 38 10 64 15" fill="none" stroke="#000000" stroke-opacity="0.22" stroke-width="1"/>
+      <path d="M0 9C20 6 42 12 64 8" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+
+    <pattern id="brick" width="84" height="40" patternUnits="userSpaceOnUse">
+      <rect width="84" height="40" fill="none"/>
+      <path d="M0 0H84M0 20H84M0 40H84" stroke="#000000" stroke-opacity="0.16" stroke-width="2"/>
+      <path d="M0 20H84M42 0V20M0 20V40M84 20V40" stroke="#000000" stroke-opacity="0.12" stroke-width="2"/>
+    </pattern>
+
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="bigGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+
+    <!-- Garrafas: desenhadas com o fundo em y=0 e o gargalo para cima. -->
+    <g id="bottle-wine">
+      <path d="M5 0H35V-62C35-74 27-77 27-91V-111H13V-91C13-77 5-74 5-62Z" fill="currentColor"/>
+      <path d="M9 0V-60C9-70 16-74 16-88V-106H19V-88C19-73 12-69 12-60V0Z" fill="#ffffff" opacity="0.16"/>
+      <rect x="11" y="-56" width="18" height="26" rx="2" fill="#f3e2c2" opacity="0.92"/>
+      <rect x="14" y="-51" width="12" height="2.5" rx="1" fill="#7a2a1e" opacity="0.8"/>
+      <rect x="14" y="-45" width="9" height="2" rx="1" fill="#3c2114" opacity="0.7"/>
+      <rect x="12" y="-116" width="16" height="8" rx="2" fill="#b98a44"/>
+    </g>
+    <g id="bottle-beer">
+      <path d="M7 0H33V-58C33-66 28-68 28-78V-104H12V-78C12-68 7-66 7-58Z" fill="currentColor"/>
+      <path d="M10 0V-56C10-64 16-66 16-78V-99H19V-78C19-64 13-62 13-56V0Z" fill="#ffffff" opacity="0.2"/>
+      <rect x="12" y="-52" width="16" height="22" rx="2" fill="#f7edd7" opacity="0.9"/>
+      <rect x="15" y="-47" width="10" height="2" rx="1" fill="#2f5d3a"/>
+      <rect x="15" y="-42" width="7" height="2" rx="1" fill="#8a6428"/>
+      <rect x="10" y="-109" width="20" height="7" rx="2" fill="#c9a24a"/>
+      <path d="M11-109H29" stroke="#f4d99a" stroke-width="1.5" stroke-dasharray="2 2"/>
+    </g>
+    <g id="bottle-whiskey">
+      <path d="M5 0H35V-52C35-58 32-60 32-66V-84H8V-66C8-60 5-58 5-52Z" fill="currentColor"/>
+      <path d="M9 0V-50C9-55 14-58 14-64V-79H18V-64C18-57 12-54 12-50V0Z" fill="#ffffff" opacity="0.18"/>
+      <rect x="10" y="-46" width="20" height="24" rx="2" fill="#f1dfbe" opacity="0.94"/>
+      <rect x="13" y="-41" width="14" height="2.5" rx="1" fill="#3c2114"/>
+      <rect x="13" y="-35" width="10" height="2" rx="1" fill="#8a2f22"/>
+      <rect x="11" y="-89" width="18" height="8" rx="2" fill="#2b1710"/>
+    </g>
+    <g id="bottle-gin">
+      <path d="M5 0H35V-66C35-72 31-74 31-82V-96H9V-82C9-74 5-72 5-66Z" fill="currentColor"/>
+      <path d="M9 0V-64C9-70 14-72 14-80V-91H18V-80C18-72 12-70 12-64V0Z" fill="#ffffff" opacity="0.22"/>
+      <rect x="9" y="-58" width="22" height="30" rx="2" fill="#eef4e6" opacity="0.92"/>
+      <circle cx="20" cy="-48" r="5" fill="#2f5d3a" opacity="0.85"/>
+      <rect x="12" y="-36" width="16" height="2" rx="1" fill="#2f5d3a" opacity="0.8"/>
+      <rect x="12" y="-100" width="16" height="7" rx="2" fill="#8a6428"/>
+    </g>
+    <g id="bottle-aperitif">
+      <path d="M6 0H34C34-34 28-44 27-58V-86H13V-58C12-44 6-34 6 0Z" fill="currentColor"/>
+      <path d="M10 0C10-30 16-42 17-56V-81H19V-56C20-42 26-30 26 0Z" fill="#ffffff" opacity="0.16"/>
+      <rect x="12" y="-50" width="16" height="20" rx="2" fill="#f5e6c8" opacity="0.9"/>
+      <rect x="15" y="-45" width="10" height="2" rx="1" fill="#8a2f22"/>
+      <rect x="12" y="-90" width="16" height="7" rx="2" fill="#b98a44"/>
+    </g>
+    <g id="bottle-tequila">
+      <path d="M8 0H32V-74C32-80 28-82 28-90V-112H12V-90C12-82 8-80 8-74Z" fill="currentColor"/>
+      <path d="M11 0V-72C11-78 16-80 16-88V-107H19V-88C19-80 13-78 13-72V0Z" fill="#ffffff" opacity="0.2"/>
+      <rect x="10" y="-64" width="20" height="28" rx="2" fill="#f3e2c2" opacity="0.9"/>
+      <path d="M15-58H25M15-52H22" stroke="#5a2a4a" stroke-width="2" stroke-linecap="round"/>
+      <rect x="11" y="-116" width="18" height="7" rx="2" fill="#c9a24a"/>
+    </g>
+    <g id="bottle-round">
+      <path d="M4 0H36C36-30 31-38 30-52V-70H10V-52C9-38 4-30 4 0Z" fill="currentColor"/>
+      <path d="M9 0C9-26 15-36 16-50V-65H19V-50C20-36 27-26 27 0Z" fill="#ffffff" opacity="0.15"/>
+      <rect x="10" y="-46" width="20" height="22" rx="2" fill="#f6e9ce" opacity="0.92"/>
+      <circle cx="20" cy="-35" r="6" fill="#8a6428" opacity="0.75"/>
+      <rect x="11" y="-76" width="18" height="8" rx="3" fill="#2b1710"/>
+    </g>
+
+    <g id="stem-glass">
+      <path d="M-9-34H9L7-8H-7Z" fill="#d8ece6" opacity="0.26"/>
+      <path d="M0-8V4M-7 4H7" stroke="#d8ece6" stroke-opacity="0.45" stroke-width="1.5"/>
+      <path d="M-7-32H7" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1"/>
+    </g>
+  </defs>
+
+  <!-- Parede e textura -->
+  <rect width="1280" height="720" fill="url(#wall)"/>
+  <rect width="1280" height="470" fill="url(#wallTexture)"/>
+  <rect width="1280" height="470" fill="url(#wallGlow)"/>
+  <path d="M0 430H1280V470H0Z" fill="url(#woodDark)"/>
+  <path d="M0 430H1280V470H0Z" fill="url(#woodGrain)" opacity="0.5"/>
+  <path d="M0 428H1280" stroke="#e8c987" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Painéis de madeira na parede -->
+  <g opacity="0.55">
+    <path d="M64 120V424M170 120V424M1076 120V424M1182 120V424" stroke="#2a160d" stroke-width="7"/>
+    <path d="M72 120V424M178 120V424M1084 120V424M1190 120V424" stroke="#6a4429" stroke-opacity="0.4" stroke-width="2"/>
+  </g>
+
+  <!-- Quadros e relógio -->
+  <g>
+    <rect x="92" y="58" width="108" height="82" rx="4" fill="#1b0e09" stroke="url(#brass)" stroke-width="4"/>
+    <rect x="100" y="66" width="92" height="66" fill="#243d33"/>
+    <path d="M100 116L122 88L136 104L152 76L192 132H100Z" fill="#c98a4a" opacity="0.55"/>
+    <circle cx="168" cy="82" r="8" fill="#ffd08a" opacity="0.55"/>
+    <rect x="1076" y="62" width="96" height="74" rx="4" fill="#1b0e09" stroke="url(#brass)" stroke-width="4"/>
+    <rect x="1084" y="70" width="80" height="58" fill="#2c1a12"/>
+    <path d="M1092 118C1104 96 1122 102 1130 84C1142 96 1150 90 1156 110V128H1092Z" fill="#7a3b1e" opacity="0.7"/>
+    <circle cx="1124" cy="104" r="10" fill="#e8c987" opacity="0.28"/>
+  </g>
+
+  <!-- Espelho central atrás do barman -->
+  <g opacity="0.9">
+    <ellipse cx="640" cy="218" rx="150" ry="98" fill="#0b1512" stroke="url(#brass)" stroke-width="7"/>
+    <ellipse cx="640" cy="218" rx="138" ry="87" fill="url(#mirror)"/>
+    <path d="M530 190C566 150 612 148 646 172" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="8" stroke-linecap="round"/>
+    <path d="M700 250C724 232 746 234 766 252" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Placa luminosa -->
+  <g>
+    <ellipse cx="640" cy="54" rx="250" ry="104" fill="url(#neonGlow)"/>
+    <rect x="432" y="2" width="416" height="100" rx="12" fill="url(#signBoard)" stroke="url(#brass)" stroke-width="3"/>
+    <rect x="444" y="13" width="392" height="78" rx="8" fill="none" stroke="#ffcf8b" stroke-opacity="0.28" stroke-width="1.5"/>
+    <text x="640" y="58" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="42" font-weight="700" letter-spacing="10" fill="#ffd9a0" filter="url(#softGlow)">BAR DO MATIAS</text>
+    <text x="640" y="84" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="12" letter-spacing="7" fill="#ffb765" opacity="0.9">BOTECO · DESDE 1987</text>
+    <circle cx="462" cy="54" r="4" fill="#ff8a5c" filter="url(#softGlow)"/>
+    <circle cx="818" cy="54" r="4" fill="#ff8a5c" filter="url(#softGlow)"/>
+  </g>
+
+  <!-- Luminárias pendentes -->
+  <g>
+    <path d="M206 0V94" stroke="#120a07" stroke-width="5"/>
+    <path d="M150 126C154 92 176 84 206 84C236 84 258 92 262 126Z" fill="#6d2a1e"/>
+    <path d="M150 126C154 92 176 84 206 84C236 84 258 92 262 126Z" fill="none" stroke="#c98a4a" stroke-opacity="0.55" stroke-width="2"/>
+    <path d="M158 126H254" stroke="#f4d99a" stroke-width="3"/>
+    <ellipse cx="206" cy="138" rx="16" ry="6" fill="#ffe4b0" filter="url(#softGlow)"/>
+    <ellipse cx="206" cy="200" rx="170" ry="190" fill="url(#lampGlow)"/>
+    <path d="M206 138L118 470H294Z" fill="#ffcf8b" opacity="0.035"/>
+
+    <path d="M1074 0V94" stroke="#120a07" stroke-width="5"/>
+    <path d="M1018 126C1022 92 1044 84 1074 84C1104 84 1126 92 1130 126Z" fill="#6d2a1e"/>
+    <path d="M1018 126C1022 92 1044 84 1074 84C1104 84 1126 92 1130 126Z" fill="none" stroke="#c98a4a" stroke-opacity="0.55" stroke-width="2"/>
+    <path d="M1026 126H1122" stroke="#f4d99a" stroke-width="3"/>
+    <ellipse cx="1074" cy="138" rx="16" ry="6" fill="#ffe4b0" filter="url(#softGlow)"/>
+    <ellipse cx="1074" cy="200" rx="170" ry="190" fill="url(#lampGlow)"/>
+    <path d="M1074 138L986 470H1162Z" fill="#ffcf8b" opacity="0.035"/>
+
+  </g>
+
+  <!-- Prateleira superior -->
+  <g>
+    <rect x="40" y="238" width="1200" height="18" rx="4" fill="url(#wood)"/>
+    <rect x="40" y="238" width="1200" height="18" rx="4" fill="url(#woodGrain)" opacity="0.6"/>
+    <path d="M40 256H1240V262H40Z" fill="#0e0604" opacity="0.8"/>
+    <path d="M40 238H1240" stroke="#e8c987" stroke-opacity="0.22" stroke-width="1.5"/>
+    <g fill="url(#brassSoft)">
+      <path d="M96 256H112L120 288H104Z"/>
+      <path d="M1168 256H1184L1192 288H1176Z"/>
+      <path d="M620 256H636L644 288H628Z"/>
+    </g>
+  </g>
+
+  <!-- Garrafas da prateleira superior -->
+  <g>
+    <use href="#bottle-wine" transform="translate(70,238) scale(1.02)" color="#5a2a4a"/>
+    <use href="#bottle-beer" transform="translate(112,238) scale(0.96)" color="#2f5d3a"/>
+    <use href="#bottle-whiskey" transform="translate(152,238) scale(1.08)" color="#a86b2a"/>
+    <use href="#bottle-gin" transform="translate(196,238) scale(0.98)" color="#3b4f7a"/>
+    <use href="#bottle-aperitif" transform="translate(236,238) scale(1.04)" color="#8c2f2f"/>
+    <use href="#bottle-tequila" transform="translate(278,238) scale(1.0)" color="#7a3b1e"/>
+    <use href="#bottle-round" transform="translate(320,238) scale(1.06)" color="#2f5d3a"/>
+    <use href="#bottle-wine" transform="translate(360,238) scale(0.92)" color="#8c2f2f"/>
+    <use href="#bottle-whiskey" transform="translate(398,238) scale(1.0)" color="#b98a44"/>
+    <use href="#bottle-beer" transform="translate(438,238) scale(1.04)" color="#7a3b1e"/>
+    <use href="#bottle-gin" transform="translate(480,238) scale(0.94)" color="#b9d6d2"/>
+    <use href="#bottle-aperitif" transform="translate(518,238) scale(1.08)" color="#5a2a4a"/>
+    <use href="#bottle-tequila" transform="translate(560,238) scale(0.98)" color="#3b4f7a"/>
+    <use href="#bottle-round" transform="translate(600,238) scale(0.9)" color="#8c2f2f"/>
+
+    <use href="#bottle-wine" transform="translate(680,238) scale(1.0)" color="#a86b2a"/>
+    <use href="#bottle-beer" transform="translate(720,238) scale(1.08)" color="#2f5d3a"/>
+    <use href="#bottle-whiskey" transform="translate(764,238) scale(0.96)" color="#7a3b1e"/>
+    <use href="#bottle-gin" transform="translate(804,238) scale(1.04)" color="#3b4f7a"/>
+    <use href="#bottle-aperitif" transform="translate(846,238) scale(0.94)" color="#b9d6d2"/>
+    <use href="#bottle-tequila" transform="translate(884,238) scale(1.06)" color="#5a2a4a"/>
+    <use href="#bottle-round" transform="translate(926,238) scale(0.98)" color="#a86b2a"/>
+    <use href="#bottle-wine" transform="translate(966,238) scale(1.08)" color="#2f5d3a"/>
+    <use href="#bottle-whiskey" transform="translate(1010,238) scale(0.92)" color="#8c2f2f"/>
+    <use href="#bottle-beer" transform="translate(1048,238) scale(1.0)" color="#7a3b1e"/>
+    <use href="#bottle-gin" transform="translate(1090,238) scale(1.06)" color="#b9d6d2"/>
+    <use href="#bottle-aperitif" transform="translate(1132,238) scale(0.96)" color="#3b4f7a"/>
+    <use href="#bottle-tequila" transform="translate(1174,238) scale(1.04)" color="#8c2f2f"/>
+    <use href="#bottle-round" transform="translate(1214,238) scale(0.9)" color="#2f5d3a"/>
+  </g>
+
+  <!-- Prateleira inferior -->
+  <g>
+    <rect x="40" y="374" width="1200" height="18" rx="4" fill="url(#wood)"/>
+    <rect x="40" y="374" width="1200" height="18" rx="4" fill="url(#woodGrain)" opacity="0.6"/>
+    <path d="M40 392H1240V398H40Z" fill="#0e0604" opacity="0.8"/>
+    <path d="M40 374H1240" stroke="#e8c987" stroke-opacity="0.22" stroke-width="1.5"/>
+    <g fill="url(#brassSoft)">
+      <path d="M176 392H192L200 424H184Z"/>
+      <path d="M1088 392H1104L1112 424H1096Z"/>
+      <path d="M620 392H636L644 424H628Z"/>
+    </g>
+  </g>
+
+  <!-- Garrafas da prateleira inferior -->
+  <g>
+    <use href="#bottle-beer" transform="translate(72,374) scale(1.0)" color="#7a3b1e"/>
+    <use href="#bottle-whiskey" transform="translate(112,374) scale(1.12)" color="#a86b2a"/>
+    <use href="#bottle-gin" transform="translate(158,374) scale(0.96)" color="#2f5d3a"/>
+    <use href="#bottle-wine" transform="translate(198,374) scale(1.06)" color="#8c2f2f"/>
+    <use href="#bottle-aperitif" transform="translate(242,374) scale(0.92)" color="#b9d6d2"/>
+    <use href="#bottle-tequila" transform="translate(280,374) scale(1.0)" color="#5a2a4a"/>
+    <use href="#bottle-round" transform="translate(322,374) scale(1.1)" color="#7a3b1e"/>
+    <use href="#bottle-beer" transform="translate(366,374) scale(0.94)" color="#2f5d3a"/>
+    <use href="#bottle-whiskey" transform="translate(404,374) scale(1.04)" color="#3b4f7a"/>
+    <use href="#bottle-gin" transform="translate(448,374) scale(0.9)" color="#b9d6d2"/>
+    <use href="#bottle-wine" transform="translate(486,374) scale(1.08)" color="#a86b2a"/>
+    <use href="#bottle-aperitif" transform="translate(530,374) scale(1.0)" color="#8c2f2f"/>
+    <use href="#bottle-tequila" transform="translate(570,374) scale(0.96)" color="#2f5d3a"/>
+    <use href="#bottle-round" transform="translate(610,374) scale(1.04)" color="#5a2a4a"/>
+
+    <use href="#bottle-beer" transform="translate(668,374) scale(1.06)" color="#8c2f2f"/>
+    <use href="#bottle-whiskey" transform="translate(710,374) scale(0.94)" color="#b98a44"/>
+    <use href="#bottle-gin" transform="translate(748,374) scale(1.02)" color="#3b4f7a"/>
+    <use href="#bottle-wine" transform="translate(790,374) scale(0.92)" color="#2f5d3a"/>
+    <use href="#bottle-aperitif" transform="translate(828,374) scale(1.1)" color="#a86b2a"/>
+    <use href="#bottle-tequila" transform="translate(872,374) scale(0.98)" color="#8c2f2f"/>
+    <use href="#bottle-round" transform="translate(912,374) scale(1.04)" color="#7a3b1e"/>
+    <use href="#bottle-beer" transform="translate(954,374) scale(0.96)" color="#b9d6d2"/>
+    <use href="#bottle-whiskey" transform="translate(992,374) scale(1.08)" color="#5a2a4a"/>
+    <use href="#bottle-gin" transform="translate(1036,374) scale(0.94)" color="#2f5d3a"/>
+    <use href="#bottle-wine" transform="translate(1074,374) scale(1.02)" color="#3b4f7a"/>
+    <use href="#bottle-aperitif" transform="translate(1116,374) scale(0.9)" color="#b98a44"/>
+    <use href="#bottle-tequila" transform="translate(1154,374) scale(1.06)" color="#7a3b1e"/>
+    <use href="#bottle-round" transform="translate(1196,374) scale(0.98)" color="#2f5d3a"/>
+  </g>
+
+  <!-- Taças penduradas -->
+  <g opacity="0.8">
+    <path d="M300 292H520" stroke="#c99a4a" stroke-width="3"/>
+    <path d="M330 292V302M390 292V302M450 292V302M500 292V302" stroke="#e8c987" stroke-width="1.5"/>
+    <use href="#stem-glass" transform="translate(330,302) scale(1.05)"/>
+    <use href="#stem-glass" transform="translate(390,302) scale(1.05)"/>
+    <use href="#stem-glass" transform="translate(450,302) scale(1.05)"/>
+    <use href="#stem-glass" transform="translate(500,302) scale(1.05)"/>
+
+    <path d="M760 292H980" stroke="#c99a4a" stroke-width="3"/>
+    <path d="M790 292V302M850 292V302M910 292V302M960 292V302" stroke="#e8c987" stroke-width="1.5"/>
+    <use href="#stem-glass" transform="translate(790,302) scale(1.05)"/>
+    <use href="#stem-glass" transform="translate(850,302) scale(1.05)"/>
+    <use href="#stem-glass" transform="translate(910,302) scale(1.05)"/>
+    <use href="#stem-glass" transform="translate(960,302) scale(1.05)"/>
+  </g>
+
+  <!-- Planta no canto -->
+  <g transform="translate(1200,300)">
+    <path d="M-34 0H34L26 62H-26Z" fill="url(#pot)"/>
+    <path d="M-38 0H38" stroke="#c98a4a" stroke-width="3"/>
+    <g fill="#2f5d3a">
+      <path d="M0 0C-8-44-34-52-46-82C-18-76 2-52 0 0Z"/>
+      <path d="M0 0C8-48 38-56 50-90C20-82 2-52 0 0Z" fill="#3d7a4c"/>
+      <path d="M0 0C-2-40 10-64 6-102C26-78 18-44 0 0Z" fill="#245a3c"/>
+      <path d="M0 0C-12-34-30-40-40-62C-16-58-4-38 0 0Z" fill="#3d7a4c"/>
+    </g>
+  </g>
+
+  <!-- Detalhes de ambiente -->
+  <g opacity="0.5">
+    <path d="M0 470H1280" stroke="#000000" stroke-width="8"/>
+    <path d="M0 462H1280" stroke="#c98a4a" stroke-opacity="0.16" stroke-width="2"/>
+  </g>
+
+  <!-- Armários e frente do balcão (cobertos pelo balcão no jogo) -->
+  <g>
+    <rect x="0" y="470" width="1280" height="250" fill="url(#woodDark)"/>
+    <rect x="0" y="470" width="1280" height="250" fill="url(#woodGrain)" opacity="0.55"/>
+    <g stroke="#000000" stroke-opacity="0.4" stroke-width="3">
+      <path d="M160 470V720M320 470V720M480 470V720M640 470V720M800 470V720M960 470V720M1120 470V720"/>
+    </g>
+    <g stroke="#c98a4a" stroke-opacity="0.10" stroke-width="1.5">
+      <path d="M168 470V720M328 470V720M488 470V720M648 470V720M808 470V720M968 470V720M1128 470V720"/>
+    </g>
+    <g fill="url(#brassSoft)" opacity="0.55">
+      <rect x="222" y="548" width="44" height="6" rx="3"/>
+      <rect x="382" y="548" width="44" height="6" rx="3"/>
+      <rect x="542" y="548" width="44" height="6" rx="3"/>
+      <rect x="702" y="548" width="44" height="6" rx="3"/>
+      <rect x="862" y="548" width="44" height="6" rx="3"/>
+      <rect x="1022" y="548" width="44" height="6" rx="3"/>
+    </g>
+    <path d="M0 596H1280" stroke="#000000" stroke-opacity="0.5" stroke-width="5"/>
+    <path d="M0 590H1280" stroke="#c98a4a" stroke-opacity="0.18" stroke-width="2"/>
+  </g>
+
+  <!-- Vinheta -->
+  <rect width="1280" height="720" fill="none"/>
+  <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.72">
+    <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="1" stop-color="#000000" stop-opacity="0.62"/>
+  </radialGradient>
+  <rect width="1280" height="720" fill="url(#vignette)"/>
+</svg>

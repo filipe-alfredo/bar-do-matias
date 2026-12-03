@@ -4,6 +4,33 @@
   const catalog = Boteco.catalog;
   const text = Boteco.text;
 
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function clamp(value, min, max) {
+    if (max < min) return min;
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function currentViewport() {
+    const state = Boteco.state;
+    if (state && state.viewport) return state.viewport;
+    return { scale: 1, visW: 1280, visH: 720, offsetX: 0, offsetY: 0 };
+  }
+
   function getShortModelName(model) {
     if (!model) return '';
     if (catalog && catalog.MODEL_SHORT_NAMES && catalog.MODEL_SHORT_NAMES.has(model)) {
@@ -31,67 +58,111 @@
 
   function drawNameTags(ctx, canvas, characters) {
     const chars = Array.isArray(characters) ? characters : [];
-    const k = Math.max(1, Math.min(2, (1280 / ((canvas && canvas.clientWidth) ? canvas.clientWidth : 1280)) * 0.42));
+    const vp = currentViewport();
+    const k = clamp(0.9 / vp.scale, 0.65, 1.7);
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+
     chars.forEach(c => {
       const nameLabel = c.name || 'Matias';
       const modelLabel = c.model ? getShortModelName(c.model) : '';
       const drunk = Math.max(0, Math.min(100, Number(c.drunk) || 0));
-      const padX = 9 * k;
+      const padX = 10 * k;
       const barH = 4 * k;
       const nameSize = Math.round(16 * k);
       const modelSize = Math.max(8, Math.round(8 * k));
       const pctSize = Math.max(8, Math.round(8 * k));
-      ctx.font = `700 ${nameSize}px "Roboto", sans-serif`;
+
+      ctx.font = `700 ${nameSize}px "Inter", sans-serif`;
       const nameWidth = ctx.measureText(nameLabel).width;
-      ctx.font = `500 ${modelSize}px "Roboto", sans-serif`;
+      ctx.font = `500 ${modelSize}px "Inter", sans-serif`;
       const modelWidth = modelLabel ? ctx.measureText(modelLabel).width : 0;
-      ctx.font = `700 ${pctSize}px "Roboto", sans-serif`;
+      ctx.font = `700 ${pctSize}px "Inter", sans-serif`;
       const pctLabel = '🍺 ' + drunk + '%';
       const pctWidth = ctx.measureText(pctLabel).width;
       const barMinWidth = 64 * k + pctWidth;
-      const w = Math.max(84 * k, nameWidth, modelWidth, barMinWidth) + padX * 2;
-      const h = modelLabel ? 36 * k : 26 * k;
-      const x = Math.max(6, Math.min((canvas.width || 1280) - w - 6, (c.x || 0) - w / 2));
-      const y = Math.min((canvas.height || 720) - h - 6, (c.y || 0) + 238 * (c.scale || 1));
-      ctx.fillStyle = 'rgba(30,14,8,.88)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(x, y, w, h, 9 * k); else { ctx.moveTo(x+9*k,y); ctx.arcTo(x+w,y,x+w,y+h,9*k); ctx.arcTo(x+w,y+h,x,y+h,9*k); ctx.arcTo(x,y+h,x,y,9*k); ctx.arcTo(x,y,x+w,y,9*k); ctx.closePath(); }
+      const w = Math.max(88 * k, nameWidth, modelWidth, barMinWidth) + padX * 2;
+      const h = (modelLabel ? 39 : 29) * k;
+      const minX = vp.offsetX + 6;
+      const maxX = vp.offsetX + vp.visW - w - 6;
+      const minY = vp.offsetY + 6;
+      const maxY = vp.offsetY + vp.visH - h - 8;
+      const x = clamp((c.x || 0) - w / 2, minX, maxX);
+      const y = clamp((c.y || 0) + 238 * (c.scale || 1), minY, maxY);
+
+      ctx.fillStyle = 'rgba(9, 20, 16, 0.92)';
+      roundRect(ctx, x, y, w, h, 10 * k);
       ctx.fill();
-      ctx.strokeStyle = drunk >= 70 ? 'rgba(255,138,110,.72)' : 'rgba(255,207,139,.5)';
+      ctx.strokeStyle = drunk >= 70 ? 'rgba(226, 96, 74, 0.72)' : 'rgba(201, 162, 74, 0.48)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 207, 139, 0.36)';
+      ctx.fillRect(x + padX, y + 2.5 * k, w - padX * 2, 1 * k);
+
       const barX = x + padX;
-      const barY = y + 5.5 * k;
-      const barW = Math.max(18 * k, w - padX * 2 - pctWidth - 4 * k);
-      ctx.fillStyle = 'rgba(255,255,255,.13)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(barX, barY, barW, barH, barH / 2); else { ctx.moveTo(barX+barH/2,barY); ctx.arcTo(barX+barW,barY,barX+barW,barY+barH,barH/2); ctx.arcTo(barX+barW,barY+barH,barX,barY+barH,barH/2); ctx.arcTo(barX,barY+barH,barX,barY,barH/2); ctx.arcTo(barX,barY,barX+barW,barY,barH/2); ctx.closePath(); }
+      const barY = y + 7 * k;
+      const barW = Math.max(18 * k, w - padX * 2 - pctWidth - 5 * k);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      roundRect(ctx, barX, barY, barW, barH, barH / 2);
       ctx.fill();
       if (drunk > 0) {
         const fillW = Math.max(barH, barW * (drunk / 100));
-        ctx.fillStyle = drunk < 35 ? '#7bd88f' : drunk < 60 ? '#ffd166' : drunk < 80 ? '#ff9f43' : '#ff6b6b';
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(barX, barY, fillW, barH, barH / 2); else { ctx.moveTo(barX+barH/2,barY); ctx.arcTo(barX+fillW,barY,barX+fillW,barY+barH,barH/2); ctx.arcTo(barX+fillW,barY+barH,barX,barY+barH,barH/2); ctx.arcTo(barX,barY+barH,barX,barY,barH/2); ctx.arcTo(barX,barY,barX+fillW,barY,barH/2); ctx.closePath(); }
+        ctx.fillStyle = drunk < 35 ? '#7bd88f' : drunk < 60 ? '#ffd166' : drunk < 80 ? '#ff9f43' : '#e2604a';
+        roundRect(ctx, barX, barY, fillW, barH, barH / 2);
         ctx.fill();
       }
-      ctx.font = `700 ${pctSize}px "Roboto", sans-serif`;
+
+      ctx.font = `700 ${pctSize}px "Inter", sans-serif`;
       ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(255,227,180,.8)';
+      ctx.fillStyle = 'rgba(255, 227, 180, 0.8)';
       ctx.fillText(pctLabel, x + w - padX, barY + barH / 2 + 0.5);
+
       ctx.textAlign = 'center';
-      ctx.font = `700 ${nameSize}px "Roboto", sans-serif`;
+      ctx.font = `700 ${nameSize}px "Inter", sans-serif`;
       ctx.fillStyle = '#ffe3b4';
-      ctx.fillText(nameLabel, c.x, y + (modelLabel ? 21 : 17) * k);
+      ctx.fillText(nameLabel, x + w / 2, y + (modelLabel ? 23 : 18) * k);
       if (modelLabel) {
-        ctx.font = `500 ${modelSize}px "Roboto", sans-serif`;
-        ctx.fillStyle = 'rgba(255,227,180,.62)';
-        ctx.fillText(modelLabel, c.x, y + 31 * k);
+        ctx.font = `500 ${modelSize}px "Inter", sans-serif`;
+        ctx.fillStyle = 'rgba(255, 227, 180, 0.6)';
+        ctx.fillText(modelLabel, x + w / 2, y + 33 * k);
       }
     });
     ctx.restore();
+  }
+
+  function wrapBubbleText(ctx, value, maxWidth) {
+    const words = String(value).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    const breakWord = word => {
+      let chunk = '';
+      for (const ch of word) {
+        if (chunk && ctx.measureText(chunk + ch).width > maxWidth) {
+          lines.push(chunk);
+          chunk = ch;
+        } else {
+          chunk += ch;
+        }
+      }
+      line = chunk;
+    };
+    words.forEach(word => {
+      const candidate = line ? line + ' ' + word : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        return;
+      }
+      if (line) {
+        lines.push(line);
+        line = '';
+      }
+      if (ctx.measureText(word).width > maxWidth) breakWord(word);
+      else line = word;
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : [''];
   }
 
   function drawSpeechBubble(ctx, canvas, char) {
@@ -106,6 +177,7 @@
       char.messageStartTime = Date.now();
       char.messageProgress = 0;
     }
+    const vp = currentViewport();
     const elapsed = Date.now() - char.messageStartTime;
     const targetProgress = Math.min(1, elapsed / (Math.max(1000, char.currentMessage.length * 33)));
     char.messageProgress = targetProgress;
@@ -113,59 +185,68 @@
     const visibleText = char.currentMessage.slice(0, visibleLength);
     ctx.save();
     const bx = char.x;
-    const by = char.y - 120;
-    const k = Math.max(1, Math.min(2.2, (1280 / ((canvas && canvas.clientWidth) ? canvas.clientWidth : 1280)) * 0.5));
-    const maxWidth = 320 * k;
+    const by = char.y - 62 - (char.bubbleLift || 0);
+    const k = clamp(0.95 / vp.scale, 0.7, 1.1);
+    const maxWidth = Math.min(340 * k, vp.visW - 24);
     const padding = 18 * k;
     const lineHeight = 27 * k;
-    ctx.font = Math.round(22 * k) + 'px "Roboto", sans-serif';
+    const fontSize = Math.round(22 * k);
+    ctx.font = fontSize + 'px "Inter", sans-serif';
     const short = (text && text.shortMsg) ? text.shortMsg(visibleText) : (visibleText.length <= 110 ? visibleText : visibleText.slice(0, 110) + '…');
-    const words = short.split(' ');
-    let lines = [];
-    let currentLine = words[0] || '';
-    for (let i = 1; i < words.length; i++) {
-      let word = words[i];
-      let width = ctx.measureText(currentLine + ' ' + word).width;
-      if (width < maxWidth - padding * 2) {
-        currentLine += ' ' + word;
-      } else {
-        lines.push(currentLine);
-        currentLine = word;
+    let lines = wrapBubbleText(ctx, short, maxWidth - padding * 2);
+    const MAX_LINES = 3;
+    if (lines.length > MAX_LINES) {
+      lines = lines.slice(0, MAX_LINES);
+      let last = lines[MAX_LINES - 1];
+      while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth - padding * 2) {
+        last = last.slice(0, -1);
       }
+      lines[MAX_LINES - 1] = last.replace(/\s+\S*$/, '') + '…';
     }
-    lines.push(currentLine);
-    const bw = Math.min(maxWidth, Math.max(140, ...lines.map(line => ctx.measureText(line).width + padding * 2)));
+    const bw = Math.min(maxWidth, Math.max(150, ...lines.map(line => ctx.measureText(line).width + padding * 2)));
     const bh = (lines.length * lineHeight) + padding * 2;
-    const startX = Math.max(8, Math.min((canvas.width || 1280) - bw - 8, bx - bw / 2));
-    const startY = Math.max(8, by - bh);
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 5;
-    ctx.fillStyle = '#fffaf1';
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(startX, startY, bw, bh, 10); else { ctx.moveTo(startX+10,startY); ctx.arcTo(startX+bw,startY,startX+bw,startY+bh,10); ctx.arcTo(startX+bw,startY+bh,startX,startY+bh,10); ctx.arcTo(startX,startY+bh,startX,startY,10); ctx.arcTo(startX,startY,startX+bw,startY,10); ctx.closePath(); }
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(bx - 10, startY + bh);
-    ctx.lineTo(bx + 10, startY + bh);
-    ctx.lineTo(bx, startY + bh + 15);
+    const minX = vp.offsetX + 8;
+    const maxX = vp.offsetX + vp.visW - bw - 8;
+    const minY = vp.offsetY + 8;
+    const startX = clamp(bx - bw / 2, minX, maxX);
+    const startY = Math.max(minY, by - bh);
+    const centerX = startX + bw / 2;
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#fff6e9';
+    roundRect(ctx, startX, startY, bw, bh, 12 * k);
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(201, 162, 74, 0.45)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, startX, startY, bw, bh, 12 * k);
+    ctx.stroke();
+
+    const tailX = clamp(bx, startX + 16 * k, startX + bw - 16 * k);
+    ctx.beginPath();
+    ctx.moveTo(tailX - 10 * k, startY + bh);
+    ctx.lineTo(tailX + 10 * k, startY + bh);
+    ctx.lineTo(tailX, startY + bh + 15 * k);
+    ctx.closePath();
+    ctx.fillStyle = '#fff6e9';
+    ctx.fill();
+
     ctx.fillStyle = '#2b1a12';
-    ctx.font = Math.round(22 * k) + 'px "Roboto", sans-serif';
+    ctx.font = Math.round(22 * k) + 'px "Inter", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], bx, startY + padding + (i * lineHeight));
+      ctx.fillText(lines[i], centerX, startY + padding + (i * lineHeight));
     }
     if (char.messageProgress < 1 && lines.length) {
       const lastLineWidth = ctx.measureText(lines[lines.length - 1]).width;
-      const cursorX = bx + lastLineWidth / 2 + 8;
+      const cursorX = centerX + lastLineWidth / 2 + 8;
       const cursorY = startY + padding + (lines.length - 1) * lineHeight;
-      ctx.fillStyle = '#e63946';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(cursorX, cursorY, 3, lineHeight - 4, 1); else ctx.fillRect(cursorX, cursorY, 3, lineHeight - 4);
+      ctx.fillStyle = '#e2604a';
+      roundRect(ctx, cursorX, cursorY, 3, lineHeight - 4, 1.5);
       ctx.fill();
     }
     ctx.restore();

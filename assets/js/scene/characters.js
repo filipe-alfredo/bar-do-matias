@@ -81,8 +81,25 @@
     ctx.closePath();
   }
 
+  function roundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    if (ctx.roundRect) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      return;
+    }
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
   function drawBody(char, v, front) {
     const ctx = getContext();
+    const bodyBottom = char.bodyBottom || 420;
     const shirtGrad = ctx.createLinearGradient(0, 100, 0, 250);
     shirtGrad.addColorStop(0, v.shirtColor);
     shirtGrad.addColorStop(1, color && color.darken ? color.darken(v.shirtColor, 0.5) : v.shirtColor);
@@ -91,6 +108,10 @@
     ctx.moveTo(-90, 250);
     ctx.bezierCurveTo(-90, 120, -50, 90, 0, 90);
     ctx.bezierCurveTo(50, 90, 90, 120, 90, 250);
+    ctx.bezierCurveTo(96, 300, 97, 350, 96, bodyBottom);
+    ctx.lineTo(-96, bodyBottom);
+    ctx.bezierCurveTo(-97, 350, -96, 300, -90, 250);
+    ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.12)';
     ctx.lineWidth = 3;
@@ -109,6 +130,50 @@
     ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.2) : v.skinColor;
     ctx.fillRect(-20, 60, 40, 40);
     if (!front) {
+      // Braços caídos, vistos de costas.
+      ctx.strokeStyle = color && color.darken ? color.darken(v.shirtColor, 0.34) : v.shirtColor;
+      ctx.lineWidth = 28;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-58, 132);
+      ctx.quadraticCurveTo(-82, 186, -80, 250);
+      ctx.moveTo(58, 132);
+      ctx.quadraticCurveTo(82, 186, 80, 250);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.07)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-68, 142);
+      ctx.quadraticCurveTo(-90, 190, -88, 238);
+      ctx.moveTo(68, 142);
+      ctx.quadraticCurveTo(90, 190, 88, 238);
+      ctx.stroke();
+
+      // Copo de chope na mão direita.
+      ctx.save();
+      ctx.translate(82, 258);
+      ctx.rotate(-0.08);
+      ctx.fillStyle = 'rgba(232,163,61,.88)';
+      roundRect(ctx, -9, -32, 18, 32, 3);
+      ctx.fill();
+      ctx.fillStyle = '#fff1cf';
+      ctx.beginPath();
+      ctx.ellipse(0, -32, 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.4)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, -10, -36, 20, 36, 4);
+      ctx.stroke();
+      ctx.restore();
+
+      // Mãos.
+      ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.12) : v.skinColor;
+      ctx.beginPath();
+      ctx.ellipse(-80, 260, 12, 10, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(80, 260, 12, 10, 0.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gola e costura central.
       ctx.fillStyle = color && color.darken ? color.darken(v.shirtColor, 0.24) : v.shirtColor;
       ctx.beginPath();
       ctx.moveTo(-28, 99);
@@ -122,6 +187,13 @@
       ctx.beginPath();
       ctx.moveTo(0, 112);
       ctx.lineTo(0, 250);
+      ctx.stroke();
+
+      // Cintura.
+      ctx.strokeStyle = 'rgba(0,0,0,.16)';
+      ctx.beginPath();
+      ctx.moveTo(-90, 252);
+      ctx.quadraticCurveTo(0, 262, 90, 252);
       ctx.stroke();
     }
     if (front && char.isBarman) {
@@ -354,10 +426,6 @@
     c.translate(0, Math.sin(t * 1.6 + ph) * 3);
     c.rotate(Math.sin(t * 0.7 + ph) * 0.012);
     c.scale(char.scale || 1, char.scale || 1);
-    c.fillStyle = 'rgba(0,0,0,.24)';
-    c.beginPath();
-    c.ellipse(0, 238, 94, 18, 0, 0, Math.PI * 2);
-    c.fill();
     if ((char.headTurn || 0) >= 0.5 && v.hairStyle === 'long' && !v.hasBeret) {
       c.save();
       c.scale(headX, 1);
