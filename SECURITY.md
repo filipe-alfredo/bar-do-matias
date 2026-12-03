@@ -6,9 +6,11 @@ Projeto: Bar do Matias. Site 100% estático; sem backend; BYOK no navegador.
 
 | Versão / branch | Suporte |
 |---|---|
-| `main` / `origin/main` latest | Suportado |
-| `hotfix/*`, branches de trabalho | Melhor esforço; não produção |
-| Tags/releases antigos | Não suportado (nenhuma release ativa) |
+| `main` / `origin/main` latest | Suportado / production |
+| `develop` / `origin/develop` | Melhor esforço; integração `GitFlow`; não produção |
+| `hotfix/*`, `feature/*`, `fix/*`, `release/*`, branches de trabalho | Melhor esforço; não produção |
+| `v*` releases atuais | Suportado quando publicado; `protect-release-tags`; no active tag inventado |
+| Tags/releases antigos | Não suportado; no `force`, no `history rewrite` |
 
 ## Reportar uma vulnerabilidade
 
