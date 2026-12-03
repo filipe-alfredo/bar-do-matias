@@ -195,3 +195,68 @@ canvas { width:100%; height:100%; object-fit:contain; box-shadow:0 0 55px rgba(0
   #chat-interface .chat-input-area,
   #chat-interface #chat-input { min-height: 56px; }
 }
+
+/* =========================================
+   EXPERIÊNCIA INICIAL + LAYOUT CENA/CHAT
+   ========================================= */
+
+/* Início rápido acima da dobra */
+.quick-start {
+  display:flex; flex-wrap:wrap; align-items:center; gap:14px 24px;
+  border-left-color:var(--accent-cyan);
+  background:linear-gradient(130deg,rgba(119,216,196,.14),rgba(24,15,11,.92));
+}
+.quick-start-copy { flex:1 1 300px; min-width:0; }
+.quick-start-kicker { margin:0 0 4px; color:#8ce0ce; font:700 .72rem 'Roboto',sans-serif; letter-spacing:.12em; text-transform:uppercase; }
+.quick-start-title { margin:0 0 4px; color:#fff3e4; font:700 1.05rem/1.3 'Roboto',sans-serif; }
+.quick-start-text { margin:0; color:var(--text-light); font:.85rem/1.45 'Roboto',sans-serif; opacity:.9; }
+.quick-start-cta { flex:0 1 260px; width:auto; margin:0; }
+.quick-start .warning { flex-basis:100%; margin:0; }
+.section-start .action-row { margin-top:0; }
+
+/* Status das chaves no summary */
+.keys-summary-state { float:right; margin-left:10px; color:#8ce0ce; font:600 .72rem 'Roboto',sans-serif; letter-spacing:.02em; }
+.keys-summary-state.is-warning { color:#ffcf8b; }
+.keys-card summary { overflow:hidden; }
+
+/* Ação destrutiva discreta */
+.btn-danger-ghost { color:#ff9c91; border-color:rgba(240,100,88,.38); background:rgba(240,100,88,.06); }
+.btn-danger-ghost:hover:not(:disabled) { color:#fff; background:rgba(184,62,53,.9); border-color:rgba(240,100,88,.7); }
+
+/* Cabeçalho e corpo do chat */
+.chat-header { display:flex; align-items:center; justify-content:space-between; gap:10px; flex:0 0 auto; }
+.chat-title { color:#ffcf8b; font:700 .78rem 'Roboto',sans-serif; letter-spacing:.12em; text-transform:uppercase; }
+.chat-toggle { display:none; min-height:32px; padding:5px 10px; font:700 .75rem 'Roboto',sans-serif; border-radius:8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,208,138,.22); color:var(--text-light); }
+.chat-toggle:hover:not(:disabled) { background:rgba(255,255,255,.12); }
+#chat-panel-body { display:flex; flex-direction:column; gap:8px; flex:1; min-height:0; }
+
+/* Retry de erro de IA */
+.retry-btn { display:block; margin-top:8px; min-height:32px; padding:6px 11px; font:700 .78rem 'Roboto',sans-serif; background:rgba(119,216,196,.12); border:1px solid rgba(119,216,196,.42); color:#8ce0ce; border-radius:8px; cursor:pointer; }
+.retry-btn:hover { background:rgba(119,216,196,.24); color:#fff; }
+
+/* Alvo de toque mínimo para remover cliente */
+.badge-corner { min-height:28px; padding:4px 9px; }
+
+/* Desktop: cena e conversa lado a lado, sem sobreposição */
+@media (min-width:900px) {
+  #game-screen.is-active { display:grid; grid-template-columns:minmax(0,1fr) clamp(320px,30vw,390px); grid-template-rows:1fr; }
+  #game-screen.is-active #game-view { grid-column:1; grid-row:1; min-width:0; min-height:0; }
+  #game-screen.is-active #chat-interface { position:static; grid-column:2; grid-row:1; top:auto; right:auto; bottom:auto; left:auto; transform:none; width:auto; height:100%; max-height:none; min-height:0; border:0; border-left:1px solid rgba(255,208,138,.28); border-radius:0; box-shadow:none; }
+  #game-screen.is-active #chat-interface .conversation-log { min-height:0; }
+  #game-screen.is-active .chat-toggle { display:none; }
+}
+
+/* Mobile/tablet: cena acima, conversa abaixo (sem cobrir personagens) */
+@media (max-width:899px) {
+  #game-screen.is-active { display:flex; flex-direction:column; }
+  #game-screen.is-active #game-view { flex:1; min-height:0; }
+  #game-screen.is-active #chat-interface { position:static; top:auto; right:auto; bottom:auto; left:auto; transform:none; width:auto; height:min(46dvh,430px); min-height:260px; max-height:none; border:0; border-top:1px solid rgba(255,208,138,.3); border-radius:0; box-shadow:0 -12px 36px rgba(0,0,0,.34); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  #game-screen.is-active #chat-panel-body { min-height:0; }
+  #game-screen.is-active .conversation-log { min-height:70px; max-height:none; }
+  #game-screen.is-active .chat-toggle { display:inline-flex; align-items:center; justify-content:center; }
+  #game-screen.chat-collapsed #chat-interface { height:52px; min-height:52px; max-height:52px; }
+  #game-screen.chat-collapsed #chat-panel-body { display:none; }
+}
+
+/* Alternância de telas sem style inline (CSP) */
+#config-screen.is-hidden { display:none; }

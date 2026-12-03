@@ -4,11 +4,13 @@ Bar virtual em HTML/Canvas onde cada frequentador conversa usando um modelo de I
 
 O site é **100% estático**: não existe backend nem servidor local. Cada visitante usa a própria chave de API (**BYOK**), enviada direto do navegador ao provedor.
 
-Não há mock: se a chave não estiver configurada, o jogo mostra o erro real em vez de inventar uma resposta.
+Não há mock: o elenco de exemplo usa **OVHcloud**, que aceita chamadas anônimas com cota limitada. Nos provedores que exigem chave, se ela não estiver configurada, o jogo mostra o erro real em vez de inventar uma resposta.
 
 ## Como usar
 
 Não há dependências nem etapa de build. Abra `index.html` no navegador ou sirva a pasta com qualquer servidor estático.
+
+Para começar rápido, clique em **🌙 Entrar no bar** no cartão do topo: o elenco de exemplo já está pronto. Ao entrar, a configuração é salva automaticamente neste navegador. Se uma resposta de IA falhar, use **↻ Tentar de novo** na linha do erro — a mensagem não precisa ser digitada outra vez.
 
 ```bash
 npm test   # testes com node --test, sem dependências extras
@@ -36,7 +38,7 @@ O deploy é feito por GitHub Actions, a partir da branch `main`:
 
 ## Chaves de IA (BYOK)
 
-Abra **Configurações → 🔑 Chaves de IA** e cole a chave do provedor escolhido.
+Você não precisa de chave para experimentar: o provedor padrão (**OVHcloud**) funciona sem chave, com cerca de 2 requisições por minuto por IP. Para usar outro provedor ou aumentar a cota, abra **Configurações → 🔑 Chaves de IA** e cole a chave escolhida.
 
 - Por padrão, a chave fica no **`sessionStorage`** e some quando a aba é fechada.
 - Marque **"Lembrar neste navegador"** para guardá-la no **`localStorage`** e não precisar colar de novo.

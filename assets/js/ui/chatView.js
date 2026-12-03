@@ -24,7 +24,10 @@
     const cls = message.role === 'user' ? 'user-message' : message.role === 'system' ? 'system-message' : 'assistant-message';
     const label = message.role === 'user' ? C.NAMES.USER : message.name || 'Frequentador';
     const time = new Date(message.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return `<div class="message-row ${cls}"><div class="message-meta">${escapeHTML(label)} · ${time}</div><div class="message-bubble">${escapeHTML(message.content)}</div></div>`;
+    const retry = message.retry
+      ? '<button type="button" class="retry-btn" data-retry>↻ Tentar de novo</button>'
+      : '';
+    return `<div class="message-row ${cls}"><div class="message-meta">${escapeHTML(label)} · ${time}</div><div class="message-bubble">${escapeHTML(message.content)}${retry}</div></div>`;
   }
 
   function setStatus(message) {

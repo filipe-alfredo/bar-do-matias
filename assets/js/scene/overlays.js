@@ -49,7 +49,7 @@
       ctx.font = `500 ${modelSize}px "Roboto", sans-serif`;
       const modelWidth = modelLabel ? ctx.measureText(modelLabel).width : 0;
       ctx.font = `700 ${pctSize}px "Roboto", sans-serif`;
-      const pctLabel = drunk + '%';
+      const pctLabel = '🍺 ' + drunk + '%';
       const pctWidth = ctx.measureText(pctLabel).width;
       const barMinWidth = 64 * k + pctWidth;
       const w = Math.max(84 * k, nameWidth, modelWidth, barMinWidth) + padX * 2;
