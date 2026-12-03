@@ -1,6 +1,6 @@
 # Bar do Matias
 
-Simulação de boteco em HTML/Canvas onde cada frequentador conversa usando um modelo de IA real, escolhido individualmente na tela de configuração.
+Bar virtual em HTML/Canvas onde cada frequentador conversa usando um modelo de IA real, escolhido individualmente na tela de configuração.
 
 O site é **100% estático**: não existe backend nem servidor local. Cada visitante usa a própria chave de API (**BYOK**), enviada direto do navegador ao provedor.
 
@@ -11,22 +11,26 @@ Não há mock: se a chave não estiver configurada, o jogo mostra o erro real em
 Não há dependências nem etapa de build. Basta abrir `index.html` no navegador ou servir a pasta com qualquer servidor estático.
 
 ```bash
-npm test               # testes do modo direto e das regras de bebida
+npm test               # testes com node --test, sem dependências extras
 ```
 
 Node.js 18+ é necessário apenas para rodar os testes (`node --test`).
 
 ## Publicar no GitHub Pages
 
-1. Faça commit e push para `main`.
-2. No GitHub, abra **Settings → Pages**.
-3. Em **Build and deployment**, escolha **Deploy from a branch**.
-4. Selecione a branch `main` e a pasta `/ (root)`.
-5. A URL será `https://SEU-USUARIO.github.io/bar-do-matias/`.
+1. No `GitFlow`, faça `PR` e merge em `main`; `main` é released/protected. No-`force`, no `pull_request_target`.
+2. No GitHub, **Settings → Pages → Build and deployment → Source: `GitHub Actions`**.
+3. `.github/workflows/pages.yml` roda `npm test`, monta `_site` mínimo, usa `github-pages`, `_site`, `.nojekyll`, `actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`, OIDC; no `Deploy from a branch`. `CSP`.
+4. A URL será `https://SEU-USUARIO.github.io/bar-do-matias/`. `matias.html` → `index.html`. No `PASS` sem run + `page_url`.
+5. Repo público no plano gratuito ou `GitHub Pro` repo privado. no secrets.
 
-O `.nojekyll` na raiz desativa o processamento do Jekyll. O `matias.html` redireciona para `index.html` e mantém links antigos funcionando.
+## Documentação, contribuição e GitFlow
 
-O repositório precisa ser público para Pages no plano gratuito (ou GitHub Pro para repositório privado).
+- `docs/README.md` — índice `docs/`.
+- `docs/gitflow.md` — `main`, `develop`, `feature`, `fix`, `refactor`, `test`, `release`, `hotfix`, `PR`, `npm test`, `Dependency Review`, `CODEOWNERS`, tag/release só com aprovação.
+- `CONTRIBUTING.md` — como contribuir.
+- `SECURITY.md` — `GitHub Private vulnerability reporting`, no public exploit, no secret.
+- `AGENTS.md` — instrução para agentes; não é enforcement. `@warden-github` para `CI/CD`, `CSP`, `GitFlow`.
 
 ## Chaves de IA (BYOK)
 
@@ -37,7 +41,7 @@ Abra **Configurações → 🔑 Chaves de IA** e cole a chave do provedor escolh
 - A chave é enviada **direto do navegador ao provedor**. Ela não passa por este site, não fica no código e não é registrada em log.
 - **Limpar chaves salvas** remove a chave das duas áreas de armazenamento.
 
-A página usa uma **Content-Security-Policy** (`CSP`) restritiva: apenas scripts do próprio site e conexões com os provedores listados são permitidos. O script de inicialização saiu do HTML para eliminar a necessidade de `script-src 'unsafe-inline'`.
+A página usa uma **Content-Security-Policy** (`CSP`) restritiva: `script-src 'self'`, `style-src 'self' https://fonts.googleapis.com`, `connect-src` só provedores listados, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`; no `script-src 'unsafe-inline'`, no `style-src 'unsafe-inline'`, no `style=`, no `!important`. O script de inicialização saiu do HTML.
 
 Avisos de segurança:
 
