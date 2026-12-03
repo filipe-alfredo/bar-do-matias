@@ -46,7 +46,7 @@
           s.group.lastSpeaker = target;
         } catch (error) {
           const detail = String(error && error.message ? error.message : 'falha desconhecida').slice(0, C.LIMITS.ERROR_DETAIL_LENGTH);
-          if (controller && controller.recordMessage) controller.recordMessage('system', C.NAMES.AI_ERROR, `${target.name}: ${detail}`, null);
+          if (controller && controller.recordMessage) controller.recordMessage('system', C.NAMES.AI_ERROR, `${target.name}: ${detail}`, null, { retry: true, retryMessage: userMessage, retryTargetId: C.TARGETS.ALL });
         } finally {
           if (view && view.removeTyping) view.removeTyping(typingId);
         }
@@ -75,7 +75,7 @@
           s.group.lastSpeaker = nextSpeaker;
         } catch (error) {
           const detail = String(error && error.message ? error.message : 'falha desconhecida').slice(0, C.LIMITS.ERROR_DETAIL_LENGTH);
-          if (controller && controller.recordMessage) controller.recordMessage('system', C.NAMES.AI_ERROR, `${nextSpeaker.name}: ${detail}`, null);
+          if (controller && controller.recordMessage) controller.recordMessage('system', C.NAMES.AI_ERROR, `${nextSpeaker.name}: ${detail}`, null, { retry: true, retryMessage: userMessage, retryTargetId: C.TARGETS.ALL });
         } finally {
           if (view && view.removeTyping) view.removeTyping(typingId);
         }

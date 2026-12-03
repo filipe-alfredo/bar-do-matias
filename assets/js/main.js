@@ -39,19 +39,55 @@
         }
       });
     }
+    const log = document.getElementById('conversation-log');
+    if (log) {
+      log.addEventListener('click', (event) => {
+        const retry = event.target.closest('[data-retry]');
+        if (retry && controller && controller.retryLast) controller.retryLast();
+      });
+    }
   }
 
   function bindStart() {
-    const btn = document.getElementById('btn-start');
-    if (btn) btn.addEventListener('click', startGame);
+    ['btn-start', 'btn-start-top'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', startGame);
+    });
+  }
+
+  function setScreen(name) {
+    const configEl = document.getElementById('config-screen');
+    const gameEl = document.getElementById('game-screen');
+    const showGame = name === 'game';
+    if (configEl) configEl.classList.toggle('is-hidden', showGame);
+    if (gameEl) {
+      gameEl.classList.toggle('is-active', showGame);
+      if (!showGame) gameEl.classList.remove('chat-collapsed');
+    }
+    const toggle = document.getElementById('btn-toggle-chat');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.textContent = 'Recolher';
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function bindChatToggle() {
+    const toggle = document.getElementById('btn-toggle-chat');
+    const gameEl = document.getElementById('game-screen');
+    if (!toggle || !gameEl) return;
+    toggle.addEventListener('click', () => {
+      const collapsed = gameEl.classList.toggle('chat-collapsed');
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      toggle.textContent = collapsed ? 'Abrir conversa' : 'Recolher';
+    });
   }
 
   function bindBackConfig() {
     const btn = document.getElementById('btn-back-config');
     if (btn) {
       btn.addEventListener('click', () => {
-        document.getElementById('game-screen').style.display = 'none';
-        document.getElementById('config-screen').style.display = 'block';
+        setScreen('config');
         if (renderer && renderer.stop) renderer.stop();
         if (state && state.auto && state.auto.timer) { clearTimeout(state.auto.timer); state.auto.timer = null; }
       });
@@ -63,12 +99,16 @@
   }
 
   function showStartError(message) {
-    const el = document.getElementById('start-error');
-    const btn = document.getElementById('btn-start');
-    if (!el) return;
-    el.textContent = message || '';
-    el.hidden = !message;
-    if (btn) btn.setAttribute('aria-invalid', message ? 'true' : 'false');
+    ['start-error', 'start-error-top'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = message || '';
+      el.hidden = !message;
+    });
+    ['btn-start', 'btn-start-top'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.setAttribute('aria-invalid', message ? 'true' : 'false');
+    });
   }
 
   function startGame() {
@@ -84,8 +124,8 @@
       }
     }
     if (history && history.load) history.load();
-    document.getElementById('config-screen').style.display = 'none';
-    document.getElementById('game-screen').style.display = 'flex';
+    if (configScreen && configScreen.persistConfig) configScreen.persistConfig();
+    setScreen('game');
     state.activeCharacters = [];
     const allProv = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
     const allModels = catalog && catalog.ALL_MODELS ? catalog.ALL_MODELS : [{ provider: 'Gemini', model: '' }];
@@ -175,10 +215,11 @@
     bindChat();
     bindStart();
     bindBackConfig();
+    bindChatToggle();
     bindAutoToggle();
   }
 
-  Boteco.app = { init, startGame, bindChat, bindStart, bindBackConfig };
+  Boteco.app = { init, startGame, setScreen, bindChat, bindStart, bindBackConfig, bindChatToggle };
 
   // O script é carregado com defer; a inicialização saiu do HTML para permitir
   // uma CSP sem 'unsafe-inline' em script-src.

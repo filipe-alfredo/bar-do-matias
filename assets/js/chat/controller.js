@@ -29,18 +29,26 @@
     if (view && view.focusInput) view.focusInput();
   }
 
-  function recordMessage(role, name, content, agentId) {
-    if (history && history.addMessage) {
-      history.addMessage(role, name, content, agentId);
-      return;
-    }
+  function recordMessage(role, name, content, agentId, meta) {
     const s = getState();
-    if (!s) return;
-    if (!Array.isArray(s.conversationHistory)) s.conversationHistory = [];
-    s.conversationHistory.push({ role, name: String(name || '').slice(0, C.LIMITS.NAME_LENGTH), content: String(content || '').slice(0, C.LIMITS.MESSAGE_LENGTH), agentId: agentId || null, at: Date.now() });
-    s.conversationHistory = s.conversationHistory.slice(-C.LIMITS.HISTORY_LIMIT);
-    if (Boteco.storage && Boteco.storage.saveHistory) Boteco.storage.saveHistory(s.conversationHistory);
-    if (view && view.renderConversation) view.renderConversation(s.conversationHistory);
+    if (history && history.addMessage) {
+      history.addMessage(role, name, content, agentId, meta);
+    } else {
+      if (!s) return;
+      if (!Array.isArray(s.conversationHistory)) s.conversationHistory = [];
+      const message = { role, name: String(name || '').slice(0, C.LIMITS.NAME_LENGTH), content: String(content || '').slice(0, C.LIMITS.MESSAGE_LENGTH), agentId: agentId || null, at: Date.now() };
+      if (meta && meta.retry) message.retry = true;
+      s.conversationHistory.push(message);
+      s.conversationHistory = s.conversationHistory.slice(-C.LIMITS.HISTORY_LIMIT);
+      if (Boteco.storage && Boteco.storage.saveHistory) Boteco.storage.saveHistory(s.conversationHistory);
+      if (view && view.renderConversation) view.renderConversation(s.conversationHistory);
+    }
+    if (s && meta && meta.retry) {
+      s.lastFailedRequest = {
+        message: String(meta.retryMessage || '').slice(0, C.LIMITS.MESSAGE_LENGTH),
+        targetId: meta.retryTargetId || C.TARGETS.ALL
+      };
+    }
   }
 
   function chooseResponders(targetId) {
@@ -65,20 +73,9 @@
     character.messageTimeout = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR));
   }
 
-  async function sendMessage() {
+  async function dispatch(msg, targetId) {
     const s = getState();
-    if (!s || s.isSendingMessage) return;
-    const input = document.getElementById('chat-input');
-    const msg = input ? input.value.trim() : '';
-    const select = document.getElementById('target-select');
-    const targetId = select ? select.value : C.TARGETS.ALL;
-    if (!msg) return;
-    if (input) input.value = '';
-    recordMessage('user', C.NAMES.USER, msg, null);
-    if (drinks && drinks.applyDrinkOrder) {
-      const event = drinks.applyDrinkOrder(msg, targetId, s.activeCharacters);
-      if (event && event.message) recordMessage('system', C.NAMES.BOTECO, event.message, null);
-    }
+    if (!s || !msg) return;
     if (charactersMod && charactersMod.faceTargets) charactersMod.faceTargets(s.activeCharacters, targetId);
     if (targetId === C.TARGETS.ALL) {
       if (Boteco.chat && Boteco.chat.group && Boteco.chat.group.run) {
@@ -90,6 +87,7 @@
       recordMessage('system', C.NAMES.SYSTEM, 'Não há ninguém disponível para responder.', null);
       return;
     }
+    let failed = false;
     beginSending();
     try {
       for (let i = 0; i < targets.length; i++) {
@@ -103,8 +101,9 @@
           target.faceUntil = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR)) + C.TIMING.FACE_EXTRA_MS;
           target.messageTimeout = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR));
         } catch (error) {
+          failed = true;
           const detail = String(error && error.message ? error.message : 'falha desconhecida').slice(0, C.LIMITS.ERROR_DETAIL_LENGTH);
-          recordMessage('system', C.NAMES.AI_ERROR, `${target.name}: não foi possível obter resposta real. ${detail}. Confira a chave, o modelo, a conexão e as permissões CORS do navegador.`, null);
+          recordMessage('system', C.NAMES.AI_ERROR, `${target.name}: não foi possível obter resposta real. ${detail}. Confira a chave, o modelo, a conexão e as permissões CORS do navegador.`, null, { retry: true, retryMessage: msg, retryTargetId: targetId });
         } finally {
           if (view && view.removeTyping) view.removeTyping(typingId);
         }
@@ -113,8 +112,40 @@
     } finally {
       endSending();
     }
+    if (!failed) s.lastFailedRequest = null;
+  }
+
+  async function sendMessage() {
+    const s = getState();
+    if (!s || s.isSendingMessage) return;
+    const input = document.getElementById('chat-input');
+    const msg = input ? input.value.trim() : '';
+    const select = document.getElementById('target-select');
+    const targetId = select ? select.value : C.TARGETS.ALL;
+    if (!msg) return;
+    if (input) input.value = '';
+    s.lastFailedRequest = null;
+    recordMessage('user', C.NAMES.USER, msg, null);
+    if (drinks && drinks.applyDrinkOrder) {
+      const event = drinks.applyDrinkOrder(msg, targetId, s.activeCharacters);
+      if (event && event.message) recordMessage('system', C.NAMES.BOTECO, event.message, null);
+    }
+    return dispatch(msg, targetId);
+  }
+
+  async function retryLast() {
+    const s = getState();
+    if (!s || s.isSendingMessage) return;
+    const pending = s.lastFailedRequest;
+    if (!pending || !pending.message) return;
+    s.lastFailedRequest = null;
+    const list = (Array.isArray(s.conversationHistory) ? s.conversationHistory : []).filter(message => !message.retry);
+    s.conversationHistory = list;
+    if (Boteco.storage && Boteco.storage.saveHistory) Boteco.storage.saveHistory(list);
+    if (view && view.renderConversation) view.renderConversation(list);
+    return dispatch(pending.message, pending.targetId);
   }
 
   Boteco.chat = Boteco.chat || {};
-  Boteco.chat.controller = { sendMessage, chooseResponders, recordMessage, deliverReply, beginSending, endSending };
+  Boteco.chat.controller = { sendMessage, retryLast, dispatch, chooseResponders, recordMessage, deliverReply, beginSending, endSending };
 })(window.Boteco = window.Boteco || {});
