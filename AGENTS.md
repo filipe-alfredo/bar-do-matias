@@ -1,6 +1,6 @@
 # AGENTS.md — Política de Segurança para Agentes de IA
 
-Projeto: Boteco do Matias
+Projeto: Bar do Matias
 
 Este arquivo define o limite de confiança entre este repositório e agentes de IA. Ele se aplica a todo agente que trabalhar neste repositório.
 
@@ -92,7 +92,7 @@ Requisito: Node.js 18+ apenas para os testes (`node:test`). O jogo roda no naveg
 - Lint: não configurado
 - Typecheck: não configurado
 - Build: não configurado (front-end estático, sem etapa de build)
-- Deploy: GitHub Pages a partir da branch `main`, pasta raiz
+- Deploy: GitHub Pages `GitHub Actions` (`actions/upload-pages-artifact` + `actions/deploy-pages`), `github-pages`, `_site`, `.nojekyll`, `main`, `npm test`; no `Deploy from a branch`
 
 Layout:
 

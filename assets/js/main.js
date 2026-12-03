@@ -62,14 +62,24 @@
     if (auto && auto.bindToggle) auto.bindToggle();
   }
 
+  function showStartError(message) {
+    const el = document.getElementById('start-error');
+    const btn = document.getElementById('btn-start');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+    if (btn) btn.setAttribute('aria-invalid', message ? 'true' : 'false');
+  }
+
   function startGame() {
     if (!state) return;
     const config = state.config || {};
-    if (!Array.isArray(config.agents) || config.agents.length === 0) { alert('Adicione ao menos um cliente!'); return; }
-    if (!config.barman || !Array.isArray(config.barman.skills) || config.barman.skills.length === 0) { alert('Matias está sem skills (adicione ao menos uma)!'); return; }
+    showStartError('');
+    if (!Array.isArray(config.agents) || config.agents.length === 0) { showStartError('Adicione ao menos um cliente.'); return; }
+    if (!config.barman || !Array.isArray(config.barman.skills) || config.barman.skills.length === 0) { showStartError('Matias está sem skills; adicione ao menos uma.'); return; }
     for (let i = 0; i < config.agents.length; i++) {
       if (!Array.isArray(config.agents[i].skills) || config.agents[i].skills.length === 0) {
-        alert(`O cliente '${config.agents[i].name}' está sem assunto (adicione skills)!`);
+        showStartError(`O cliente '${config.agents[i].name}' está sem assunto; adicione skills.`);
         return;
       }
     }
@@ -123,7 +133,7 @@
         drunk: 0,
         zIndex: 1,
         visuals: {
-          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[Math.floor(Math.random() * C.SKIN_TONES.length)],
+          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[(hs >>> 3) % C.SKIN_TONES.length],
           hairColor: agent.hairColor in C.HAIR_NAMED ? agent.hairColor : pickHair(hs >>> 2, C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[3]),
           beard: C.BEARD_TYPES.includes(agent.beard) ? agent.beard : 'none',
           mustache: agent.mustache === 'sim',
