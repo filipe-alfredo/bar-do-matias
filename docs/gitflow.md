@@ -1,18 +1,30 @@
 # GitFlow no Bar do Matias
 
-`git flow` CLI **não é requisito**; o fluxo é por `git` + `PR`. `main`, `develop`, `feature/*`, `fix/*`, `refactor/*`, `test/*`, `release/*`, `hotfix/*`.
+O projeto usa um GitFlow simplificado, sem depender do CLI `git flow`: o fluxo é feito com `git` e pull requests.
 
-- `main`: produção/released; protected; `npm test`; `PR`.
-- `develop`: integração; protected; `npm test`; `PR`.
-- `feature`/`fix`/`refactor`/`test`: short-lived; **from `develop`**; `PR -> develop`.
-- `release/*`: **from `develop`**; `PR -> main`, tag `vX.Y.Z`, back-merge `main -> develop`.
-- `hotfix/*`: **from `main`**; `PR -> main`, release, back-merge `hotfix -> develop`.
+## Branches
 
-**Feature:** `git switch develop`, `git pull`, `git switch -c feature/x`, `npm test`, `PR`.
-**Release:** `PR develop -> main`, checks, annotated `vX.Y.Z`, GitHub Release. **Only with approval. no tag/release/deploy automatic.**
-**Pages:** current `pages.yml` `push main`; `Pages` `github-pages`, `_site`, `.nojekyll`, `npm test`. No PR deploy.
-**Rules:** `main-protection`, `develop-protection`, `protect-release-tags` `v*`, `CODEOWNERS`, no `pull_request_target`, no `write-all`, no `force`, no `enablement`, no secrets, OIDC.
-**Single maintainer:** no second approval; `npm test`; **owner recovery bypass** + post review. No destructive `reset`.
-**No `PASS` without `PR` + checks + read-back.**
+| Branch | Papel | Origem | Destino |
+|---|---|---|---|
+| `main` | Produção | — | — |
+| `develop` | Integração | `main` | — |
+| `feature/*`, `fix/*`, `refactor/*`, `test/*` | Trabalho de curta duração | `develop` | `develop` |
+| `release/*` | Preparação de release | `develop` | `main` |
+| `hotfix/*` | Correção urgente | `main` | `main` e `develop` |
 
-See `CONTRIBUTING.md`, `.github/pull_request_template.md`.
+## Regras de proteção
+
+- `main` e `develop` exigem pull request e `npm test` verde.
+- Não é permitido excluir as branches nem fazer push não fast-forward.
+- A tag `v*` é protegida por ruleset.
+- O owner mantém bypass administrativo para recuperação; o uso deve ser excepcional e revisado depois.
+
+## Fluxo
+
+1. **Feature:** `git switch develop`, `git pull --ff-only origin develop`, `git switch -c feature/nome`, commit, push e PR para `develop`.
+2. **Release:** crie `release/x.y.z` a partir de `develop`, abra PR para `main`, faça o merge após os checks, crie a tag anotada `vX.Y.Z` e a GitHub Release (somente com aprovação) e faça o back-merge `main → develop`.
+3. **Hotfix:** crie `hotfix/nome` a partir de `main`, abra PR para `main`, faça a release e o back-merge para `develop`.
+
+## Deploy
+
+O workflow `.github/workflows/pages.yml` publica no GitHub Pages a cada push em `main`. Não há deploy a partir de pull requests.
