@@ -7,6 +7,8 @@
   width: 100%;
   height: 100vh;
   height: 100dvh;
+  position: relative;
+  z-index: 1;
   background: var(--ink-900);
   overflow: hidden;
 }
@@ -46,6 +48,9 @@ canvas {
   max-width: 100%;
   max-height: 100%;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
+}
+canvas.is-hovering {
+  cursor: pointer;
 }
 
 .scene-chip {
@@ -91,9 +96,11 @@ canvas {
   height: 100%;
   padding: 18px;
   border-left: 1px solid var(--line-strong);
-  background:
-    linear-gradient(180deg, rgba(22, 42, 35, 0.96), rgba(8, 16, 13, 0.99)),
-    radial-gradient(circle at 80% 0%, rgba(255, 207, 139, 0.08), transparent 55%);
+  background-color: #0b1512;
+  background-image:
+    radial-gradient(circle at 80% 0%, rgba(255, 207, 139, 0.08), transparent 55%),
+    linear-gradient(180deg, #162a23 0%, #08100d 100%);
+  background-repeat: no-repeat;
   box-shadow: -18px 0 50px rgba(0, 0, 0, 0.28);
 }
 

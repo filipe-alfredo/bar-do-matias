@@ -106,6 +106,8 @@
       state.canvas = canvas;
       state.ctx = ctx;
       state.lastFrame = 0;
+      state.hoveredCharacterId = null;
+      state.detailCharacterId = null;
     }
     if (state && state.animationFrameId) {
       cancelAnimationFrame(state.animationFrameId);
@@ -113,6 +115,7 @@
     }
     if (canvas) syncCanvasSize(canvas);
     bindResize();
+    bindHover();
     drawLoop();
   }
 
@@ -121,6 +124,92 @@
       cancelAnimationFrame(state.animationFrameId);
       state.animationFrameId = null;
     }
+  }
+
+  function scenePointFromEvent(canvas, event) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const sx = canvas.width / rect.width;
+    const sy = canvas.height / rect.height;
+    const canvasX = (event.clientX - rect.left) * sx;
+    const canvasY = (event.clientY - rect.top) * sy;
+    const vp = viewportFor(canvas);
+    return { x: canvasX / vp.scale + vp.offsetX, y: canvasY / vp.scale + vp.offsetY };
+  }
+
+  function setHoveredCharacter(id) {
+    if (!state) return;
+    if (state.hoveredCharacterId === id) return;
+    state.hoveredCharacterId = id || null;
+    if (reducedMotion() && state.canvas && state.ctx) drawFrame(state.canvas, state.ctx, performance.now(), true);
+  }
+
+  function setDetailCharacter(id) {
+    if (!state) return;
+    const next = id || null;
+    if (state.detailCharacterId === next) return;
+    state.detailCharacterId = next;
+    if (reducedMotion() && state.canvas && state.ctx) drawFrame(state.canvas, state.ctx, performance.now(), true);
+  }
+
+  function setPointerActive(active) {
+    const canvas = state && state.canvas;
+    if (!canvas) return;
+    if (active) canvas.classList.add('is-hovering');
+    else canvas.classList.remove('is-hovering');
+  }
+
+  function bindHover() {
+    if (typeof window === 'undefined' || window.__botecoHoverBound) return;
+    const canvas = state && state.canvas;
+    if (!canvas) return;
+    window.__botecoHoverBound = true;
+
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      const pt = scenePointFromEvent(canvas, event);
+      if (!pt || !overlays) return;
+      const btnHit = overlays.infoButtonAtPoint ? overlays.infoButtonAtPoint(pt.x, pt.y, state.activeCharacters) : null;
+      const bodyHit = overlays.characterAtPoint ? overlays.characterAtPoint(pt.x, pt.y, state.activeCharacters) : null;
+      setHoveredCharacter((btnHit || bodyHit) ? (btnHit || bodyHit).id : null);
+      setPointerActive(Boolean(btnHit));
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      setHoveredCharacter(null);
+      setPointerActive(false);
+    });
+
+    let lastPress = 0;
+    const handlePress = (event) => {
+      const now = Date.now();
+      if (now - lastPress < 350) return;
+      lastPress = now;
+      const pt = scenePointFromEvent(canvas, event);
+      if (!pt || !overlays) return;
+      const btnHit = overlays.infoButtonAtPoint ? overlays.infoButtonAtPoint(pt.x, pt.y, state.activeCharacters) : null;
+      if (btnHit) {
+        setDetailCharacter(state.detailCharacterId === btnHit.id ? null : btnHit.id);
+        return;
+      }
+      // Clique dentro da ficha: mantém aberta. Fora: fecha.
+      if (state.detailCharacterId) {
+        const b = state.detailCardBounds;
+        const inside = b && pt.x >= b.x && pt.x <= b.x + b.w && pt.y >= b.y && pt.y <= b.y + b.h;
+        if (!inside) setDetailCharacter(null);
+      }
+    };
+
+    canvas.addEventListener('click', handlePress);
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
+      handlePress(event);
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state && state.detailCharacterId) setDetailCharacter(null);
+    });
   }
 
   function bindResize() {
@@ -167,6 +256,7 @@
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));
     if (scenery && scenery.drawLighting) scenery.drawLighting(ctx, canvas);
+    if (overlays && overlays.drawCharacterDetail) overlays.drawCharacterDetail(ctx, canvas, chars);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }

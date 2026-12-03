@@ -6,6 +6,67 @@
 
   let ctxRef = null;
 
+  // Sprite SVG do corpo (clientes em pé, desenhados sobre o balcão).
+  // O template usa tokens de cor; cada combinação é renderizada uma vez
+  // num canvas offscreen e cacheada (data: URI é permitido pela CSP).
+  const BODY_SVG = [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
+    '<g stroke-linejoin="round" stroke-linecap="round">',
+    '<path d="M50 250 Q100 264 150 250 L148 300 L144 452 L106 452 L102 322 L98 322 L94 452 L56 452 L52 300 Z" fill="__PANTS__"/>',
+    '<path d="M100 262 L100 320" stroke="#000000" stroke-opacity="0.18" stroke-width="2" fill="none"/>',
+    '<path d="M52 448 L96 448 L98 470 Q98 476 90 476 L50 476 Q44 476 46 468 Z" fill="__SHOE__"/>',
+    '<path d="M148 448 L104 448 L102 470 Q102 476 110 476 L150 476 Q156 476 154 468 Z" fill="__SHOE__"/>',
+    '<path d="M30 168 L48 168 C46 196 47 216 48 236 L32 236 C31 210 30 190 30 168 Z" fill="__SKIN__"/>',
+    '<path d="M170 168 L152 168 C154 196 153 216 152 236 L168 236 C169 210 170 190 170 168 Z" fill="__SKIN__"/>',
+    '<ellipse cx="40" cy="242" rx="9" ry="8" fill="__SKIN__"/>',
+    '<ellipse cx="160" cy="242" rx="9" ry="8" fill="__SKIN__"/>',
+    '<path d="M100 30 C 72 30 44 34 32 46 C 24 64 26 120 30 172 L 50 172 C 46 206 48 236 52 256 Q 100 270 148 256 C 152 236 154 206 150 172 L 170 172 C 174 120 176 64 168 46 C 156 34 128 30 100 30 Z" fill="__SHIRT__"/>',
+    '<path d="M52 254 Q100 268 148 254" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
+    '<path d="M84 32 Q100 46 116 32 L108 28 Q100 34 92 28 Z" fill="#000000" fill-opacity="0.18"/>',
+    '<path d="M100 44 L100 250" stroke="#000000" stroke-opacity="0.12" stroke-width="2" fill="none"/>',
+    '<path d="M40 60 C34 96 36 140 40 168" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
+    '<path d="M86 6 L114 6 L114 34 Q100 42 86 34 Z" fill="__SKIN__"/>',
+    '</g></svg>'
+  ].join('');
+
+  const bodySpriteCache = new Map();
+
+  function darken(hex, amt) {
+    return color && color.darken ? color.darken(hex, amt) : hex;
+  }
+
+  function getBodySprite(shirt, skin) {
+    const pants = darken(shirt, 0.55);
+    const shoe = darken(shirt, 0.72);
+    const key = shirt + '|' + skin;
+    let rec = bodySpriteCache.get(key);
+    if (rec) return rec;
+    const svg = BODY_SVG
+      .replace(/__SHIRT__/g, shirt)
+      .replace(/__SKIN__/g, skin)
+      .replace(/__PANTS__/g, pants)
+      .replace(/__SHOE__/g, shoe);
+    const img = new Image();
+    rec = { img: img, ready: false, canvas: null };
+    img.onload = function () {
+      try {
+        const off = document.createElement('canvas');
+        off.width = 200 * 2;
+        off.height = 480 * 2;
+        const o = off.getContext('2d');
+        o.drawImage(img, 0, 0, off.width, off.height);
+        rec.canvas = off;
+        rec.ready = true;
+      } catch (e) {
+        rec.ready = false;
+      }
+    };
+    img.onerror = function () { rec.ready = false; };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    bodySpriteCache.set(key, rec);
+    return rec;
+  }
+
   function setContext(ctx) {
     ctxRef = ctx;
   }
@@ -99,6 +160,30 @@
 
   function drawBody(char, v, front) {
     const ctx = getContext();
+
+    // Clientes (em pé, sobre o balcão): corpo em sprite SVG com proporções
+    // naturais. Enquanto o sprite carrega, desenha um torso curto de fallback.
+    if (!char.isBarman) {
+      const rec = getBodySprite(v.shirtColor, v.skinColor);
+      if (rec.ready && rec.canvas) {
+        ctx.drawImage(rec.canvas, -100, 74, 200, 480);
+        return;
+      }
+      const fb = ctx.createLinearGradient(0, 90, 0, 250);
+      fb.addColorStop(0, v.shirtColor);
+      fb.addColorStop(1, darken(v.shirtColor, 0.5));
+      ctx.fillStyle = fb;
+      ctx.beginPath();
+      ctx.moveTo(-70, 250);
+      ctx.bezierCurveTo(-70, 130, -40, 92, 0, 92);
+      ctx.bezierCurveTo(40, 92, 70, 130, 70, 250);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = darken(v.skinColor, 0.2);
+      ctx.fillRect(-9, 60, 18, 36);
+      return;
+    }
+
     const bodyBottom = char.bodyBottom || 420;
     const shirtGrad = ctx.createLinearGradient(0, 100, 0, 250);
     shirtGrad.addColorStop(0, v.shirtColor);
@@ -224,7 +309,7 @@
     skinGrad.addColorStop(1, color && color.darken ? color.darken(v.skinColor, 0.3) : v.skinColor);
     ctx.fillStyle = skinGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 20, 45, 60, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 20, 46, 56, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = 'rgba(40,16,8,.4)';
     ctx.lineWidth = 3;
@@ -290,16 +375,25 @@
       ctx.beginPath(); ctx.moveTo(-30, -34); ctx.quadraticCurveTo(-8, -52, 20, -48); ctx.stroke();
     }
     if (v.hasBeret) {
+      ctx.save();
+      ctx.translate(0, -18);
+      ctx.rotate(-0.17); // boina inclinada para o lado
+      // sombra/aba base
       ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(0, -15, 46, 20, 0, 0, Math.PI * 2); ctx.fill();
-      const bg = ctx.createLinearGradient(0, -60, 0, -20);
-      bg.addColorStop(0, '#333');
-      bg.addColorStop(1, '#111');
+      ctx.beginPath(); ctx.ellipse(0, 3, 47, 10, 0, 0, Math.PI * 2); ctx.fill();
+      // aba (banda) torta
+      ctx.fillStyle = '#141414';
+      ctx.beginPath(); ctx.ellipse(0, 0, 46, 9, 0, 0, Math.PI * 2); ctx.fill();
+      // corpo fofo deslocado para o lado
+      const bg = ctx.createLinearGradient(0, -48, 0, -6);
+      bg.addColorStop(0, '#3a3a3a');
+      bg.addColorStop(1, '#141414');
       ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.ellipse(5, -35, 55, 25, Math.PI * 0.05, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(7, -23, 55, 26, 0, 0, Math.PI * 2); ctx.fill();
+      // haste
       ctx.fillStyle = '#000';
-      ctx.fillRect(10, -62, 4, 6);
-      ctx.beginPath(); ctx.ellipse(0, -18, 45, 8, 0, 0, Math.PI, true); ctx.fill();
+      ctx.fillRect(9, -51, 4, 7);
+      ctx.restore();
     }
     ctx.strokeStyle = color && color.darken ? color.darken(v.hairColor, 0.08) : v.hairColor;
     ctx.lineWidth = 4;
@@ -388,7 +482,7 @@
     } else {
       ctx.fillStyle = v.hairColor;
     }
-    ctx.beginPath(); ctx.ellipse(0, 20, 46, 61, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 20, 47, 57, 0, 0, Math.PI * 2); ctx.fill();
     if (!bald) {
       ctx.beginPath(); hairCapPath(); ctx.closePath(); ctx.fill();
       if (v.hairStyle === 'long') { longBackPath(); ctx.fill(); }

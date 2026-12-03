@@ -38,9 +38,44 @@
     ctx.closePath();
   }
 
+  function drawSignText(ctx) {
+    // Letreiro desenhado no canvas (o SVG é <img> e não acessa Fraunces).
+    // Ajusta o tamanho da fonte para caber na placa (x 432..848, centro 640).
+    const cx = 640;
+    const maxW = 318;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    let size = 40;
+    const setFont = () => { ctx.font = '700 ' + size + 'px Fraunces, Georgia, serif'; };
+    setFont();
+    while (size > 20 && ctx.measureText('BAR DO MATIAS').width > maxW) { size -= 1; setFont(); }
+
+    ctx.shadowColor = 'rgba(255, 176, 92, 0.85)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffd9a0';
+    ctx.fillText('BAR DO MATIAS', cx, 50);
+    ctx.shadowBlur = 0;
+
+    // Subtítulo com espaçamento (letterSpacing quando disponível).
+    const sub = 'BOTECO · DESDE 1987';
+    ctx.font = '600 12px Inter, system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255, 183, 101, 0.92)';
+    if ('letterSpacing' in ctx) {
+      ctx.letterSpacing = '6px';
+      ctx.fillText(sub, cx, 82);
+      ctx.letterSpacing = '0px';
+    } else {
+      ctx.fillText(sub, cx, 82);
+    }
+    ctx.restore();
+  }
+
   function drawBackground(ctx) {
     if (background.ready) {
       ctx.drawImage(background.image, 0, 0, W, H);
+      drawSignText(ctx);
       return;
     }
 
@@ -156,11 +191,12 @@
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.fillRect(0, 523, W, 2);
 
-    drawBeerTap(ctx, 104, topY);
-    drawStillLife(ctx, 1128, topY);
-    drawNapkins(ctx, 300, topY);
-    drawNapkins(ctx, 978, topY);
-    drawBarmanGlass(ctx, 640, 474);
+    // Itens do balcão removidos por hora (a pedido).
+    // drawBeerTap(ctx, 104, topY);
+    // drawStillLife(ctx, 1128, topY);
+    // drawNapkins(ctx, 300, topY);
+    // drawNapkins(ctx, 978, topY);
+    // drawBarmanGlass(ctx, 640, 474);
   }
 
   function drawBarmanGlass(ctx, x, baseY) {

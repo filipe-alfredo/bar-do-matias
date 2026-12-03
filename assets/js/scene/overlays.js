@@ -59,75 +59,85 @@
   function drawNameTags(ctx, canvas, characters) {
     const chars = Array.isArray(characters) ? characters : [];
     const vp = currentViewport();
-    const k = clamp(0.9 / vp.scale, 0.65, 1.7);
+    const inv = 1 / (vp.scale || 1);
+    const px = n => n * inv;
+    const state = Boteco.state;
+    const hoveredId = state ? state.hoveredCharacterId : null;
+    const detailId = state ? state.detailCharacterId : null;
     ctx.save();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     chars.forEach(c => {
       const nameLabel = c.name || 'Matias';
-      const modelLabel = c.model ? getShortModelName(c.model) : '';
-      const drunk = Math.max(0, Math.min(100, Number(c.drunk) || 0));
-      const padX = 10 * k;
-      const barH = 4 * k;
-      const nameSize = Math.round(16 * k);
-      const modelSize = Math.max(8, Math.round(8 * k));
-      const pctSize = Math.max(8, Math.round(8 * k));
+      const isHovered = hoveredId && c.id === hoveredId;
+      const isOpen = detailId && c.id === detailId;
+      // Pill minúscula: só o nome, bem reduzido.
+      const nameSize = Math.round(clamp(px(12), 10, 28));
+      const padX = px(10);
+      const h = px(22);
+      const radius = h / 2;
+      const btnSize = px(20);
+      const btnGap = px(5);
 
-      ctx.font = `700 ${nameSize}px "Inter", sans-serif`;
+      ctx.font = `600 ${nameSize}px "Inter", sans-serif`;
       const nameWidth = ctx.measureText(nameLabel).width;
-      ctx.font = `500 ${modelSize}px "Inter", sans-serif`;
-      const modelWidth = modelLabel ? ctx.measureText(modelLabel).width : 0;
-      ctx.font = `700 ${pctSize}px "Inter", sans-serif`;
-      const pctLabel = '🍺 ' + drunk + '%';
-      const pctWidth = ctx.measureText(pctLabel).width;
-      const barMinWidth = 64 * k + pctWidth;
-      const w = Math.max(88 * k, nameWidth, modelWidth, barMinWidth) + padX * 2;
-      const h = (modelLabel ? 39 : 29) * k;
+      const pillW = nameWidth + padX * 2;
+      const totalW = pillW + btnGap + btnSize;
       const minX = vp.offsetX + 6;
-      const maxX = vp.offsetX + vp.visW - w - 6;
+      const maxX = vp.offsetX + vp.visW - totalW - 6;
       const minY = vp.offsetY + 6;
       const maxY = vp.offsetY + vp.visH - h - 8;
-      const x = clamp((c.x || 0) - w / 2, minX, maxX);
-      const y = clamp((c.y || 0) + 238 * (c.scale || 1), minY, maxY);
+      const baseX = clamp((c.x || 0) - totalW / 2, minX, maxX);
+      // Matias: centro, como antes (abaixo do peito, acima do balcão).
+      // Clientes: no chão.
+      const yBase = c.isBarman
+        ? (c.y || 0) + 128 * (c.scale || 1)
+        : (c.y || 0) + 238 * (c.scale || 1);
+      const y = clamp(yBase, minY, maxY);
+      const x = baseX;
+      const btnX = baseX + pillW + btnGap;
+      const btnY = y + (h - btnSize) / 2;
 
-      ctx.fillStyle = 'rgba(9, 20, 16, 0.92)';
-      roundRect(ctx, x, y, w, h, 10 * k);
+      // Pill do nome
+      ctx.save();
+      ctx.fillStyle = (isHovered || isOpen) ? 'rgba(20, 42, 34, 0.94)' : 'rgba(9, 20, 16, 0.8)';
+      roundRect(ctx, x, y, pillW, h, radius);
       ctx.fill();
-      ctx.strokeStyle = drunk >= 70 ? 'rgba(226, 96, 74, 0.72)' : 'rgba(201, 162, 74, 0.48)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.78)' : (isHovered ? 'rgba(255, 207, 139, 0.55)' : 'rgba(201, 162, 74, 0.32)');
+      ctx.lineWidth = (isHovered || isOpen) ? 1.5 : 1;
       ctx.stroke();
+      ctx.fillStyle = (isHovered || isOpen) ? '#fff1cf' : '#f0e0c6';
+      ctx.font = `600 ${nameSize}px "Inter", sans-serif`;
+      ctx.fillText(nameLabel, x + pillW / 2, y + h / 2 + px(0.5));
+      ctx.restore();
 
-      ctx.fillStyle = 'rgba(255, 207, 139, 0.36)';
-      ctx.fillRect(x + padX, y + 2.5 * k, w - padX * 2, 1 * k);
-
-      const barX = x + padX;
-      const barY = y + 7 * k;
-      const barW = Math.max(18 * k, w - padX * 2 - pctWidth - 5 * k);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      roundRect(ctx, barX, barY, barW, barH, barH / 2);
+      // Botão discreto de info (abre/fecha ficha).
+      ctx.save();
+      const btnAlpha = isOpen ? 1 : (isHovered ? 0.95 : 0.55);
+      ctx.globalAlpha = btnAlpha;
+      ctx.fillStyle = isOpen ? 'rgba(201, 162, 74, 0.22)' : 'rgba(9, 20, 16, 0.72)';
+      ctx.beginPath();
+      ctx.arc(btnX + btnSize / 2, btnY + btnSize / 2, btnSize / 2, 0, Math.PI * 2);
       ctx.fill();
-      if (drunk > 0) {
-        const fillW = Math.max(barH, barW * (drunk / 100));
-        ctx.fillStyle = drunk < 35 ? '#7bd88f' : drunk < 60 ? '#ffd166' : drunk < 80 ? '#ff9f43' : '#e2604a';
-        roundRect(ctx, barX, barY, fillW, barH, barH / 2);
-        ctx.fill();
-      }
+      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.9)' : 'rgba(201, 162, 74, 0.7)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // Ícone "i"
+      ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
+      const icx = btnX + btnSize / 2;
+      const icy = btnY + btnSize / 2;
+      ctx.beginPath();
+      ctx.arc(icx, icy - px(4.2), px(1.5), 0, Math.PI * 2);
+      ctx.fill();
+      roundRect(ctx, icx - px(1.2), icy - px(1.5), px(2.4), px(7), px(1));
+      ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
+      ctx.fill();
+      ctx.restore();
 
-      ctx.font = `700 ${pctSize}px "Inter", sans-serif`;
-      ctx.textAlign = 'right';
-      ctx.fillStyle = 'rgba(255, 227, 180, 0.8)';
-      ctx.fillText(pctLabel, x + w - padX, barY + barH / 2 + 0.5);
-
-      ctx.textAlign = 'center';
-      ctx.font = `700 ${nameSize}px "Inter", sans-serif`;
-      ctx.fillStyle = '#ffe3b4';
-      ctx.fillText(nameLabel, x + w / 2, y + (modelLabel ? 23 : 18) * k);
-      if (modelLabel) {
-        ctx.font = `500 ${modelSize}px "Inter", sans-serif`;
-        ctx.fillStyle = 'rgba(255, 227, 180, 0.6)';
-        ctx.fillText(modelLabel, x + w / 2, y + 33 * k);
-      }
+      // Guarda bounds para hit-test.
+      c.__tagBounds = { x, y, w: pillW, h };
+      c.__infoBtnBounds = { x: btnX - px(6), y: btnY - px(6), w: btnSize + px(12), h: btnSize + px(12) };
     });
     ctx.restore();
   }
@@ -252,6 +262,243 @@
     ctx.restore();
   }
 
+  function characterAtPoint(sceneX, sceneY, characters) {
+    const chars = Array.isArray(characters) ? characters : [];
+    // Topo visual primeiro: clientes (zIndex 1) depois barman.
+    const ordered = chars.slice().sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+    for (const c of ordered) {
+      const s = c.scale || 1;
+      const x = c.x || 0;
+      const y = c.y || 0;
+      // Caixa de hover: cabeça até área da tag.
+      const left = x - 78 * s;
+      const right = x + 78 * s;
+      const top = y - 115 * s;
+      const bottom = y + 295 * s;
+      const inBody = sceneX >= left && sceneX <= right && sceneY >= top && sceneY <= bottom;
+      const tb = c.__tagBounds;
+      const inTag = tb && sceneX >= tb.x && sceneX <= tb.x + tb.w && sceneY >= tb.y && sceneY <= tb.y + tb.h;
+      if (inBody || inTag) return c;
+    }
+    return null;
+  }
+
+  function wrapDetailText(ctx, value, maxWidth) {
+    const words = String(value).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    words.forEach(word => {
+      const candidate = line ? line + ' ' + word : word;
+      if (ctx.measureText(candidate).width <= maxWidth) { line = candidate; return; }
+      if (line) { lines.push(line); line = ''; }
+      // quebra palavras longas
+      if (ctx.measureText(word).width > maxWidth) {
+        let chunk = '';
+        for (const ch of word) {
+          if (chunk && ctx.measureText(chunk + ch).width > maxWidth) { lines.push(chunk); chunk = ch; }
+          else chunk += ch;
+        }
+        line = chunk;
+      } else line = word;
+    });
+    if (line) lines.push(line);
+    return lines.length ? lines : ['—'];
+  }
+
+  function drawCharacterDetail(ctx, canvas, characters) {
+    const state = Boteco.state;
+    const detailId = state ? state.detailCharacterId : null;
+    if (!detailId) { if (state) state.detailCardBounds = null; return; }
+    const chars = Array.isArray(characters) ? characters : [];
+    const char = chars.find(c => c.id === detailId);
+    if (!char) { if (state) state.detailCardBounds = null; return; }
+
+    const vp = currentViewport();
+    const inv = 1 / (vp.scale || 1);
+    const px = n => n * inv;
+
+    const name = char.name || 'Matias';
+    const model = char.model ? getShortModelName(char.model) : '—';
+    const skills = Array.isArray(char.skills) ? char.skills.filter(Boolean) : [];
+    const drunk = Math.max(0, Math.min(100, Number(char.drunk) || 0));
+    const roleLabel = char.isBarman ? 'Barman do boteco' : 'Cliente';
+
+    ctx.save();
+    ctx.textBaseline = 'top';
+
+    // Layout vertical da ficha.
+    const pad = px(16);
+    const cardW = Math.min(px(280), vp.visW - px(24));
+    const innerW = cardW - pad * 2;
+    const titleSize = Math.round(clamp(px(15), 12, 34));
+    const labelSize = Math.round(clamp(px(10), 9, 22));
+    const valueSize = Math.round(clamp(px(12), 10, 28));
+    const chipSize = Math.round(clamp(px(11), 9, 24));
+    const lineH = px(18);
+
+    // Medir conteúdo
+    ctx.font = `600 ${labelSize}px "Inter", sans-serif`;
+    ctx.font = `600 ${valueSize}px "Inter", sans-serif`;
+    const modelLines = wrapDetailText(ctx, model, innerW);
+    const skillChipH = px(24);
+    const chipPadX = px(10);
+    const chipGap = px(6);
+
+    // Skills: medir linhas de chips
+    ctx.font = `500 ${chipSize}px "Inter", sans-serif`;
+    let chipX = 0; let chipLines = 1;
+    const chipWidths = (skills.length ? skills : ['sem skills']).map(s => ctx.measureText(String(s)).width + chipPadX * 2);
+    chipWidths.forEach(cw => {
+      const w = Math.max(px(44), cw);
+      if (chipX > 0 && chipX + w > innerW) { chipLines++; chipX = 0; }
+      chipX += w + chipGap;
+    });
+
+    // Altura total
+    let h = pad; // topo
+    h += px(22); // título
+    h += px(14); // role
+    h += px(10); // separador
+    h += px(14) + modelLines.length * lineH; // modelo label+value
+    h += px(10);
+    h += px(14) + chipLines * (skillChipH + chipGap) - chipGap; // skills
+    h += px(12);
+    h += px(14) + px(18); // embriaguez
+    h += pad;
+
+    // Posicionar ao lado do personagem (prefere direita).
+    const anchorX = (char.x || 0) + 62 * (char.scale || 1);
+    const anchorLeft = (char.x || 0) - 62 * (char.scale || 1);
+    let x = anchorX + px(12);
+    const preferRight = x + cardW <= vp.offsetX + vp.visW - px(8);
+    if (!preferRight) x = anchorLeft - px(12) - cardW;
+    x = clamp(x, vp.offsetX + px(8), vp.offsetX + vp.visW - cardW - px(8));
+    let y = (char.y || 0) - h / 2 + px(20);
+    y = clamp(y, vp.offsetY + px(8), vp.offsetY + vp.visH - h - px(8));
+
+    // Fundo com sombra
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = 'rgba(10, 24, 19, 0.94)';
+    roundRect(ctx, x, y, cardW, h, px(14));
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    // Borda e brilho
+    ctx.strokeStyle = 'rgba(201, 162, 74, 0.55)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, x, y, cardW, h, px(14));
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 207, 139, 0.18)';
+    ctx.fillRect(x + pad, y + px(2), cardW - pad * 2, Math.max(1, px(1)));
+
+    // Título
+    let cy = y + pad;
+    ctx.fillStyle = '#ffe3b4';
+    ctx.font = `700 ${titleSize}px "Fraunces", Georgia, serif`;
+    ctx.fillText(name, x + pad, cy);
+    cy += px(22);
+    ctx.fillStyle = 'rgba(255, 183, 101, 0.85)';
+    ctx.font = `600 ${labelSize}px "Inter", sans-serif`;
+    ctx.fillText(roleLabel.toUpperCase(), x + pad, cy);
+    cy += px(16);
+
+    // Separador
+    ctx.strokeStyle = 'rgba(201, 162, 74, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + pad, cy);
+    ctx.lineTo(x + cardW - pad, cy);
+    ctx.stroke();
+    cy += px(10);
+
+    // Modelo
+    ctx.fillStyle = 'rgba(255, 227, 180, 0.6)';
+    ctx.font = `600 ${labelSize}px "Inter", sans-serif`;
+    ctx.fillText('MODELO', x + pad, cy);
+    cy += px(14);
+    ctx.fillStyle = '#f6e7d1';
+    ctx.font = `600 ${valueSize}px "Inter", sans-serif`;
+    modelLines.forEach(line => { ctx.fillText(line, x + pad, cy); cy += lineH; });
+    cy += px(4);
+
+    // Skills
+    ctx.fillStyle = 'rgba(255, 227, 180, 0.6)';
+    ctx.font = `600 ${labelSize}px "Inter", sans-serif`;
+    ctx.fillText('SKILLS', x + pad, cy);
+    cy += px(14);
+    ctx.font = `500 ${chipSize}px "Inter", sans-serif`;
+    const skillList = skills.length ? skills : ['sem skills'];
+    let sx = x + pad; let sy = cy;
+    skillList.forEach(skill => {
+      const textStr = String(skill);
+      const tw = ctx.measureText(textStr).width;
+      const cw = Math.max(px(44), tw + chipPadX * 2);
+      if (sx > x + pad && sx + cw > x + cardW - pad) { sx = x + pad; sy += skillChipH + chipGap; }
+      ctx.fillStyle = 'rgba(255, 207, 139, 0.1)';
+      roundRect(ctx, sx, sy, cw, skillChipH, px(12));
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(201, 162, 74, 0.32)';
+      ctx.lineWidth = 1;
+      roundRect(ctx, sx, sy, cw, skillChipH, px(12));
+      ctx.stroke();
+      ctx.fillStyle = '#f0e0c6';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(textStr, sx + cw / 2 - tw / 2, sy + skillChipH / 2);
+      ctx.textBaseline = 'top';
+      sx += cw + chipGap;
+    });
+    cy = sy + skillChipH + px(10);
+
+    // Embriaguez
+    ctx.fillStyle = 'rgba(255, 227, 180, 0.6)';
+    ctx.font = `600 ${labelSize}px "Inter", sans-serif`;
+    ctx.fillText('EMBRIAGUEZ', x + pad, cy);
+    const pctLabel = drunk + '%';
+    ctx.font = `700 ${labelSize}px "Inter", sans-serif`;
+    const pctW = ctx.measureText(pctLabel).width;
+    ctx.fillStyle = 'rgba(255, 227, 180, 0.85)';
+    ctx.fillText(pctLabel, x + cardW - pad - pctW, cy);
+    cy += px(16);
+    const barW = cardW - pad * 2;
+    const barH = px(7);
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    roundRect(ctx, x + pad, cy, barW, barH, barH / 2);
+    ctx.fill();
+    if (drunk > 0) {
+      const fillW = Math.max(barH, barW * (drunk / 100));
+      ctx.fillStyle = drunk < 35 ? '#7bd88f' : drunk < 60 ? '#ffd166' : drunk < 80 ? '#ff9f43' : '#e2604a';
+      roundRect(ctx, x + pad, cy, fillW, barH, barH / 2);
+      ctx.fill();
+    }
+
+    // Conector sutil para o personagem
+    const cx = (char.x || 0);
+    const edgeX = x + cardW / 2 < cx ? x + cardW : x;
+    const midY = clamp((char.y || 0) + px(10), y + px(20), y + h - px(20));
+    ctx.strokeStyle = 'rgba(201, 162, 74, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(edgeX, midY);
+    ctx.lineTo(edgeX + (edgeX < cx ? px(10) : -px(10)), midY);
+    ctx.stroke();
+
+    if (state) state.detailCardBounds = { x, y, w: cardW, h };
+    ctx.restore();
+  }
+
+  function infoButtonAtPoint(sceneX, sceneY, characters) {
+    const chars = Array.isArray(characters) ? characters : [];
+    const ordered = chars.slice().sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
+    for (const c of ordered) {
+      const b = c.__infoBtnBounds;
+      if (b && sceneX >= b.x && sceneX <= b.x + b.w && sceneY >= b.y && sceneY <= b.y + b.h) return c;
+    }
+    return null;
+  }
+
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.overlays = { drawNameTags, drawSpeechBubble, getShortModelName };
+  Boteco.scene.overlays = { drawNameTags, drawSpeechBubble, drawCharacterDetail, characterAtPoint, infoButtonAtPoint, getShortModelName };
 })(window.Boteco = window.Boteco || {});
