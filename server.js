@@ -32,12 +32,19 @@ const MIME = {
 };
 
 function resolveSafe(urlPath) {
-  let safePath = path.normalize(decodeURIComponent(urlPath));
-  if (safePath === '/' || safePath === '') safePath = '/index.html';
-  const rel = safePath.replace(/^([/\\])+/, '');
-  const fullPath = path.resolve(ROOT, rel);
-  if (fullPath !== ROOT && !fullPath.startsWith(ROOT + path.sep)) return null;
-  return fullPath;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  const reqPath = decoded.split('?')[0];
+  const normalized = reqPath === '/' || reqPath === '' ? '/index.html' : reqPath;
+  // Resolve contra ROOT e garanta que o caminho final permanece dentro dele.
+  const fullPath = path.resolve(ROOT, '.' + path.posix.normalize('/' + normalized));
+  const rel = path.relative(ROOT, fullPath);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return path.join(ROOT, rel);
 }
 
 const server = http.createServer((req, res) => {
