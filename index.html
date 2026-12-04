@@ -191,8 +191,22 @@ LOBBY / TELA INICIAL
             <p class="warning" id="remember-warning" hidden>Sites em <code>*.github.io</code> compartilham a mesma origem; outra página do mesmo usuário pode, em tese, ler o <code>localStorage</code>. Para isolar, use um domínio próprio.</p>
             <div id="provider-keys"></div>
             <p id="keys-status" class="hint" role="status" aria-live="polite" hidden></p>
-            <button type="button" id="btn-clear-keys" class="btn btn-danger-ghost btn-sm">Limpar chaves salvas</button>
+            <div class="key-actions">
+              <button type="button" id="btn-clear-keys" class="btn btn-danger-ghost btn-sm">Limpar chaves salvas</button>
+            </div>
           </details>
+
+          <div class="callout">
+            <strong>Keystore protegido (senha).</strong>
+            <p>Exporte suas chaves em um arquivo criptografado (AES-GCM + PBKDF2). A senha não é salva. Perdeu a senha, perdeu o arquivo.</p>
+            <div class="keystore-row">
+              <input type="password" id="keystore-password" placeholder="Senha do keystore (mín. 8)" autocomplete="new-password">
+              <button type="button" id="btn-export-keystore" class="btn btn-secondary btn-sm">Exportar keystore</button>
+              <label class="btn btn-ghost btn-sm" for="keystore-file">Importar keystore</label>
+              <input type="file" id="keystore-file" accept="application/json,.json" hidden>
+            </div>
+            <p id="keystore-status" class="hint" role="status" aria-live="polite" hidden></p>
+          </div>
 
           <div class="callout">
             <strong>Dica de segurança.</strong>
@@ -211,6 +225,24 @@ LOBBY / TELA INICIAL
           <div class="settings-list">
             <div class="setting-row">
               <div>
+                <h4>Modo econômico (20 min)</h4>
+                <p>Reduz chamadas/custo: menos clientes respondendo, menos histórico e respostas curtas. Recomendado para free tier.</p>
+              </div>
+              <label class="toggle"><input type="checkbox" id="economic-mode"> Ativar</label>
+            </div>
+            <div class="setting-row">
+              <div>
+                <h4>Exportar / importar configuração</h4>
+                <p>Backup do elenco e preferências (sem chaves). Útil para compartilhar a “mesa”.</p>
+              </div>
+              <div class="setting-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-export-config">Exportar</button>
+                <label class="btn btn-ghost btn-sm" for="import-config-file">Importar</label>
+                <input type="file" id="import-config-file" accept="application/json,.json" hidden>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div>
                 <h4>Restaurar elenco de exemplo</h4>
                 <p>Volta para João e Ana, com assuntos e aparências prontos. Suas chaves não são afetadas.</p>
               </div>
@@ -224,6 +256,7 @@ LOBBY / TELA INICIAL
               <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-history">Limpar</button>
             </div>
           </div>
+          <p id="settings-status" class="hint" role="status" aria-live="polite" hidden></p>
 
           <div class="callout callout-security">
             <strong>Privacidade por padrão.</strong>
@@ -310,6 +343,7 @@ TELA DO JOGO / CONVERSA
 <script src="assets/js/config/defaults.js" defer></script>
 <script src="assets/js/state.js" defer></script>
 <script src="assets/js/storage.js" defer></script>
+<script src="assets/js/keystore.js" defer></script>
 <script src="assets/js/drinks.js" defer></script>
 <script src="assets/js/chat/prompts.js" defer></script>
 <script src="assets/js/chat/direct.js" defer></script>

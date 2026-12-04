@@ -17,8 +17,26 @@
       + '. Fale com os outros pelo nome quando fizer sentido.' + RULES;
   }
 
+  function economicMode() {
+    try {
+      return Boolean(Boteco.state && Boteco.state.config && Boteco.state.config.settings && Boteco.state.config.settings.economicMode);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function historyLimit() {
+    if (economicMode() && C.ECONOMIC && C.ECONOMIC.HISTORY_LIMIT) return C.ECONOMIC.HISTORY_LIMIT;
+    return (C.AI && C.AI.HISTORY_LIMIT) || 14;
+  }
+
+  function maxTokens() {
+    if (economicMode() && C.ECONOMIC && C.ECONOMIC.MAX_TOKENS) return C.ECONOMIC.MAX_TOKENS;
+    return (C.AI && C.AI.MAX_TOKENS) || 350;
+  }
+
   function buildHistory(payload) {
-    const limit = (C.AI && C.AI.HISTORY_LIMIT) || 14;
+    const limit = historyLimit();
     return (Array.isArray(payload && payload.history) ? payload.history : []).slice(-limit)
       .filter(m => m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant'));
   }
@@ -80,17 +98,18 @@
   }
 
   function buildBody(info, model, system, history, message) {
-    const maxTokens = (C.AI && C.AI.MAX_TOKENS) || 350;
+    const tokenLimit = maxTokens();
+    const contentLimit = economicMode() ? 900 : 2500;
     if (info.direct.format === 'gemini') {
       const contents = history.map(m => ({
         role: m.role === 'user' ? 'user' : 'model',
-        parts: [{ text: (m.role === 'assistant' && m.name ? m.name + ': ' : '') + String(m.content).slice(0, 2500) }]
+        parts: [{ text: (m.role === 'assistant' && m.name ? m.name + ': ' : '') + String(m.content).slice(0, contentLimit) }]
       }));
       contents.push({ role: 'user', parts: [{ text: message }] });
       return {
         systemInstruction: { parts: [{ text: system }] },
         contents,
-        generationConfig: { temperature: 0.85, maxOutputTokens: maxTokens }
+        generationConfig: { temperature: 0.85, maxOutputTokens: tokenLimit }
       };
     }
 
@@ -98,7 +117,7 @@
     history.forEach(m => {
       messages.push({
         role: m.role,
-        content: (m.role === 'assistant' && m.name ? m.name + ': ' : '') + String(m.content).slice(0, 2500)
+        content: (m.role === 'assistant' && m.name ? m.name + ': ' : '') + String(m.content).slice(0, contentLimit)
       });
     });
     messages.push({ role: 'user', content: message });
@@ -107,17 +126,30 @@
       messages,
       temperature: 0.8,
       top_p: 0.95,
-      max_tokens: maxTokens,
+      max_tokens: tokenLimit,
       stream: false
     };
   }
 
   function statusHint(status, info, model) {
     if (status === 401 || status === 403) return ' Chave inválida ou sem permissão para este provedor.';
-    if (status === 429) return ' Cota gratuita atingida; aguarde ou troque de provedor.';
+    if (status === 429) return ' Cota/rate limit atingido; aguarde alguns segundos ou troque de provedor/modelo.';
     if (status === 404) return ` Modelo "${model}" não encontrado; ajuste o catálogo.`;
     if (status >= 500) return ` ${info.label} está com problema ou fora do ar.`;
     return '';
+  }
+
+  const _lastCallByProvider = Object.create(null);
+
+  async function waitProviderSlot(providerName) {
+    const configured = Boolean(Boteco.state && Boteco.state.config);
+    if (!configured) { _lastCallByProvider[providerName] = Date.now(); return; }
+    const gap = economicMode() && C.ECONOMIC ? (C.ECONOMIC.PROVIDER_MIN_GAP_MS || 6000) : 1200;
+    const now = Date.now();
+    const last = _lastCallByProvider[providerName] || 0;
+    const waitMs = Math.max(0, gap - (now - last));
+    if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+    _lastCallByProvider[providerName] = Date.now();
   }
 
   async function callDirect(payload) {
@@ -141,19 +173,34 @@
     const message = String(payload.message || '').slice(0, 2500);
     const system = buildSystemPrompt(payload);
     const history = buildHistory(payload);
-
-    const controller = new AbortController();
     const timeoutMs = (C.AI && C.AI.TIMEOUT_MS) || 45000;
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    async function doFetch() {
+      await waitProviderSlot(providerName);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetch(buildUrl(info, model), {
+          method: 'POST',
+          headers: buildHeaders(providerName, info, key),
+          body: JSON.stringify(buildBody(info, model, system, history, message)),
+          signal: controller.signal
+        });
+        const data = await response.json().catch(() => ({}));
+        return { response, data };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
 
     try {
-      const response = await fetch(buildUrl(info, model), {
-        method: 'POST',
-        headers: buildHeaders(providerName, info, key),
-        body: JSON.stringify(buildBody(info, model, system, history, message)),
-        signal: controller.signal
-      });
-      const data = await response.json().catch(() => ({}));
+      let { response, data } = await doFetch();
+
+      if (response.status === 429) {
+        const backoff = economicMode() && C.ECONOMIC ? (C.ECONOMIC.RETRY_BACKOFF_MS || 12000) : 5000;
+        await new Promise(resolve => setTimeout(resolve, backoff));
+        ({ response, data } = await doFetch());
+      }
 
       if (!response.ok) {
         const detail = providerErrorDetail(data);
@@ -183,8 +230,6 @@
         throw new Error(`Não consegui conectar a ${info.label} pelo navegador. Pode ser bloqueio de CORS, rede ou uma chave restrita.`);
       }
       throw error;
-    } finally {
-      clearTimeout(timer);
     }
   }
 

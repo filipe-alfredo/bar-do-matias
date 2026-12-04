@@ -51,6 +51,10 @@
     }
   }
 
+  function economicMode() {
+    return Boolean(Boteco.state && Boteco.state.config && Boteco.state.config.settings && Boteco.state.config.settings.economicMode);
+  }
+
   function chooseResponders(targetId) {
     const s = getState();
     const chars = Array.isArray(s && s.activeCharacters) ? s.activeCharacters : [];
@@ -58,9 +62,12 @@
     if (targetId !== C.TARGETS.ALL) return chars.filter(c => c.id === targetId);
     const people = chars.filter(c => !c.isBarman);
     const shuffled = random && random.shuffle ? random.shuffle(people) : [...people].sort(() => Math.random() - 0.5);
-    const selected = shuffled.slice(0, Math.min(shuffled.length, Math.random() < 0.45 ? 2 : 1));
+    const eco = economicMode();
+    const pick = eco ? 1 : (Math.random() < 0.45 ? 2 : 1);
+    const selected = shuffled.slice(0, Math.min(shuffled.length, pick));
     const barman = chars.find(c => c.isBarman);
-    if (barman && Math.random() < 0.45) selected.push(barman);
+    const barmanChance = eco ? 0.2 : 0.45;
+    if (barman && Math.random() < barmanChance) selected.push(barman);
     return selected.length ? selected : chars.slice(0, 1);
   }
 
