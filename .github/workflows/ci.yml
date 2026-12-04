@@ -31,6 +31,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: npm audit (prod)
+        run: npm audit --omit=dev --audit-level=high
+
   dependency-review:
     name: Dependency Review
     runs-on: ubuntu-24.04

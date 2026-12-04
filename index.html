@@ -5,7 +5,8 @@
   <meta name="description" content="Um boteco virtual com personagens personalizáveis, skills e conversas com IA direto no navegador (BYOK).">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1512">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai https://api.mistral.ai https://api.cohere.ai https://router.huggingface.co https://router.requesty.ai https://oai.endpoints.kepler.ai.cloud.ovh.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai https://api.mistral.ai https://api.cohere.ai https://router.huggingface.co https://router.requesty.ai https://oai.endpoints.kepler.ai.cloud.ovh.net; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
   <title>Bar do Matias</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1512'/%3E%3Cpath d='M17 22h24v26a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z' fill='%23ffd08a'/%3E%3Cpath d='M41 27h5a6 6 0 0 1 0 12h-5' fill='none' stroke='%23ffd08a' stroke-width='4'/%3E%3Cpath d='M15 18h28' stroke='%23fff6e9' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -192,6 +193,7 @@ LOBBY / TELA INICIAL
             <div id="provider-keys"></div>
             <p id="keys-status" class="hint" role="status" aria-live="polite" hidden></p>
             <div class="key-actions">
+              <button type="button" id="btn-lock-keys" class="btn btn-ghost btn-sm">Bloquear sessão</button>
               <button type="button" id="btn-clear-keys" class="btn btn-danger-ghost btn-sm">Limpar chaves salvas</button>
             </div>
           </details>
@@ -200,7 +202,7 @@ LOBBY / TELA INICIAL
             <strong>Keystore protegido (senha).</strong>
             <p>Exporte suas chaves em um arquivo criptografado (AES-GCM + PBKDF2). A senha não é salva. Perdeu a senha, perdeu o arquivo.</p>
             <div class="keystore-row">
-              <input type="password" id="keystore-password" placeholder="Senha do keystore (mín. 8)" autocomplete="new-password">
+              <input type="password" id="keystore-password" placeholder="Senha do keystore (mín. 10, forte)" autocomplete="new-password">
               <button type="button" id="btn-export-keystore" class="btn btn-secondary btn-sm">Exportar keystore</button>
               <label class="btn btn-ghost btn-sm" for="keystore-file">Importar keystore</label>
               <input type="file" id="keystore-file" accept="application/json,.json" hidden>

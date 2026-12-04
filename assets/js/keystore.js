@@ -1,8 +1,9 @@
 (function (Boteco) {
   'use strict';
 
-  const ITERATIONS = 210000;
+  const ITERATIONS = 310000;
   const VERSION = 1;
+  const MIN_PASSWORD_LEN = 10;
 
   function enc() { return new TextEncoder(); }
   function dec() { return new TextDecoder(); }
@@ -31,12 +32,20 @@
     );
   }
 
+  function validatePassword(password) {
+    const p = String(password || '');
+    if (p.length < MIN_PASSWORD_LEN) throw new Error(`Defina uma senha com pelo menos ${MIN_PASSWORD_LEN} caracteres.`);
+    const classes = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(rx => rx.test(p)).length;
+    if (classes < 2) throw new Error('Use uma senha mais forte (misture letras, números ou símbolos).');
+    return p;
+  }
+
   async function encryptPayload(payload, password) {
-    if (!password || String(password).length < 8) throw new Error('Defina uma senha com pelo menos 8 caracteres.');
+    const pass = validatePassword(password);
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const iterations = ITERATIONS;
-    const key = await deriveKey(password, salt, iterations);
+    const key = await deriveKey(pass, salt, iterations);
     const plain = enc().encode(JSON.stringify(payload || {}));
     const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
     return {
