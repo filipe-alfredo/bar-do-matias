@@ -53,10 +53,30 @@
     };
   }
 
+  function defaultSettings() {
+    return {
+      economicMode: false,
+      maxClientsActive: C.LIMITS.MAX_CLIENTS
+    };
+  }
+
+  function sanitizeSettings(raw) {
+    const d = defaultSettings();
+    const s = raw && typeof raw === 'object' ? raw : {};
+    const maxActive = Number(s.maxClientsActive);
+    return {
+      economicMode: Boolean(s.economicMode),
+      maxClientsActive: Number.isFinite(maxActive)
+        ? Math.max(1, Math.min(C.LIMITS.MAX_CLIENTS, Math.round(maxActive)))
+        : d.maxClientsActive
+    };
+  }
+
   function createDefaultConfig() {
     return {
       agents: [],
-      barman: createDefaultBarman()
+      barman: createDefaultBarman(),
+      settings: defaultSettings()
     };
   }
 
@@ -129,7 +149,8 @@
     const agents = parsed.agents.slice(0, C.LIMITS.MAX_CLIENTS).map((a, i) => sanitizeAgent(a, i)).filter(Boolean);
     return {
       agents,
-      barman: sanitizeBarman(parsed.barman)
+      barman: sanitizeBarman(parsed.barman),
+      settings: sanitizeSettings(parsed.settings)
     };
   }
 
@@ -155,7 +176,8 @@
         provider: config.barman?.provider,
         model: config.barman?.model,
         skinColor: config.barman?.skinColor
-      }
+      },
+      settings: sanitizeSettings(config.settings)
     };
   }
 
@@ -165,6 +187,8 @@
     createDefaultBarman,
     createDefaultConfig,
     createSampleAgents,
+    defaultSettings,
+    sanitizeSettings,
     resolveProviderModel,
     sanitizeAgent,
     sanitizeBarman,
