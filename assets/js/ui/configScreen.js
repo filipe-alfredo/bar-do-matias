@@ -825,6 +825,15 @@
       });
     }
 
+    const lockKeysBtn = document.getElementById('btn-lock-keys');
+    if (lockKeysBtn) {
+      lockKeysBtn.addEventListener('click', () => {
+        if (storage && storage.clearProviderKeys) storage.clearProviderKeys();
+        showKeysStatus('Chaves desta sessão/navegador removidas da memória deste dispositivo.', false);
+        renderProviderKeys();
+      });
+    }
+
     if (clearKeysBtn) {
       clearKeysBtn.addEventListener('click', () => {
         if (!confirm('Remover todas as chaves de IA salvas nesta aba e neste navegador?')) return;
