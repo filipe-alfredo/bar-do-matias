@@ -20,14 +20,36 @@
       : String(value || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function messageHTML(message) {
-    const cls = message.role === 'user' ? 'user-message' : message.role === 'system' ? 'system-message' : 'assistant-message';
+  function messageClass(message) {
+    return message.role === 'user' ? 'user-message' : message.role === 'system' ? 'system-message' : 'assistant-message';
+  }
+
+  function messageNode(message) {
+    const row = document.createElement('div');
+    row.className = `message-row ${messageClass(message)}`;
+
+    const meta = document.createElement('div');
+    meta.className = 'message-meta';
     const label = message.role === 'user' ? C.NAMES.USER : message.name || 'Frequentador';
     const time = new Date(message.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const retry = message.retry
-      ? '<button type="button" class="retry-btn" data-retry>↻ Tentar de novo</button>'
-      : '';
-    return `<div class="message-row ${cls}"><div class="message-meta">${escapeHTML(label)} · ${time}</div><div class="message-bubble">${escapeHTML(message.content)}${retry}</div></div>`;
+    meta.textContent = `${label} · ${time}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+    bubble.textContent = String(message.content || '');
+    if (message.retry) {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'retry-btn';
+      retry.setAttribute('data-retry', '');
+      retry.textContent = '↻ Tentar de novo';
+      bubble.appendChild(document.createTextNode(' '));
+      bubble.appendChild(retry);
+    }
+
+    row.appendChild(meta);
+    row.appendChild(bubble);
+    return row;
   }
 
   function setStatus(message) {
@@ -47,7 +69,10 @@
   }
 
   function renderAll(log, list) {
-    log.innerHTML = list.map(messageHTML).join('');
+    log.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    list.forEach(message => fragment.appendChild(messageNode(message)));
+    log.appendChild(fragment);
     log.dataset.renderedCount = String(list.length);
     scrollToBottom(log);
   }
@@ -75,11 +100,7 @@
     } else {
       clearEmpty(log);
       const fragment = document.createDocumentFragment();
-      list.slice(rendered).forEach(message => {
-        const template = document.createElement('template');
-        template.innerHTML = messageHTML(message);
-        fragment.appendChild(template.content.firstElementChild);
-      });
+      list.slice(rendered).forEach(message => fragment.appendChild(messageNode(message)));
       log.appendChild(fragment);
       log.dataset.renderedCount = String(list.length);
       scrollToBottom(log);
