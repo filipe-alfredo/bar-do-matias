@@ -3,7 +3,8 @@
   "version": "1.3.0",
   "description": "Bar do Matias — jogo estático com IA via BYOK.",
   "scripts": {
-    "start": "node server.js",
+    "start": "node scripts/dev-server.js",
+    "serve": "node scripts/dev-server.js",
     "test": "node --test"
   },
   "keywords": [],
