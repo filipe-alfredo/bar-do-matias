@@ -18,13 +18,16 @@
     return Boolean(motionQuery && motionQuery.matches);
   }
 
-  // A cena é desenhada num espaço lógico de 1280x720 e "coberta" (cover)
-  // sobre o canvas real. Isso evita esticar os personagens e permite
-  // enquadrar melhor o balcão em telas estreitas.
+  // A cena é desenhada num espaço lógico de 1280x720.
+  // Usa cover limitado para evitar "zoom gigante" em proporções extremas,
+  // mantendo a cena legível sem deformar. Alinha ao topo (o chão preenche abaixo).
   function viewportFor(canvas) {
     const w = (canvas && canvas.width) || DESIGN_W;
     const h = (canvas && canvas.height) || DESIGN_H;
-    const scale = Math.max(w / DESIGN_W, h / DESIGN_H) || 1;
+    const contain = Math.min(w / DESIGN_W, h / DESIGN_H) || 1;
+    const cover = Math.max(w / DESIGN_W, h / DESIGN_H) || 1;
+    // Limita o zoom do cover: prioriza mostrar mais da cena.
+    const scale = Math.min(cover, contain * 1.18);
     const visW = w / scale;
     const visH = h / scale;
     return {
@@ -32,7 +35,7 @@
       visW,
       visH,
       offsetX: (DESIGN_W - visW) / 2,
-      offsetY: (DESIGN_H - visH) / 2
+      offsetY: 0
     };
   }
 
@@ -212,17 +215,29 @@
     });
   }
 
+  function handleResize() {
+    const canvas = state && state.canvas;
+    if (!canvas || !state || !state.ctx) return;
+    const beforeW = canvas.width;
+    const beforeH = canvas.height;
+    syncCanvasSize(canvas);
+    if (canvas.width !== beforeW || canvas.height !== beforeH || reducedMotion()) {
+      drawFrame(canvas, state.ctx, performance.now(), reducedMotion());
+    }
+  }
+
   function bindResize() {
     if (typeof window === 'undefined' || window.__botecoResizeBound) return;
     window.__botecoResizeBound = true;
-    window.addEventListener('resize', () => {
-      const canvas = state && state.canvas;
-      if (!canvas) return;
-      syncCanvasSize(canvas);
-      if (reducedMotion() && state.ctx) {
-        drawFrame(canvas, state.ctx, performance.now(), true);
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const view = document.getElementById('game-view');
+      if (view) {
+        const ro = new ResizeObserver(() => handleResize());
+        ro.observe(view);
       }
-    });
+    }
   }
 
   function drawFrame(canvas, ctx, nowMs, reduced) {
@@ -239,23 +254,25 @@
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#0a1411';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(
       vp.scale, 0, 0, vp.scale,
       -vp.offsetX * vp.scale,
       -vp.offsetY * vp.scale
     );
 
-    if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, canvas);
+    if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, vp);
     if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, reduced ? 0 : nowMs);
     const chars = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
     if (charsMod && charsMod.drawCharacter) {
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
-      if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, canvas);
+      if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
       chars.filter(c => c.zIndex === 1).forEach(c => charsMod.drawCharacter(ctx, c));
     }
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));
-    if (scenery && scenery.drawLighting) scenery.drawLighting(ctx, canvas);
+    if (scenery && scenery.drawLighting) scenery.drawLighting(ctx, vp);
     if (overlays && overlays.drawCharacterDetail) overlays.drawCharacterDetail(ctx, canvas, chars);
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
