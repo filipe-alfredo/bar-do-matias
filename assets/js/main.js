@@ -32,13 +32,32 @@
       });
     }
     if (clear) {
+      let clearArmed = false;
+      let clearTimer = null;
+      const clearLabel = clear.textContent;
+      const resetClear = () => {
+        clearArmed = false;
+        if (clearTimer) { clearTimeout(clearTimer); clearTimer = null; }
+        clear.textContent = clearLabel;
+        clear.classList.remove('is-armed');
+        clear.removeAttribute('aria-label');
+      };
       clear.addEventListener('click', () => {
-        if (!confirm('Limpar o histórico desta conversa neste navegador?')) return;
+        if (!clearArmed) {
+          clearArmed = true;
+          clear.textContent = 'Confirmar limpeza';
+          clear.classList.add('is-armed');
+          clear.setAttribute('aria-label', 'Confirmar limpeza da conversa');
+          clearTimer = setTimeout(resetClear, 4000);
+          return;
+        }
+        resetClear();
         if (history && history.clear) history.clear(); else if (state) { state.conversationHistory = []; if (storage && storage.clearHistory) storage.clearHistory(); if (chatView && chatView.renderConversation) chatView.renderConversation([]); }
         if (Array.isArray(state && state.activeCharacters)) {
           state.activeCharacters.forEach(c => { c.currentMessage = null; c.messageTimeout = 0; });
         }
       });
+      clear.addEventListener('blur', () => { if (clearArmed) resetClear(); });
     }
     const log = document.getElementById('conversation-log');
     if (log) {
