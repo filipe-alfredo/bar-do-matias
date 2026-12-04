@@ -62,8 +62,31 @@
     }
   }
 
+  function bindArmedAction(button, confirmLabel, action) {
+    if (!button) return;
+    let timer = null;
+    const original = button.textContent;
+    const reset = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      button.dataset.armed = 'false';
+      button.textContent = original;
+      button.classList.remove('is-armed');
+    };
+    button.addEventListener('click', () => {
+      if (button.dataset.armed !== 'true') {
+        button.dataset.armed = 'true';
+        button.textContent = confirmLabel;
+        button.classList.add('is-armed');
+        timer = setTimeout(reset, 4000);
+        return;
+      }
+      reset();
+      action();
+    });
+    button.addEventListener('blur', () => { if (button.dataset.armed === 'true') reset(); });
+  }
+
   function resetCast() {
-    if (!confirm('Restaurar o elenco de exemplo? Os clientes atuais serão substituídos.')) return;
     const state = Boteco.state;
     const defaults = Boteco.defaults;
     if (!state || !defaults) return;
@@ -77,7 +100,6 @@
   }
 
   function clearSavedHistory() {
-    if (!confirm('Limpar a conversa salva neste navegador? A conversa atual também será limpa.')) return;
     const state = Boteco.state;
     const history = Boteco.chat && Boteco.chat.history;
     if (history && history.clear) {
@@ -136,11 +158,8 @@
     const panel = document.querySelector('.editor-panel');
     if (panel) panel.addEventListener('keydown', event => trapFocus(event, panel));
 
-    const resetButton = document.getElementById('btn-reset-cast');
-    if (resetButton) resetButton.addEventListener('click', resetCast);
-
-    const clearButton = document.getElementById('btn-clear-history');
-    if (clearButton) clearButton.addEventListener('click', clearSavedHistory);
+    bindArmedAction(document.getElementById('btn-reset-cast'), 'Confirmar restauração', resetCast);
+    bindArmedAction(document.getElementById('btn-clear-history'), 'Confirmar limpeza', clearSavedHistory);
   }
 
   Boteco.ui = Boteco.ui || {};

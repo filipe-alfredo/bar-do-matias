@@ -835,12 +835,28 @@
     }
 
     if (clearKeysBtn) {
+      let timer = null;
+      const original = clearKeysBtn.textContent;
+      const reset = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        clearKeysBtn.dataset.armed = 'false';
+        clearKeysBtn.textContent = original;
+        clearKeysBtn.classList.remove('is-armed');
+      };
       clearKeysBtn.addEventListener('click', () => {
-        if (!confirm('Remover todas as chaves de IA salvas nesta aba e neste navegador?')) return;
+        if (clearKeysBtn.dataset.armed !== 'true') {
+          clearKeysBtn.dataset.armed = 'true';
+          clearKeysBtn.textContent = 'Confirmar remoção';
+          clearKeysBtn.classList.add('is-armed');
+          timer = setTimeout(reset, 4000);
+          return;
+        }
+        reset();
         if (storage && storage.clearProviderKeys) storage.clearProviderKeys();
         showKeysStatus('Chaves removidas.', false);
         renderProviderKeys();
       });
+      clearKeysBtn.addEventListener('blur', () => { if (clearKeysBtn.dataset.armed === 'true') reset(); });
     }
 
     bindSettingsAndKeystore();
