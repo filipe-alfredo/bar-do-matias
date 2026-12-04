@@ -15,7 +15,7 @@
 
 #game-screen.is-active {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(340px, 30vw, 400px);
+  grid-template-columns: minmax(0, 1fr) 10px minmax(320px, var(--chat-width, clamp(340px, 30vw, 400px)));
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -25,8 +25,6 @@
   grid-row: 1;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 42%, #213b31 0%, #10201b 48%, #060c0a 100%);
@@ -43,10 +41,14 @@
 
 canvas {
   display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   max-width: 100%;
   max-height: 100%;
+  min-width: 0;
+  min-height: 0;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.5);
 }
 canvas.is-hovering {
@@ -86,8 +88,42 @@ canvas.is-hovering {
    PAINEL DE CONVERSA
    ========================================= */
 
-#chat-interface {
+.chat-splitter {
   grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  cursor: col-resize;
+  background: linear-gradient(180deg, rgba(255,207,139,0.04), rgba(255,207,139,0.01));
+  border-left: 1px solid rgba(255,207,139,0.08);
+  border-right: 1px solid rgba(0,0,0,0.35);
+  touch-action: none;
+  user-select: none;
+}
+.chat-splitter::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 42px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgba(255,207,139,0.22);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+}
+.chat-splitter:hover::before,
+.chat-splitter:focus-visible::before,
+.chat-splitter.is-dragging::before {
+  background: rgba(255,207,139,0.55);
+  height: 56px;
+}
+.chat-splitter:focus-visible {
+  outline: 2px solid rgba(140,224,206,0.7);
+  outline-offset: -2px;
+}
+
+#chat-interface {
+  grid-column: 3;
   grid-row: 1;
   display: flex;
   flex-direction: column;
@@ -95,7 +131,7 @@ canvas.is-hovering {
   min-height: 0;
   height: 100%;
   padding: 18px;
-  border-left: 1px solid var(--line-strong);
+  border-left: 0;
   background-color: #0b1512;
   background-image:
     radial-gradient(circle at 80% 0%, rgba(255, 207, 139, 0.08), transparent 55%),
@@ -239,12 +275,12 @@ canvas.is-hovering {
   text-transform: uppercase;
 }
 .message-bubble {
-  padding: 10px 13px;
+  padding: 9px 12px;
   border: 1px solid rgba(255, 207, 139, 0.14);
   border-radius: 14px 14px 14px 4px;
   background: linear-gradient(145deg, rgba(74, 49, 33, 0.96), rgba(48, 31, 22, 0.98));
   color: #fff3e4;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -295,7 +331,7 @@ canvas.is-hovering {
 #chat-input {
   flex: 1;
   min-width: 0;
-  min-height: 64px;
+  min-height: 58px;
   max-height: 130px;
   padding: 10px 12px;
   resize: none;
@@ -304,8 +340,11 @@ canvas.is-hovering {
   background: rgba(0, 0, 0, 0.3);
   color: var(--cream);
   font-family: var(--font-ui);
-  font-size: 0.92rem;
+  font-size: 0.84rem;
   line-height: 1.5;
+}
+#chat-input::placeholder {
+  color: rgba(246, 239, 228, 0.32);
 }
 #chat-input:focus {
   outline: none;
@@ -360,6 +399,7 @@ canvas.is-hovering {
     grid-column: auto;
     grid-row: auto;
   }
+  .chat-splitter { display: none; }
   #chat-interface {
     grid-column: auto;
     grid-row: auto;

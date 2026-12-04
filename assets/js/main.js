@@ -86,6 +86,69 @@
     });
   }
 
+  function bindChatSplitter() {
+    const splitter = document.getElementById('chat-splitter');
+    const gameEl = document.getElementById('game-screen');
+    if (!splitter || !gameEl) return;
+
+    const minW = 300;
+    const maxW = () => Math.max(minW, Math.floor(gameEl.clientWidth * 0.62));
+
+    function setWidth(px) {
+      const clamped = Math.max(minW, Math.min(maxW(), Math.round(px)));
+      gameEl.style.setProperty('--chat-width', clamped + 'px');
+      return clamped;
+    }
+
+    function clearWidth() {
+      gameEl.style.removeProperty('--chat-width');
+    }
+
+    let dragging = false;
+
+    splitter.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      splitter.classList.add('is-dragging');
+      splitter.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+
+    splitter.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = gameEl.getBoundingClientRect();
+      const width = rect.right - e.clientX;
+      setWidth(width);
+    });
+
+    function stopDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      splitter.classList.remove('is-dragging');
+      if (e && splitter.hasPointerCapture && splitter.hasPointerCapture(e.pointerId)) {
+        splitter.releasePointerCapture(e.pointerId);
+      }
+    }
+
+    splitter.addEventListener('pointerup', stopDrag);
+    splitter.addEventListener('pointercancel', stopDrag);
+    splitter.addEventListener('lostpointercapture', () => { dragging = false; splitter.classList.remove('is-dragging'); });
+
+    splitter.addEventListener('dblclick', () => {
+      clearWidth();
+    });
+
+    splitter.addEventListener('keydown', (e) => {
+      const current = parseInt(getComputedStyle(gameEl).getPropertyValue('--chat-width'), 10);
+      const base = Number.isFinite(current) ? current : Math.round(gameEl.clientWidth * 0.3);
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setWidth(base + 20); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); setWidth(base - 20); }
+      else if (e.key === 'Home') { e.preventDefault(); setWidth(maxW()); }
+      else if (e.key === 'End') { e.preventDefault(); setWidth(minW); }
+      else if (e.key === 'Enter') { e.preventDefault(); clearWidth(); }
+    });
+  }
+
   function bindBackConfig() {
     const btn = document.getElementById('btn-back-config');
     if (btn) {
@@ -221,10 +284,11 @@
     bindStart();
     bindBackConfig();
     bindChatToggle();
+    bindChatSplitter();
     bindAutoToggle();
   }
 
-  Boteco.app = { init, startGame, setScreen, bindChat, bindStart, bindBackConfig, bindChatToggle };
+  Boteco.app = { init, startGame, setScreen, bindChat, bindStart, bindBackConfig, bindChatToggle, bindChatSplitter };
 
   // O script é carregado com defer; a inicialização saiu do HTML para permitir
   // uma CSP sem 'unsafe-inline' em script-src.

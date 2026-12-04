@@ -12,20 +12,20 @@
   const BODY_SVG = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M50 250 Q100 264 150 250 L148 300 L144 452 L106 452 L102 322 L98 322 L94 452 L56 452 L52 300 Z" fill="__PANTS__"/>',
-    '<path d="M100 262 L100 320" stroke="#000000" stroke-opacity="0.18" stroke-width="2" fill="none"/>',
-    '<path d="M52 448 L96 448 L98 470 Q98 476 90 476 L50 476 Q44 476 46 468 Z" fill="__SHOE__"/>',
-    '<path d="M148 448 L104 448 L102 470 Q102 476 110 476 L150 476 Q156 476 154 468 Z" fill="__SHOE__"/>',
-    '<path d="M30 168 L48 168 C46 196 47 216 48 236 L32 236 C31 210 30 190 30 168 Z" fill="__SKIN__"/>',
-    '<path d="M170 168 L152 168 C154 196 153 216 152 236 L168 236 C169 210 170 190 170 168 Z" fill="__SKIN__"/>',
-    '<ellipse cx="40" cy="242" rx="9" ry="8" fill="__SKIN__"/>',
-    '<ellipse cx="160" cy="242" rx="9" ry="8" fill="__SKIN__"/>',
-    '<path d="M100 30 C 72 30 44 34 32 46 C 24 64 26 120 30 172 L 50 172 C 46 206 48 236 52 256 Q 100 270 148 256 C 152 236 154 206 150 172 L 170 172 C 174 120 176 64 168 46 C 156 34 128 30 100 30 Z" fill="__SHIRT__"/>',
-    '<path d="M52 254 Q100 268 148 254" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
-    '<path d="M84 32 Q100 46 116 32 L108 28 Q100 34 92 28 Z" fill="#000000" fill-opacity="0.18"/>',
-    '<path d="M100 44 L100 250" stroke="#000000" stroke-opacity="0.12" stroke-width="2" fill="none"/>',
-    '<path d="M40 60 C34 96 36 140 40 168" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
-    '<path d="M86 6 L114 6 L114 34 Q100 42 86 34 Z" fill="__SKIN__"/>',
+    '<path d="M52 244 Q100 256 148 244 L146 300 L142 452 L106 452 L102 322 L98 322 L94 452 L58 452 L54 300 Z" fill="__PANTS__"/>',
+    '<path d="M100 256 L100 318" stroke="#000000" stroke-opacity="0.18" stroke-width="2" fill="none"/>',
+    '<path d="M54 448 L96 448 L98 470 Q98 476 90 476 L52 476 Q46 476 48 468 Z" fill="__SHOE__"/>',
+    '<path d="M146 448 L104 448 L102 470 Q102 476 110 476 L148 476 Q154 476 152 468 Z" fill="__SHOE__"/>',
+    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SKIN__"/>',
+    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SKIN__"/>',
+    '<ellipse cx="43" cy="226" rx="9" ry="8" fill="__SKIN__"/>',
+    '<ellipse cx="157" cy="226" rx="9" ry="8" fill="__SKIN__"/>',
+    '<path d="M100 34 C 74 34 48 40 36 54 C 28 72 30 124 34 168 L 52 168 C 50 198 50 224 54 246 Q 100 260 146 246 C 150 224 150 198 148 168 L 166 168 C 170 124 172 72 164 54 C 152 40 126 34 100 34 Z" fill="__SHIRT__"/>',
+    '<path d="M54 244 Q100 258 146 244" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
+    '<path d="M86 36 Q100 48 114 36 L108 30 Q100 36 92 30 Z" fill="#000000" fill-opacity="0.16"/>',
+    '<path d="M100 48 L100 244" stroke="#000000" stroke-opacity="0.10" stroke-width="2" fill="none"/>',
+    '<path d="M44 66 C38 100 40 140 44 166" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
+    '<path d="M86 8 L114 8 L114 36 Q100 44 86 36 Z" fill="__SKIN__"/>',
     '</g></svg>'
   ].join('');
 
@@ -166,21 +166,21 @@
     if (!char.isBarman) {
       const rec = getBodySprite(v.shirtColor, v.skinColor);
       if (rec.ready && rec.canvas) {
-        ctx.drawImage(rec.canvas, -100, 74, 200, 480);
+        ctx.drawImage(rec.canvas, -100, 62, 200, 480);
         return;
       }
-      const fb = ctx.createLinearGradient(0, 90, 0, 250);
+      const fb = ctx.createLinearGradient(0, 84, 0, 250);
       fb.addColorStop(0, v.shirtColor);
       fb.addColorStop(1, darken(v.shirtColor, 0.5));
       ctx.fillStyle = fb;
       ctx.beginPath();
-      ctx.moveTo(-70, 250);
-      ctx.bezierCurveTo(-70, 130, -40, 92, 0, 92);
-      ctx.bezierCurveTo(40, 92, 70, 130, 70, 250);
+      ctx.moveTo(-68, 250);
+      ctx.bezierCurveTo(-68, 126, -38, 88, 0, 88);
+      ctx.bezierCurveTo(38, 88, 68, 126, 68, 250);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = darken(v.skinColor, 0.2);
-      ctx.fillRect(-9, 60, 18, 36);
+      ctx.fillStyle = darken(v.skinColor, 0.08);
+      ctx.fillRect(-10, 58, 20, 36);
       return;
     }
 
@@ -217,26 +217,26 @@
     if (!front) {
       // Braços caídos, vistos de costas.
       ctx.strokeStyle = color && color.darken ? color.darken(v.shirtColor, 0.34) : v.shirtColor;
-      ctx.lineWidth = 28;
+      ctx.lineWidth = 26;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-58, 132);
-      ctx.quadraticCurveTo(-82, 186, -80, 250);
+      ctx.quadraticCurveTo(-78, 178, -76, 232);
       ctx.moveTo(58, 132);
-      ctx.quadraticCurveTo(82, 186, 80, 250);
+      ctx.quadraticCurveTo(78, 178, 76, 232);
       ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.07)';
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(-68, 142);
-      ctx.quadraticCurveTo(-90, 190, -88, 238);
-      ctx.moveTo(68, 142);
-      ctx.quadraticCurveTo(90, 190, 88, 238);
+      ctx.moveTo(-66, 142);
+      ctx.quadraticCurveTo(-84, 182, -82, 222);
+      ctx.moveTo(66, 142);
+      ctx.quadraticCurveTo(84, 182, 82, 222);
       ctx.stroke();
 
       // Copo de chope na mão direita.
       ctx.save();
-      ctx.translate(82, 258);
+      ctx.translate(78, 240);
       ctx.rotate(-0.08);
       ctx.fillStyle = 'rgba(232,163,61,.88)';
       roundRect(ctx, -9, -32, 18, 32, 3);
@@ -254,8 +254,8 @@
       // Mãos.
       ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.12) : v.skinColor;
       ctx.beginPath();
-      ctx.ellipse(-80, 260, 12, 10, -0.15, 0, Math.PI * 2);
-      ctx.ellipse(80, 260, 12, 10, 0.15, 0, Math.PI * 2);
+      ctx.ellipse(-76, 242, 12, 10, -0.15, 0, Math.PI * 2);
+      ctx.ellipse(76, 242, 12, 10, 0.15, 0, Math.PI * 2);
       ctx.fill();
 
       // Gola e costura central.
@@ -376,23 +376,27 @@
     }
     if (v.hasBeret) {
       ctx.save();
-      ctx.translate(0, -18);
-      ctx.rotate(-0.17); // boina inclinada para o lado
+      ctx.translate(0, -20);
+      ctx.rotate(-0.14); // boina inclinada para o lado
       // sombra/aba base
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(0, 3, 47, 10, 0, 0, Math.PI * 2); ctx.fill();
-      // aba (banda) torta
-      ctx.fillStyle = '#141414';
-      ctx.beginPath(); ctx.ellipse(0, 0, 46, 9, 0, 0, Math.PI * 2); ctx.fill();
-      // corpo fofo deslocado para o lado
-      const bg = ctx.createLinearGradient(0, -48, 0, -6);
-      bg.addColorStop(0, '#3a3a3a');
-      bg.addColorStop(1, '#141414');
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(0, 3, 44, 9, 0, 0, Math.PI * 2); ctx.fill();
+      // aba (banda)
+      ctx.fillStyle = '#161616';
+      ctx.beginPath(); ctx.ellipse(0, 1, 42, 8, 0, 0, Math.PI * 2); ctx.fill();
+      // corpo fofo deslocado para o lado (mais compacto)
+      const bg = ctx.createLinearGradient(-10, -38, 10, -4);
+      bg.addColorStop(0, '#3e3e3e');
+      bg.addColorStop(1, '#151515');
       ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.ellipse(7, -23, 55, 26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(8, -18, 44, 20, 0.02, 0, Math.PI * 2); ctx.fill();
+      // vinco suave
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(8, -18, 34, 14, 0.02, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
       // haste
-      ctx.fillStyle = '#000';
-      ctx.fillRect(9, -51, 4, 7);
+      ctx.fillStyle = '#0b0b0b';
+      ctx.beginPath(); ctx.ellipse(10, -39, 2.2, 2.2, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
     ctx.strokeStyle = color && color.darken ? color.darken(v.hairColor, 0.08) : v.hairColor;
@@ -532,6 +536,13 @@
     c.scale(bodyX, 1);
     drawBody(char, v, (char.turn || 0) >= 0.5);
     c.restore();
+    // Ponte de pescoço para evitar "cabeça descolada" quando corpo/cabeça viram em ritmos diferentes.
+    c.save();
+    c.scale(headX, 1);
+    c.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.06) : (v.skinColor || '#c68642');
+    roundRect(c, -10, 58, 20, 22, 6);
+    c.fill();
+    c.restore();
     c.save();
     c.scale(headX, 1);
     if ((char.headTurn || 0) >= 0.5) drawHeadFront(char, v, t, ph); else drawHeadBack(v);
@@ -546,8 +557,8 @@
       const w = (c.isBarman || now < (c.faceUntil || 0)) ? 1 : 0;
       c.headTurn = c.headTurn ?? w;
       c.turn = c.turn ?? w;
-      c.headTurn += (w - c.headTurn) * Math.min(1, (dt || 0) * 9);
-      c.turn += (w - c.turn) * Math.min(1, (dt || 0) * 4.5);
+      c.headTurn += (w - c.headTurn) * Math.min(1, (dt || 0) * 8);
+      c.turn += (w - c.turn) * Math.min(1, (dt || 0) * 7);
       if (Math.abs(w - c.headTurn) < 0.01) c.headTurn = w;
       if (Math.abs(w - c.turn) < 0.01) c.turn = w;
     });

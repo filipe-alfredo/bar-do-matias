@@ -72,23 +72,35 @@
     ctx.restore();
   }
 
-  function drawBackground(ctx) {
+  function boundsFor(vp) {
+    const left = vp ? Math.min(0, Math.floor(vp.offsetX)) : 0;
+    const top = vp ? Math.min(0, Math.floor(vp.offsetY)) : 0;
+    const right = vp ? Math.max(W, Math.ceil(vp.offsetX + vp.visW)) : W;
+    const bottom = vp ? Math.max(H, Math.ceil(vp.offsetY + vp.visH)) : H;
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  function drawBackground(ctx, vp) {
+    const b = boundsFor(vp);
     if (background.ready) {
+      // Preenche bordas (quando viewport mostra além da cena) com cor da parede.
+      ctx.fillStyle = '#0a1411';
+      ctx.fillRect(b.left, b.top, b.width, b.height);
       ctx.drawImage(background.image, 0, 0, W, H);
       drawSignText(ctx);
       return;
     }
 
-    const wall = ctx.createLinearGradient(0, 0, 0, H);
+    const wall = ctx.createLinearGradient(0, b.top, 0, b.bottom);
     wall.addColorStop(0, '#163029');
     wall.addColorStop(0.58, '#10241e');
     wall.addColorStop(1, '#060c0a');
     ctx.fillStyle = wall;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(b.left, b.top, b.width, b.height);
 
     ctx.fillStyle = 'rgba(90, 53, 33, 0.55)';
-    ctx.fillRect(0, 300, W, 12);
-    ctx.fillRect(0, 430, W, 18);
+    ctx.fillRect(b.left, 300, b.width, 12);
+    ctx.fillRect(b.left, 430, b.width, 18);
 
     ctx.fillStyle = 'rgba(255, 207, 139, 0.12)';
     ctx.font = '700 34px Georgia, serif';
@@ -132,9 +144,11 @@
     });
   }
 
-  function drawCounter(ctx) {
+  function drawCounter(ctx, vp) {
+    const b = boundsFor(vp);
     const topY = 450;
     const frontY = 500;
+    const floorY = 675;
 
     const top = ctx.createLinearGradient(0, topY, 0, frontY);
     top.addColorStop(0, '#7c4a2c');
@@ -142,11 +156,11 @@
     top.addColorStop(0.8, '#3a2114');
     top.addColorStop(1, '#24130c');
     ctx.fillStyle = top;
-    ctx.fillRect(0, topY, W, frontY - topY);
+    ctx.fillRect(b.left, topY, b.width, frontY - topY);
 
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.lineWidth = 1;
-    for (let x = 80; x < W; x += 160) {
+    for (let x = Math.floor(b.left / 160) * 160 + 80; x < b.right; x += 160) {
       ctx.beginPath();
       ctx.moveTo(x, topY + 4);
       ctx.lineTo(x, frontY);
@@ -154,31 +168,31 @@
     }
 
     ctx.fillStyle = 'rgba(255, 214, 150, 0.2)';
-    ctx.fillRect(0, topY, W, 3);
+    ctx.fillRect(b.left, topY, b.width, 3);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(0, frontY - 3, W, 3);
+    ctx.fillRect(b.left, frontY - 3, b.width, 3);
 
-    const front = ctx.createLinearGradient(0, frontY, 0, H);
+    const front = ctx.createLinearGradient(0, frontY, 0, floorY);
     front.addColorStop(0, '#2e190f');
     front.addColorStop(0.45, '#1e0e08');
-    front.addColorStop(1, '#120805');
+    front.addColorStop(1, '#140a06');
     ctx.fillStyle = front;
-    ctx.fillRect(0, frontY, W, H - frontY);
+    ctx.fillRect(b.left, frontY, b.width, floorY - frontY);
 
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.lineWidth = 3;
-    for (let x = 120; x < W; x += 170) {
+    for (let x = Math.floor(b.left / 170) * 170 + 120; x < b.right; x += 170) {
       ctx.beginPath();
       ctx.moveTo(x, frontY + 8);
-      ctx.lineTo(x, H);
+      ctx.lineTo(x, floorY);
       ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(201, 138, 74, 0.08)';
     ctx.lineWidth = 1.5;
-    for (let x = 128; x < W; x += 170) {
+    for (let x = Math.floor(b.left / 170) * 170 + 128; x < b.right; x += 170) {
       ctx.beginPath();
       ctx.moveTo(x, frontY + 8);
-      ctx.lineTo(x, H);
+      ctx.lineTo(x, floorY);
       ctx.stroke();
     }
 
@@ -187,9 +201,40 @@
     rail.addColorStop(0.4, '#c99a4a');
     rail.addColorStop(1, '#6b4a1c');
     ctx.fillStyle = rail;
-    ctx.fillRect(0, 516, W, 7);
+    ctx.fillRect(b.left, 516, b.width, 7);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.fillRect(0, 523, W, 2);
+    ctx.fillRect(b.left, 523, b.width, 2);
+
+    // Chão do salão (lado dos clientes) — dá apoio visual ao elenco.
+    const floor = ctx.createLinearGradient(0, floorY, 0, b.bottom);
+    floor.addColorStop(0, '#3b2a1d');
+    floor.addColorStop(0.18, '#2a1c14');
+    floor.addColorStop(1, '#120c09');
+    ctx.fillStyle = floor;
+    ctx.fillRect(b.left, floorY, b.width, Math.max(0, b.bottom - floorY));
+
+    // Perspectiva simples das tábuas do piso.
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.lineWidth = 1;
+    for (let x = Math.floor(b.left / 140) * 140; x < b.right; x += 140) {
+      ctx.beginPath();
+      ctx.moveTo(x, floorY);
+      ctx.lineTo(x + 18, b.bottom);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255, 214, 150, 0.05)';
+    for (let y = floorY + 12; y < b.bottom; y += 18) {
+      ctx.beginPath();
+      ctx.moveTo(b.left, y);
+      ctx.lineTo(b.right, y);
+      ctx.stroke();
+    }
+
+    // Rodapé/sombra na base do balcão.
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(b.left, floorY - 2, b.width, 5);
+    ctx.fillStyle = 'rgba(255,214,150,0.08)';
+    ctx.fillRect(b.left, floorY, b.width, 1);
 
     // Itens do balcão removidos por hora (a pedido).
     // drawBeerTap(ctx, 104, topY);
@@ -382,14 +427,15 @@
     ctx.restore();
   }
 
-  function drawLighting(ctx) {
+  function drawLighting(ctx, vp) {
+    const b = boundsFor(vp);
     const warm = ctx.createRadialGradient(W / 2, 230, 40, W / 2, 230, 720);
     warm.addColorStop(0, 'rgba(255, 179, 71, 0.08)');
     warm.addColorStop(0.55, 'rgba(255, 159, 67, 0.025)');
     warm.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = warm;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(b.left, b.top, b.width, b.height);
 
     [206, 1074].forEach(x => {
       const pool = ctx.createRadialGradient(x, 470, 8, x, 470, 210);
@@ -400,18 +446,18 @@
     });
     ctx.globalCompositeOperation = 'source-over';
 
-    const vignette = ctx.createRadialGradient(W / 2, 320, 240, W / 2, 320, 780);
+    const vignette = ctx.createRadialGradient(W / 2, 320, 240, W / 2, 320, 820);
     vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
     vignette.addColorStop(0.62, 'rgba(0, 0, 0, 0.16)');
     vignette.addColorStop(1, 'rgba(0, 0, 0, 0.58)');
     ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(b.left, b.top, b.width, b.height);
 
-    const topShade = ctx.createLinearGradient(0, 0, 0, 90);
+    const topShade = ctx.createLinearGradient(0, b.top, 0, 90);
     topShade.addColorStop(0, 'rgba(0, 0, 0, 0.32)');
     topShade.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = topShade;
-    ctx.fillRect(0, 0, W, 90);
+    ctx.fillRect(b.left, b.top, b.width, Math.max(0, 90 - b.top));
   }
 
   Boteco.scene = Boteco.scene || {};
