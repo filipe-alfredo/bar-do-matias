@@ -76,7 +76,9 @@
     const barman = Boolean(opts.barman);
     const source = agent || {};
     const seed = hashFor((source.id || '') + (source.name || '') + (barman ? 'barman' : ''));
-    const skin = C.SKIN_TONES.includes(source.skinColor) ? source.skinColor : C.SKIN_TONES[(seed >>> 3) % C.SKIN_TONES.length];
+    const skin = barman
+      ? (C.SKIN_TONES.includes(source.skinColor) ? source.skinColor : '#c68642')
+      : (C.SKIN_TONES.includes(source.skinColor) ? source.skinColor : C.SKIN_TONES[(seed >>> 3) % C.SKIN_TONES.length]);
     const hairPool = ['short', 'short', 'long', 'curly', 'spiky', 'bald'];
     const hairStyle = barman
       ? 'short'

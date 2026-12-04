@@ -45,6 +45,7 @@
     return {
       id: 'matias',
       name: 'Matias',
+      skinColor: '#c68642',
       provider: firstModel.provider,
       model: firstModel.model,
       skills: ['servir bebida', 'contar causo', 'aconselhar'],
@@ -105,6 +106,7 @@
     const result = {
       id: 'matias',
       name: 'Matias',
+      skinColor: defaultBarman.skinColor,
       provider: defaultBarman.provider,
       model: defaultBarman.model,
       skills: [...defaultBarman.skills],
@@ -117,6 +119,7 @@
     const providerModel = resolveProviderModel(barman.provider, barman.model);
     result.provider = providerModel.provider;
     result.model = providerModel.model;
+    result.skinColor = C.SKIN_TONES.includes(barman.skinColor) ? barman.skinColor : defaultBarman.skinColor;
     return result;
   }
 
@@ -150,7 +153,8 @@
       barman: {
         skills: Array.isArray(config.barman?.skills) ? [...config.barman.skills] : [],
         provider: config.barman?.provider,
-        model: config.barman?.model
+        model: config.barman?.model,
+        skinColor: config.barman?.skinColor
       }
     };
   }
