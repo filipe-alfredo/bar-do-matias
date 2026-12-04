@@ -17,18 +17,21 @@
 
     if (controller && controller.beginSending) controller.beginSending();
     try {
+      const eco = Boolean(s.config && s.config.settings && s.config.settings.economicMode);
       const people = Array.isArray(s.activeCharacters) ? s.activeCharacters.filter(c => !c.isBarman) : [];
       const shuffled = random && random.shuffle ? random.shuffle(people) : [...people].sort(() => Math.random() - 0.5);
-      const participantCount = Math.min(shuffled.length, 2 + Math.floor(Math.random() * 2));
+      const maxPeople = eco ? 1 : (2 + Math.floor(Math.random() * 2));
+      const participantCount = Math.min(shuffled.length, maxPeople);
       const participants = shuffled.slice(0, participantCount);
       const barman = Array.isArray(s.activeCharacters) ? s.activeCharacters.find(c => c.isBarman) : null;
-      if (barman && Math.random() < C.GROUP.BARMAN_CHANCE) participants.push(barman);
+      const barmanChance = eco ? 0.15 : C.GROUP.BARMAN_CHANCE;
+      if (barman && Math.random() < barmanChance) participants.push(barman);
       if (!participants.length) return;
 
       s.group = s.group || {};
       s.group.active = true;
       s.group.round = 0;
-      s.group.maxRounds = 2 + Math.floor(Math.random() * 2);
+      s.group.maxRounds = eco ? 1 : (2 + Math.floor(Math.random() * 2));
       s.group.participants = participants;
       s.group.lastSpeaker = null;
       s.group.topic = userMessage;

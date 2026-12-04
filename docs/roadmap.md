@@ -38,11 +38,43 @@
 | **P3** | 17 | **Moderação/guardrails configuráveis** | Segurança de conteúdo em mesas públicas/compartilhadas | Alta | Difícil em BYOK puro; pode ser heurística local + políticas de prompt; sem prometer cobertura total. |
 | **P3** | 18 | **Marketplace/import de personagens da comunidade** | Ecossistema | Alta | Exige formato seguro, sanitização, revisão, e provavelmente hospedagem/catálogos externos. |
 
+## P0.A — Confiabilidade de conversa (20 min) e segurança de chaves (detalhado)
+
+> Atualização: priorização para reduzir quedas por limite de cota e proteger chaves localmente. Respeita BYOK/estático/CSP (sem backend, sem exposição de segredo).
+
+### P0 — Confiabilidade (fazer primeiro)
+
+| Prioridade | ID | Item | Escopo | Critérios de aceite | Esforço |
+|---|---|---|---|---|---|
+| P0 | R1 | **Modo Econômico (preset)** | Toggle: papo espontâneo OFF, máx. 2 clientes ativos, resposta curta, evitar “Todos no bar” por padrão | Preset aplicável na UI; persiste na config; reduz nº de chamadas | M |
+| P0 | R2 | **Orquestração anti-rate-limit** | Fila por provedor, atraso mínimo entre chamadas, backoff em 429/limite, retry manual sem duplicar | 429 mostra espera sugerida; sem rajada; sem duplicação de mensagens | M |
+| P0 | R3 | **Controle de custo por chamada** | Limitar histórico enviado (N últimas), resumo/compactação simples do contexto, limitar tamanho da resposta | Prompt menor/estável; conversa mantém coerência básica; testes de montagem de prompt | M |
+| P0 | R4 | **Guia de modelos free (UI/docs)** | Recomendar Gemini Flash/Lite ou Groq (modelo pequeno) para 1–2 agentes; OpenRouter `:free` como instável; local/Ollama como opção previsível (quando CORS/local ok) | Guia visível; sem promessa de SLA; limites variáveis explicitados | P |
+| P0 | R5 | **Indicadores locais (sem telemetria)** | Contador local de chamadas/erros 429 por sessão e modelo | Ajuda diagnóstico; dados não saem do navegador | P |
+
+### P1 — Segurança local de chaves
+
+| Prioridade | ID | Item | Escopo | Critérios de aceite | Esforço |
+|---|---|---|---|---|---|
+| P1 | S1 | **Keystore criptografado (arquivo + senha)** | Exportar/importar `*.keystore.json` com Web Crypto: PBKDF2-SHA-256 + AES-256-GCM (salt/iv/iterations/version). Senha nunca armazenada | Senha correta descriptografa; senha errada falha; arquivo sem chave em texto puro | M |
+| P1 | S2 | **Desbloqueio só em memória/sessionStorage** | Após import, chave fica em memória/sessionStorage; ação “Bloquear/Limpar” | Recarregar/fechar não expõe segredo além da política escolhida; bloquear limpa | P |
+| P1 | S3 | **Migração/UX segura** | Manter modo atual (sessionStorage; “lembrar” localStorage) com aviso forte; oferecer keystore como opção recomendada | Fluxo claro, sem quebrar configs atuais; opt-in | P |
+| P1 | S4 | **Hardening de UX** | Força de senha, aviso “senha perdida = irrecuperável”, confirmação de sobrescrita/export | Textos pt-BR acessíveis; sem logs de segredo | P |
+
+### P2 — Estabilidade avançada
+
+| Prioridade | ID | Item | Escopo | Critérios de aceite | Esforço |
+|---|---|---|---|---|---|
+| P2 | A1 | **Provider local (Ollama/LM Studio)** | Endpoint OpenAI-compatible configurável + teste de conexão/CORS | Funciona em endpoint local compatível; erro CORS acionável | M |
+| P2 | A2 | **Perfis de orçamento** | “Econômico / equilibrado / qualidade” (clientes, histórico, tokens, intervalo) | Perfil aplicado de forma previsível | P |
+
+**Ordem recomendada:** R1 → R2 → R3 → R4/R5 → S1 → S2/S3/S4 → A1.
+
 ## Sequência sugerida (próximas 3 entregas)
 
 1. **P0.1 Export/import de config** — baixo risco, alto valor imediato.
-2. **P0.3 Controles de conversa + P0.4 Acessibilidade da ficha/cena** — melhora qualidade percebida e inclusão.
-3. **P1.6 Teste de chave + P1.5 Streaming (onde suportado)** — reduz fricção BYOK e moderniza a experiência.
+2. **R1/R2/R3 Modo econômico + anti-rate-limit + controle de custo** — melhora direta da sessão de 20 min.
+3. **P0.3 Controles de conversa + P0.4 Acessibilidade da ficha/cena** — qualidade percebida e inclusão.
 
 ## Critérios de priorização (resumo)
 

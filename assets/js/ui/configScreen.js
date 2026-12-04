@@ -579,6 +579,131 @@
     return true;
   }
 
+  function showSettingsStatus(message, isError) {
+    const el = document.getElementById('settings-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+    el.setAttribute('role', isError ? 'alert' : 'status');
+  }
+
+  function showKeystoreStatus(message, isError) {
+    const el = document.getElementById('keystore-status');
+    if (!el) return;
+    el.textContent = message || '';
+    el.hidden = !message;
+    el.setAttribute('role', isError ? 'alert' : 'status');
+  }
+
+  function downloadJson(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+
+  function bindSettingsAndKeystore() {
+    const eco = document.getElementById('economic-mode');
+    const exportBtn = document.getElementById('btn-export-config');
+    const importInput = document.getElementById('import-config-file');
+    const exportKs = document.getElementById('btn-export-keystore');
+    const importKs = document.getElementById('keystore-file');
+    const ksPass = document.getElementById('keystore-password');
+
+    if (eco && Boteco.state && Boteco.state.config) {
+      eco.checked = Boolean(Boteco.state.config.settings && Boteco.state.config.settings.economicMode);
+      eco.addEventListener('change', () => {
+        Boteco.state.config.settings = Boteco.state.config.settings || (defaults && defaults.defaultSettings ? defaults.defaultSettings() : {});
+        Boteco.state.config.settings.economicMode = eco.checked;
+        persistConfig();
+        showSettingsStatus(eco.checked ? 'Modo econômico ativado (menos chamadas, respostas curtas).' : 'Modo econômico desativado.', false);
+      });
+    }
+
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        try {
+          const safe = defaults && defaults.toStoredConfig ? defaults.toStoredConfig(Boteco.state.config) : Boteco.state.config;
+          downloadJson({ type: 'boteco-matias-config', version: 1, config: safe }, 'bar-matias-config.json');
+          showSettingsStatus('Configuração exportada (sem chaves).', false);
+        } catch (e) {
+          showSettingsStatus('Falha ao exportar configuração.', true);
+        }
+      });
+    }
+
+    if (importInput) {
+      importInput.addEventListener('change', async () => {
+        const file = importInput.files && importInput.files[0];
+        importInput.value = '';
+        if (!file) return;
+        try {
+          const textValue = await file.text();
+          const parsed = JSON.parse(textValue);
+          const cfg = parsed && parsed.config ? parsed.config : parsed;
+          const sanitized = defaults && defaults.sanitizeConfig ? defaults.sanitizeConfig(cfg) : null;
+          if (!sanitized) throw new Error('invalid');
+          Boteco.state.config = sanitized;
+          persistConfig();
+          renderBarman();
+          renderClients();
+          renderProviderKeys(true);
+          renderLobbySummary();
+          showSettingsStatus('Configuração importada (chaves não foram alteradas).', false);
+        } catch (e) {
+          showSettingsStatus('Arquivo de configuração inválido.', true);
+        }
+      });
+    }
+
+    if (exportKs) {
+      exportKs.addEventListener('click', async () => {
+        try {
+          const pass = ksPass ? ksPass.value : '';
+          if (!pass || pass.length < 8) { showKeystoreStatus('Defina uma senha com pelo menos 8 caracteres.', true); return; }
+          const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
+          if (!Object.keys(keys).length) { showKeystoreStatus('Não há chaves salvas para exportar.', true); return; }
+          const ks = await (Boteco.keystore.encryptPayload(keys, pass));
+          downloadJson(ks, 'bar-matias.keystore.json');
+          if (ksPass) ksPass.value = '';
+          showKeystoreStatus('Keystore exportado. Guarde a senha em local seguro.', false);
+        } catch (e) {
+          showKeystoreStatus(String(e && e.message || 'Falha ao exportar keystore.'), true);
+        }
+      });
+    }
+
+    if (importKs) {
+      importKs.addEventListener('change', async () => {
+        const file = importKs.files && importKs.files[0];
+        importKs.value = '';
+        if (!file) return;
+        try {
+          const pass = ksPass ? ksPass.value : '';
+          const textValue = await file.text();
+          const ks = JSON.parse(textValue);
+          const keys = await Boteco.keystore.decryptPayload(ks, pass);
+          if (!keys || typeof keys !== 'object' || Array.isArray(keys)) throw new Error('Keystore inválido.');
+          let count = 0;
+          Object.keys(keys).forEach(name => {
+            const v = keys[name];
+            if (typeof v === 'string' && v) {
+              if (storage && storage.saveProviderKey) { storage.saveProviderKey(name, v, { remember: false }); count++; }
+            }
+          });
+          renderProviderKeys();
+          if (ksPass) ksPass.value = '';
+          showKeystoreStatus(`Keystore importado (${count} chave(s)) para esta sessão.`, false);
+        } catch (e) {
+          showKeystoreStatus(String(e && e.message || 'Falha ao importar keystore.'), true);
+        }
+      });
+    }
+  }
+
   function init() {
     const container = document.getElementById('clients-container');
     const addBtn = document.getElementById('btn-add-client');
@@ -708,6 +833,8 @@
         renderProviderKeys();
       });
     }
+
+    bindSettingsAndKeystore();
 
     renderClients();
     renderBarman();

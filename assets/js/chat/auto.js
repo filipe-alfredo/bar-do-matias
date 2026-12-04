@@ -4,11 +4,18 @@
   const C = Boteco.constants;
   const random = Boteco.random;
 
+  function isEco() { return Boolean(Boteco.state && Boteco.state.config && Boteco.state.config.settings && Boteco.state.config.settings.economicMode); }
+  function maxCalls() { return isEco() && C.ECONOMIC ? C.ECONOMIC.AUTO_MAX_CALLS : C.AUTO.MAX_CALLS; }
+  function delays() {
+    if (isEco() && C.ECONOMIC) return { min: C.ECONOMIC.MIN_DELAY_MS, max: C.ECONOMIC.MAX_DELAY_MS };
+    return { min: C.AUTO.MIN_DELAY_MS, max: C.AUTO.MAX_DELAY_MS };
+  }
   function setAutoCount(count) {
     const el = document.getElementById('auto-count');
     if (!el) return;
-    const safeCount = Math.max(0, Math.min(C.AUTO.MAX_CALLS, Number(count) || 0));
-    el.textContent = `${safeCount}/${C.AUTO.MAX_CALLS}`;
+    const max = maxCalls();
+    const safeCount = Math.max(0, Math.min(max, Number(count) || 0));
+    el.textContent = `${safeCount}/${max}`;
   }
 
   function schedule() {
@@ -18,7 +25,8 @@
     clearTimeout(auto.timer);
     const toggle = document.getElementById('auto-toggle');
     if (!toggle || !toggle.checked) return;
-    auto.timer = setTimeout(run, C.AUTO.MIN_DELAY_MS + Math.random() * (C.AUTO.MAX_DELAY_MS - C.AUTO.MIN_DELAY_MS));
+    const d = delays();
+    auto.timer = setTimeout(run, d.min + Math.random() * (d.max - d.min));
   }
 
   function speak(character, text) {
@@ -49,7 +57,7 @@
     if (gameScreen && gameScreen.style.display === 'none') return;
     if (document.hidden || (state && state.isSendingMessage) || !Array.isArray(state.activeCharacters) || state.activeCharacters.length < 2) return schedule();
     const auto = state.auto;
-    if (auto.count + 2 > C.AUTO.MAX_CALLS) {
+    if (auto.count + 2 > maxCalls()) {
       toggle.checked = false;
       const controller = Boteco.chat && Boteco.chat.controller;
       if (controller && controller.recordMessage) {

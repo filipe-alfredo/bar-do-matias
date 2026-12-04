@@ -207,6 +207,11 @@ canvas.is-hovering {
   gap: 8px;
   flex-wrap: wrap;
 }
+#btn-clear-chat.is-armed {
+  color: #ffd3c9;
+  border-color: rgba(255, 125, 125, 0.55);
+  background: rgba(120, 30, 24, 0.35);
+}
 .auto-toggle {
   display: inline-flex;
   align-items: center;
@@ -449,3 +454,10 @@ canvas.is-hovering {
   #btn-send { min-width: 70px; }
   .scene-chip { top: 10px; left: 10px; font-size: 0.6rem; }
 }
+
+/* settings/keystore */
+.key-actions { margin-top: 10px; display:flex; gap:8px; flex-wrap:wrap; }
+.keystore-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+.keystore-row input[type="password"] { flex:1 1 180px; min-width:0; }
+.setting-actions { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.toggle { display:inline-flex; align-items:center; gap:8px; font-weight:600; }

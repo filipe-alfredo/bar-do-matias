@@ -15,6 +15,18 @@
     HISTORY_LIMIT: 14
   };
 
+  const ECONOMIC = {
+    MAX_TOKENS: 180,
+    HISTORY_LIMIT: 8,
+    REQUEST_HISTORY_LIMIT: 8,
+    MAX_CLIENTS: 2,
+    AUTO_MAX_CALLS: 4,
+    MIN_DELAY_MS: 90000,
+    MAX_DELAY_MS: 150000,
+    PROVIDER_MIN_GAP_MS: 6000,
+    RETRY_BACKOFF_MS: 12000
+  };
+
   const TARGETS = {
     ALL: 'todos',
     MATIAS: 'matias'
@@ -112,6 +124,7 @@
     AUTO,
     DRUNK,
     NAMES,
+    ECONOMIC,
     SKIN_TONES,
     SKIN_LABELS,
     HAIR_COLORS,
