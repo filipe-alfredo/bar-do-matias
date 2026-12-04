@@ -104,10 +104,10 @@
       parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v25c0 7-4 12-9 12H30c-5 0-9-5-9-12z" fill="${escapeValue(hairColor)}"/>`);
     }
 
+    parts.push(`<path d="M31 52h18v16c0 4-4 7-9 7s-9-3-9-7z" fill="${escapeValue(skin)}"/>`);
     parts.push(`<path d="M7 80c0-18 14-28 33-28s33 10 33 28z" fill="${escapeValue(shirt)}"/>`);
     parts.push(`<path d="M7 80c0-18 14-28 33-28s33 10 33 28z" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/>`);
-    parts.push(`<path d="M32 54h16v9c0 4-3.6 6.5-8 6.5s-8-2.5-8-6.5z" fill="${escapeValue(skinDark)}"/>`);
-    parts.push(`<ellipse cx="40" cy="37" rx="16" ry="19" fill="${escapeValue(skin)}"/>`);
+    parts.push(`<ellipse cx="40" cy="37" rx="16" ry="18.5" fill="${escapeValue(skin)}"/>`);
     parts.push(`<ellipse cx="24" cy="39" rx="3.4" ry="5" fill="${escapeValue(skinDark)}"/>`);
     parts.push(`<ellipse cx="56" cy="39" rx="3.4" ry="5" fill="${escapeValue(skinDark)}"/>`);
 
@@ -159,7 +159,7 @@
       parts.push(`<rect x="27" y="30" width="12" height="10" rx="3" fill="rgba(190,225,255,.12)" stroke="#2a2018" stroke-width="1.8"/><rect x="41" y="30" width="12" height="10" rx="3" fill="rgba(190,225,255,.12)" stroke="#2a2018" stroke-width="1.8"/><path d="M39 35h2M27 34l-4 1M53 34l4 1" stroke="#2a2018" stroke-width="1.8" stroke-linecap="round"/>`);
     }
 
-    parts.push(`<path d="M22 62c5-2 11-3 18-3s13 1 18 3" fill="none" stroke="${escapeValue(shirtDark)}" stroke-width="2.2" stroke-linecap="round"/>`);
+    parts.push(`<path d="M24 66c4-2 9-3 16-3s12 1 16 3" fill="none" stroke="${escapeValue(shirtDark)}" stroke-width="1.8" stroke-linecap="round" opacity=".55"/>`);
     parts.push(`</svg>`);
     return parts.join('');
   }
