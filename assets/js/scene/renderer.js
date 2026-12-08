@@ -111,6 +111,8 @@
       state.lastFrame = 0;
       state.hoveredCharacterId = null;
       state.detailCharacterId = null;
+      state.focusedInfoBtnIndex = -1;
+      state.sceneFocused = false;
     }
     if (state && state.animationFrameId) {
       cancelAnimationFrame(state.animationFrameId);
@@ -119,6 +121,7 @@
     if (canvas) syncCanvasSize(canvas);
     bindResize();
     bindHover();
+    bindSceneKeyboard();
     drawLoop();
   }
 
@@ -147,11 +150,23 @@
     if (reducedMotion() && state.canvas && state.ctx) drawFrame(state.canvas, state.ctx, performance.now(), true);
   }
 
+  function announceScene(text) {
+    const el = document.getElementById('scene-status');
+    if (el) el.textContent = text || '';
+  }
+
   function setDetailCharacter(id) {
     if (!state) return;
     const next = id || null;
     if (state.detailCharacterId === next) return;
+    const prev = state.detailCharacterId;
     state.detailCharacterId = next;
+    if (next) {
+      const char = (Array.isArray(state.activeCharacters) ? state.activeCharacters : []).find(c => c && c.id === next);
+      announceScene(char ? `Ficha de ${char.name} aberta` : 'Ficha aberta');
+    } else if (prev) {
+      announceScene('Ficha fechada');
+    }
     if (reducedMotion() && state.canvas && state.ctx) drawFrame(state.canvas, state.ctx, performance.now(), true);
   }
 
@@ -215,6 +230,71 @@
     });
   }
 
+  function bindSceneKeyboard() {
+    if (typeof window === 'undefined' || window.__botecoSceneKeyboardBound) return;
+    const canvas = state && state.canvas;
+    if (!canvas) return;
+    window.__botecoSceneKeyboardBound = true;
+
+    function infoButtons() {
+      if (!overlays || !overlays.sceneInfoButtons) return [];
+      const chars = Array.isArray(state && state.activeCharacters) ? state.activeCharacters : [];
+      return overlays.sceneInfoButtons(chars);
+    }
+
+    function setFocusedIndex(index) {
+      const buttons = infoButtons();
+      if (!buttons.length) { focusedIndex = -1; state.focusedInfoBtnIndex = -1; return; }
+      focusedIndex = ((index % buttons.length) + buttons.length) % buttons.length;
+      state.focusedInfoBtnIndex = focusedIndex;
+    }
+
+    let focusedIndex = -1;
+
+    canvas.addEventListener('focus', () => {
+      state.sceneFocused = true;
+      const buttons = infoButtons();
+      if (buttons.length && focusedIndex < 0) setFocusedIndex(0);
+    });
+
+    canvas.addEventListener('blur', () => {
+      state.sceneFocused = false;
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (!state.sceneFocused) return;
+
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const buttons = infoButtons();
+        if (!buttons.length) return;
+        setFocusedIndex(event.shiftKey ? focusedIndex - 1 : focusedIndex + 1);
+        return;
+      }
+
+      if ((event.key === 'Enter' || event.key === ' ') && focusedIndex >= 0) {
+        event.preventDefault();
+        const buttons = infoButtons();
+        const btn = buttons[focusedIndex];
+        if (btn) setDetailCharacter(state.detailCharacterId === btn.id ? null : btn.id);
+        return;
+      }
+
+      if (event.key === 'Escape' && state && state.detailCharacterId) {
+        setDetailCharacter(null);
+      }
+    });
+  }
+
+  function drawFocusRing(ctx, vp, bounds) {
+    if (!bounds) return;
+    ctx.save();
+    ctx.strokeStyle = '#ffd08a';
+    ctx.lineWidth = Math.max(2, 3 / (vp.scale || 1));
+    ctx.strokeRect(bounds.x - 2, bounds.y - 2, bounds.w + 4, bounds.h + 4);
+    ctx.restore();
+  }
+
   function handleResize() {
     const canvas = state && state.canvas;
     if (!canvas || !state || !state.ctx) return;
@@ -274,6 +354,16 @@
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));
     if (scenery && scenery.drawLighting) scenery.drawLighting(ctx, vp);
     if (overlays && overlays.drawCharacterDetail) overlays.drawCharacterDetail(ctx, canvas, chars);
+
+    // Focus ring virtual ao redor do botão de info focado (apenas quando o canvas tem foco).
+    if (!reduced && state && state.sceneFocused && overlays && overlays.sceneInfoButtons) {
+      const buttons = overlays.sceneInfoButtons(state.activeCharacters);
+      const idx = state.focusedInfoBtnIndex;
+      if (buttons[idx]) {
+        const vp = state.viewport || { scale: 1, offsetX: 0, offsetY: 0 };
+        drawFocusRing(ctx, vp, buttons[idx].bounds);
+      }
+    }
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }

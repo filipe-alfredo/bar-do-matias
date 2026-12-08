@@ -224,6 +224,46 @@
     }
   }
 
+  function renderLobbyChecklist() {
+    const state = Boteco.state;
+    const container = document.getElementById('lobby-readiness-checklist');
+    if (!state || !container) return;
+
+    const agents = state.config.agents || [];
+    const barman = state.config.barman || {};
+    const missing = missingProviders();
+
+    const items = [
+      {
+        label: 'Clientes cadastrados',
+        ready: agents.length > 0,
+        hint: agents.length > 0
+          ? `${agents.length} cliente${agents.length !== 1 ? 's' : ''} no balcão`
+          : 'Adicione ao menos um cliente.'
+      },
+      {
+        label: 'Chave para provedores em uso',
+        ready: missing.length === 0,
+        hint: missing.length === 0
+          ? 'Todos os provedores têm chave.'
+          : `Falta chave para ${missing.map(providerLabel).join(', ')}.`
+      },
+      {
+        label: 'Modelo do Matias',
+        ready: Boolean(barman.model),
+        hint: barman.model ? 'Modelo definido.' : 'Escolha um modelo para o Matias.'
+      }
+    ];
+
+    container.innerHTML = items.map(item => {
+      const cls = item.ready ? 'is-ready' : 'is-missing';
+      return `<li class="lobby-checklist-item ${cls}" aria-ready="${item.ready}">
+        <span class="lobby-checklist-label">${escapeValue(item.label)}</span>
+        <span class="lobby-checklist-hint">${escapeValue(item.hint)}</span>
+      </li>`;
+    }).join('');
+  }
+
   function updateKeysSummary() {
     const el = document.getElementById('keys-summary-state');
     if (el) {
@@ -238,6 +278,7 @@
         : 'Todos os provedores em uso estão prontos.';
     }
     renderLobbySummary();
+    renderLobbyChecklist();
   }
 
   function maybeOpenKeys(provider) {
@@ -394,6 +435,7 @@
         .join('');
     }
     renderLobbySummary();
+    renderLobbyChecklist();
   }
 
   function renderProviderKeys(autoOpen) {
@@ -475,6 +517,7 @@
         refreshClientAvatar(index);
       }
       renderLobbySummary();
+      renderLobbyChecklist();
     }
   }
 
@@ -654,6 +697,7 @@
           renderClients();
           renderProviderKeys(true);
           renderLobbySummary();
+          renderLobbyChecklist();
           showSettingsStatus('Configuração importada (chaves não foram alteradas).', false);
         } catch (e) {
           showSettingsStatus('Arquivo de configuração inválido.', true);
@@ -867,6 +911,7 @@
     renderBarman();
     renderProviderKeys(true);
     renderLobbySummary();
+    renderLobbyChecklist();
   }
 
   Boteco.ui = Boteco.ui || {};
@@ -875,6 +920,7 @@
     renderClients,
     renderBarman,
     renderLobbySummary,
+    renderLobbyChecklist,
     avatarSVG,
     addClient,
     removeClient,

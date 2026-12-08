@@ -499,6 +499,16 @@
     return null;
   }
 
+  // Lista {id, bounds} dos botões de info desenhados no canvas, para foco virtual por teclado.
+  // Não expõe internos __*; lê apenas os bounds já definidos por drawNameTags.
+  function sceneInfoButtons(characters) {
+    const chars = Array.isArray(characters) ? characters : [];
+    return chars.map(c => {
+      const b = c && c.__infoBtnBounds;
+      return b ? { id: c.id, bounds: { x: b.x, y: b.y, w: b.w, h: b.h } } : null;
+    }).filter(Boolean);
+  }
+
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.overlays = { drawNameTags, drawSpeechBubble, drawCharacterDetail, characterAtPoint, infoButtonAtPoint, getShortModelName };
+  Boteco.scene.overlays = { drawNameTags, drawSpeechBubble, drawCharacterDetail, characterAtPoint, infoButtonAtPoint, getShortModelName, sceneInfoButtons };
 })(window.Boteco = window.Boteco || {});
