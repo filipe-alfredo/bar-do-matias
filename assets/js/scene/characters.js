@@ -376,51 +376,55 @@
     }
     if (v.hasBeret) {
       ctx.save();
-      ctx.translate(0, -20);
-      ctx.rotate(-0.14); // boina inclinada para o lado
-      // sombra/aba base
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(0, 3, 44, 9, 0, 0, Math.PI * 2); ctx.fill();
-      // aba (banda)
-      ctx.fillStyle = '#161616';
-      ctx.beginPath(); ctx.ellipse(0, 1, 42, 8, 0, 0, Math.PI * 2); ctx.fill();
-      // corpo fofo deslocado para o lado (mais compacto)
-      const bg = ctx.createLinearGradient(-10, -38, 10, -4);
-      bg.addColorStop(0, '#3e3e3e');
-      bg.addColorStop(1, '#151515');
+      ctx.translate(0, -34);
+      ctx.rotate(-0.08); // leve inclinação
+      // aba/banda
+      ctx.fillStyle = '#1a1a1a';
+      ctx.beginPath(); ctx.ellipse(0, 2, 38, 7, 0, 0, Math.PI * 2); ctx.fill();
+      // corpo da boina (cai levemente para a direita)
+      const bg = ctx.createLinearGradient(-20, -18, 24, 4);
+      bg.addColorStop(0, '#3a3a3a');
+      bg.addColorStop(1, '#141414');
       ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.ellipse(8, -18, 44, 20, 0.02, 0, Math.PI * 2); ctx.fill();
-      // vinco suave
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.ellipse(8, -18, 34, 14, 0.02, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-      // haste
-      ctx.fillStyle = '#0b0b0b';
-      ctx.beginPath(); ctx.ellipse(10, -39, 2.2, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(6, -10, 40, 16, 0.05, 0, Math.PI * 2);
+      ctx.fill();
+      // dobra superior
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.ellipse(6, -11, 28, 10, 0.05, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      // miolo
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(2, -27, 2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
     ctx.strokeStyle = color && color.darken ? color.darken(v.hairColor, 0.08) : v.hairColor;
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-27, 1); ctx.lineTo(-12, -2); ctx.moveTo(12, -2); ctx.lineTo(27, 1); ctx.stroke();
-    // Piscar + olhar para os lados (sutil, aleatório por personagem)
-    const blinkCycle = 3200 + (ph % 1) * 2100;
-    const blinkPhase = ((t * 1000) + ph * 1300) % blinkCycle;
+    // Piscar + olhar para os lados (visível, aleatório por personagem)
+    const blinkCycle = 2600 + (ph % 1) * 1800;
+    const blinkPhase = ((t * 1000) + ph * 900) % blinkCycle;
     const isBlinking = blinkPhase < 140;
     if (isBlinking) {
       ctx.strokeStyle = '#30221b';
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(-26, 14); ctx.lineTo(-12, 14); ctx.moveTo(12, 14); ctx.lineTo(26, 14); ctx.stroke();
     } else {
-      const lookWave = Math.sin(t * 0.55 + ph * 2.1) + Math.sin(t * 0.17 + ph * 0.7);
-      const look = lookWave > 1.25 ? 2.2 : (lookWave < -1.25 ? -2.2 : 0);
-      const lookY = Math.sin(t * 0.35 + ph) > 0.92 ? 0.8 : 0;
+      const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
+      const look = lookCycle > 0.2 ? 2.8 : (lookCycle < -0.2 ? -2.8 : 0);
+      const lookY = Math.sin(t * 0.28 + ph * 0.9) > 0.75 ? 0.8 : 0;
       ctx.fillStyle = '#fff8ec';
       ctx.beginPath(); ctx.ellipse(-19, 13, 7, 5, 0, 0, Math.PI * 2); ctx.ellipse(19, 13, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#30221b';
       ctx.beginPath();
-      ctx.arc(-18 + look, 13 + lookY, 3, 0, Math.PI * 2);
-      ctx.arc(18 + look, 13 + lookY, 3, 0, Math.PI * 2);
+      ctx.arc(-19 + look, 13 + lookY, 2.8, 0, Math.PI * 2);
+      ctx.arc(19 + look, 13 + lookY, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(-20 + look, 12 + lookY, 0.8, 0, Math.PI * 2);
+      ctx.arc(18 + look, 12 + lookY, 0.8, 0, Math.PI * 2);
       ctx.fill();
     }
     if (v.glasses && v.glasses !== 'none') {
