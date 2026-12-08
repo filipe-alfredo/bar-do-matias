@@ -458,7 +458,8 @@
       const source = storage && storage.providerKeySource ? storage.providerKeySource(provider) : '';
       const saved = Boolean(keys[provider]);
       const keyEnv = info.direct && info.direct.keyEnv ? info.direct.keyEnv : 'chave';
-      const optional = info.direct && info.direct.keyOptional ? ' (opcional)' : '';
+      const isOptional = Boolean(info.direct && info.direct.keyOptional);
+      const optional = isOptional ? ' (opcional)' : '';
       const hintId = 'key-hint-' + provider;
       const statusId = 'key-status-' + provider;
       const status = source === 'local'
@@ -466,6 +467,9 @@
         : source === 'session'
           ? '✓ salva nesta aba'
           : 'sem chave';
+      const testBtn = !isOptional && saved
+        ? `<button type="button" class="btn-test-key btn-secondary" data-test-key="${escapeValue(provider)}">Testar</button>`
+        : '';
       return `<div class="provider-key-row">
         <div class="provider-key-head">
           <span class="provider-key-name">${escapeValue(info.label)}</span>
@@ -474,9 +478,72 @@
         <div class="provider-key-control">
           <input type="password" autocomplete="off" spellcheck="false" aria-label="Chave de ${escapeValue(info.label)}" aria-describedby="${escapeValue(hintId)} ${escapeValue(statusId)}" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
           <span class="provider-key-status${saved ? ' is-saved' : ''}" id="${escapeValue(statusId)}" data-key-status="${escapeValue(provider)}">${status}</span>
+          ${testBtn}
         </div>
       </div>`;
     }).join('') || '<p class="hint">Nenhum provedor compatível com o modo estático.</p>';
+  }
+
+  function renderPresets() {
+    const container = document.getElementById('presets-container');
+    if (!container || !defaults || !defaults.createPresets) return;
+    const presets = defaults.createPresets();
+    const state = Boteco.state;
+    const currentCount = state && state.config && Array.isArray(state.config.agents)
+      ? state.config.agents.length
+      : 0;
+    const full = currentCount >= C.LIMITS.MAX_CLIENTS;
+
+    const cards = (presets || []).map(preset => {
+      const agents = Array.isArray(preset.agentes) ? preset.agentes : [];
+      const chips = agents.map(a => `<span class="tag" aria-hidden="true">${escapeValue(a.name || 'Cliente')}</span>`).join('');
+      return `<article class="preset-card">
+        <div class="preset-card-head">
+          <h4 class="preset-name">${escapeValue(preset.nome)}</h4>
+          <p class="preset-desc">${escapeValue(preset.descricao)}</p>
+        </div>
+        <div class="preset-cast">${chips}</div>
+        <button type="button" class="btn btn-secondary" data-apply-preset="${escapeValue(preset.id)}" aria-label="Aplicar mesa '${escapeValue(preset.nome)}'" ${full ? 'disabled' : ''}>Aplicar</button>
+      </article>`;
+    }).join('');
+
+    container.innerHTML = `<div class="presets-section">
+      <h3>Mesas prontas</h3>
+      <p class="muted">Escolha um elenco pré-montado para adicionar ao balcão.</p>
+      ${cards}
+    </div>`;
+  }
+
+  function applyPreset(presetId) {
+    const state = Boteco.state;
+    if (!state || !defaults || !defaults.createPresets || !defaults.sanitizeAgent) return false;
+
+    const preset = (defaults.createPresets() || []).find(p => p.id === presetId);
+    if (!preset) return false;
+
+    const agents = state.config.agents || [];
+    if (agents.length >= C.LIMITS.MAX_CLIENTS) {
+      showConfigStatus(`Elenco cheio (máx. ${C.LIMITS.MAX_CLIENTS}). Remova um cliente antes de aplicar uma mesa pronta.`, true);
+      return false;
+    }
+
+    const sanitized = (preset.agentes || []).map(a => defaults.sanitizeAgent(a)).filter(Boolean);
+    const space = C.LIMITS.MAX_CLIENTS - agents.length;
+    const toAdd = sanitized.slice(0, space);
+    agents.push(...toAdd);
+
+    renderClients();
+    renderLobbySummary();
+    renderLobbyChecklist();
+    persistConfig();
+
+    const added = toAdd.length;
+    if (added > 0) {
+      showConfigStatus(`Mesa "${preset.nome}" aplicada (${added} cliente${added !== 1 ? 's' : ''} adicionado${added !== 1 ? 's' : ''}).`, false);
+    } else {
+      showConfigStatus(`Não foi possível adicionar a mesa "${preset.nome}" (elenco cheio).`, true);
+    }
+    return true;
   }
 
   function refreshClientAvatar(index) {
@@ -854,6 +921,86 @@
           input.blur();
         }
       });
+      keysContainer.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-test-key]');
+        if (!button) return;
+        const provider = button.dataset.testKey;
+        const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
+        if (!info || info.direct.keyOptional) return;
+
+        const statusEl = document.getElementById('key-status-' + provider);
+        const key = storage && storage.getProviderKey ? storage.getProviderKey(provider) : '';
+        if (!key) {
+          showKeysStatus(`Informe a chave de ${info.label} antes de testar.`, true);
+          return;
+        }
+
+        const callDirectFn = Boteco.chat && Boteco.chat.direct && Boteco.chat.direct.callDirect;
+        if (!callDirectFn) {
+          showKeysStatus('Cliente de IA não carregado. Recarregue a página.', true);
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Testando…';
+        button.setAttribute('aria-busy', 'true');
+        if (statusEl) {
+          statusEl.textContent = 'Testando…';
+          statusEl.classList.remove('is-saved', 'is-ok', 'is-error');
+          statusEl.classList.add('is-testing');
+        }
+        showKeysStatus('');
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+
+        try {
+          const firstModel = (info.models && info.models[0]) ? info.models[0].id : '';
+          const payload = {
+            provider,
+            model: firstModel,
+            message: 'teste de conexão',
+            agent: { id: 'test-connection', personality: '' },
+            history: [],
+            cast: []
+          };
+          const reply = await callDirectFn(payload, { signal: controller.signal, timeoutMs: 10000 });
+          button.textContent = '✓ OK';
+          if (statusEl) {
+            statusEl.textContent = '✓ válida';
+            statusEl.classList.remove('is-testing', 'is-error');
+            statusEl.classList.add('is-ok');
+          }
+          showKeysStatus(`Chave do ${info.label} validada com sucesso`, false);
+        } catch (error) {
+          let msg = error && error.message ? String(error.message) : 'Falha ao testar conexão.';
+          if (key) msg = msg.split(key).join('***');
+          if (statusEl) {
+            statusEl.textContent = msg;
+            statusEl.classList.remove('is-testing', 'is-ok');
+            statusEl.classList.add('is-error');
+          }
+          showKeysStatus(msg, true);
+        } finally {
+          clearTimeout(timer);
+          button.disabled = false;
+          button.textContent = 'Testar';
+          button.removeAttribute('aria-busy');
+          if (statusEl) {
+            statusEl.classList.remove('is-testing');
+          }
+        }
+      });
+    }
+
+    const presetsContainer = document.getElementById('presets-container');
+    if (presetsContainer) {
+      presetsContainer.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-apply-preset]');
+        if (!button) return;
+        if (button.disabled) return;
+        applyPreset(button.dataset.applyPreset);
+      });
     }
 
     if (rememberKeys) {
@@ -910,6 +1057,7 @@
     renderClients();
     renderBarman();
     renderProviderKeys(true);
+    renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
   }
@@ -921,6 +1069,8 @@
     renderBarman,
     renderLobbySummary,
     renderLobbyChecklist,
+    renderPresets,
+    applyPreset,
     avatarSVG,
     addClient,
     removeClient,

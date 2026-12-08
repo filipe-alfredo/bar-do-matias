@@ -1263,6 +1263,8 @@ details.appearance[open] > summary::before { content: '−'; }
 .provider-key-control input { flex: 1 1 210px; min-width: 0; }
 .provider-key-status { color: var(--amber-deep); font-size: 0.7rem; white-space: nowrap; }
 .provider-key-status.is-saved { color: var(--teal); }
+.provider-key-status.is-ok { color: var(--teal); }
+.provider-key-status.is-error { color: var(--vermillion); }
 
 .callout {
   margin: 14px 0;
