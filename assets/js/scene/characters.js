@@ -6,6 +6,15 @@
 
   let ctxRef = null;
 
+  // Ancora canonica (unica fonte): sprite desenhado em drawImage(-100,62,200,480),
+  // logo local = SVG + 62. Hem SVG246-260 -> local 308-322 (assento/quadril ~316);
+  // sola frontal SVG476 -> 538; sola de perfil ajustada p/ SVG476 -> 538.
+  const SPRITE_OFFSET_Y = 62;
+  const SEAT_LOCAL_Y = 316;
+  const SOLE_LOCAL_Y = 538;
+  const FLOOR_Y = 675;
+  const ANCHORS = { SPRITE_OFFSET_Y, SEAT_LOCAL_Y, SOLE_LOCAL_Y, FLOOR_Y, SEAT_Y: SEAT_LOCAL_Y };
+
   // Sprite SVG do corpo (clientes em pé, desenhados sobre o balcão).
   // O template usa tokens de cor; cada combinação é renderizada uma vez
   // num canvas offscreen e cacheada (data: URI é permitido pela CSP).
@@ -47,7 +56,7 @@
   const BODY_SVG_PROFILE = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M96 430 L124 430 L140 448 Q144 460 132 462 L98 462 Z" fill="__SHOE_DARK__"/>',
+    '<path d="M96 430 L124 430 L140 448 Q144 460 132 472 L98 472 Z" fill="__SHOE_DARK__"/>',
     '<path d="M104 270 L126 274 L124 432 L102 432 Z" fill="__PANTS_DARK__"/>',
     '<path d="M92 246 L150 258 L148 288 L94 280 Z" fill="__PANTS_DARK__"/>',
     '<path d="M70 70 L88 74 C84 120 84 170 88 214 L74 218 C68 170 66 120 70 70 Z" fill="__SHIRT_DARK__"/>',
@@ -60,7 +69,7 @@
     '<path d="M96 248 L166 260 L164 292 L98 284 Z" fill="__PANTS__"/>',
     '<path d="M140 268 L168 272 L164 434 L138 434 Z" fill="__PANTS__"/>',
     '<ellipse cx="156" cy="278" rx="10" ry="8" fill="#000000" fill-opacity="0.12"/>',
-    '<path d="M138 434 L168 434 L186 450 Q192 464 178 466 L138 466 Z" fill="__SHOE__"/>',
+    '<path d="M138 434 L168 434 L186 450 Q192 464 178 476 L138 476 Z" fill="__SHOE__"/>',
     '<path d="M102 34 Q114 48 128 40 L126 54 Q112 60 102 46 Z" fill="#000000" fill-opacity="0.18"/>',
     '<path d="M118 62 L138 72 C140 112 138 152 134 186 L114 182 C116 142 117 102 118 62 Z" fill="__SHIRT_DARK__"/>',
     '<path d="M116 184 L134 188 C134 206 135 224 134 240 L118 238 C116 222 115 202 116 184 Z" fill="__SKIN__"/>',
@@ -68,42 +77,11 @@
     '</g></svg>'
   ].join('');
 
-  // Pose BACK (cliente de costas): mesma silhueta da frontal, detalhes trocados
-  // (gola, junta dos ombros, costura central, bolsos traseiros, saltos).
-  // Pose BACK SENTADA (cliente de costas para a câmera, sentado): pernas
-  // dobradas como na frontal, torso de costas (gola, junta dos ombros,
-  // costura central, bolsos traseiros) e mãos sobre os joelhos.
-  const BODY_SVG_BACK = [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
-    '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M56 318 L84 318 L82 438 L58 438 Z" fill="__PANTS__"/>',
-    '<path d="M116 318 L144 318 L142 438 L118 438 Z" fill="__PANTS_DARK__"/>',
-    '<path d="M54 248 L96 248 L90 322 L52 322 Z" fill="__PANTS__"/>',
-    '<path d="M104 248 L146 248 L148 322 L110 322 Z" fill="__PANTS_DARK__"/>',
-    '<ellipse cx="70" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.14"/>',
-    '<ellipse cx="130" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.20"/>',
-    '<path d="M52 438 L88 438 L90 462 Q90 476 72 476 L56 476 Q44 470 48 456 Z" fill="__SHOE__"/>',
-    '<path d="M112 438 L148 438 L152 456 Q156 470 144 476 L128 476 Q110 476 110 462 Z" fill="__SHOE_DARK__"/>',
-    '<path d="M54 460 L86 460 L86 476 L54 476 Z" fill="#000000" fill-opacity="0.30"/>',
-    '<path d="M114 460 L146 460 L146 476 L114 476 Z" fill="#000000" fill-opacity="0.30"/>',
-    '<path d="M100 34 C 74 34 48 40 36 54 C 28 72 30 124 34 168 L 52 168 C 50 198 50 224 54 246 Q 100 260 146 246 C 150 224 150 198 148 168 L 166 168 C 170 124 172 72 164 54 C 152 40 126 34 100 34 Z" fill="__SHIRT__"/>',
-    '<path d="M54 244 Q100 258 146 244" stroke="#000000" stroke-opacity="0.18" stroke-width="3" fill="none"/>',
-    '<path d="M44 84 Q100 108 156 84" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
-    '<path d="M100 48 L100 244" stroke="#000000" stroke-opacity="0.14" stroke-width="2" fill="none"/>',
-    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SHIRT__"/>',
-    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SHIRT__"/>',
-    '<path d="M38 218 L52 218 L64 282 L50 288 Z" fill="__SKIN__"/>',
-    '<path d="M148 218 L162 218 L150 288 L136 282 Z" fill="__SKIN__"/>',
-    '<ellipse cx="66" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
-    '<ellipse cx="134" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
-    '<path d="M62 262 L92 262 L90 298 L64 298 Z" fill="#000000" fill-opacity="0.12"/>',
-    '<path d="M108 262 L138 262 L136 298 L110 298 Z" fill="#000000" fill-opacity="0.12"/>',
-    '<path d="M86 8 L114 8 L114 36 Q100 44 86 36 Z" fill="__SKIN__"/>',
-    '<path d="M84 36 Q100 54 116 36 L114 52 Q100 64 86 52 Z" fill="#000000" fill-opacity="0.25"/>',
-    '</g></svg>'
-  ].join('');
-
-  const BODY_SVG_BY_POSE = { front: BODY_SVG, profile: BODY_SVG_PROFILE, back: BODY_SVG_BACK };
+  const BODY_SVG_PROFILE_L = BODY_SVG_PROFILE.replace('<g stroke-linejoin', '<g transform="translate(200,0) scale(-1,1)" stroke-linejoin');
+  // Gramatica fechada: front / profile_r / profile_l / seat34 (hero falando).
+  // seat34 reutiliza o torso frontal com ombros deslocados (ver drawBody) e
+  // head_34 procedural (feicoes deslocadas) — limitacao documentada no harness.
+  const BODY_SVG_BY_POSE = { front: BODY_SVG, seat34: BODY_SVG, profile_r: BODY_SVG_PROFILE, profile_l: BODY_SVG_PROFILE_L, profile: BODY_SVG_PROFILE };
 
   const bodySpriteCache = new Map();
 
@@ -111,14 +89,14 @@
     return color && color.darken ? color.darken(hex, amt) : hex;
   }
 
-  function getBodySprite(shirt, skin, pose) {
+  function getBodySprite(shirt, skin, pose, pantsToken) {
     const poseName = BODY_SVG_BY_POSE[pose] ? pose : 'front';
     const shirtDark = darken(shirt, 0.22);
-    const pants = darken(shirt, 0.55);
-    const pantsDark = darken(shirt, 0.70);
-    const shoe = darken(shirt, 0.72);
-    const shoeDark = darken(shirt, 0.85);
-    const key = shirt + '|' + skin + '|' + poseName;
+    const pants = (typeof pantsToken === 'string' && /^#[0-9a-f]{6}$/i.test(pantsToken)) ? pantsToken : darken(shirt, 0.55);
+    const pantsDark = darken(pants, 0.28);
+    const shoe = darken(pants, 0.45);
+    const shoeDark = darken(pants, 0.65);
+    const key = shirt + '|' + skin + '|' + pants + '|' + poseName;
     let rec = bodySpriteCache.get(key);
     if (rec) return rec;
     const svg = BODY_SVG_BY_POSE[poseName]
@@ -142,8 +120,9 @@
         rec.ready = true;
         // Prefetch das outras poses para não piscar fallback ao virar pela 1ª vez.
         if (poseName === 'front') {
-          getBodySprite(shirt, skin, 'profile');
-          getBodySprite(shirt, skin, 'back');
+          getBodySprite(shirt, skin, 'profile_r', pantsToken);
+          getBodySprite(shirt, skin, 'profile_l', pantsToken);
+          getBodySprite(shirt, skin, 'seat34', pantsToken);
         }
       } catch (e) {
         rec.ready = false;
@@ -248,23 +227,34 @@
 
   function drawBody(char, v, pose) {
     const ctx = getContext();
-    const front = pose === 'front';
+    const normPose = pose === 'profile' ? 'profile_r' : pose;
+    const front = normPose === 'front' || normPose === 'seat34';
 
     // Clientes (em pé, sobre o balcão): corpo em sprite SVG por pose, com
     // proporções naturais. Enquanto o sprite carrega, desenha um torso curto
     // de fallback na largura da pose (sem espremer nunca o desenho inteiro).
     if (!char.isBarman) {
-      const rec = getBodySprite(v.shirtColor, v.skinColor, pose);
+      const rec = getBodySprite(v.shirtColor, v.skinColor, normPose, v.pantsColor);
       if (rec.ready && rec.canvas) {
-        ctx.drawImage(rec.canvas, -100, 62, 200, 480);
+        ctx.drawImage(rec.canvas, -100, SPRITE_OFFSET_Y, 200, 480);
+        if (normPose === 'seat34') {
+          // Ombros do 3/4 hero: sombra/luz CENTRADAS sobre os ombros do torso
+          // (local ±64), nunca fora da silhueta do sprite [-100,100].
+          ctx.fillStyle = 'rgba(0,0,0,0.16)';
+          ctx.beginPath(); ctx.ellipse(42, 152, 20, 42, 0.18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.10)';
+          ctx.beginPath(); ctx.ellipse(-40, 152, 18, 38, -0.15, 0, Math.PI * 2); ctx.fill();
+        }
         return;
       }
       const fb = ctx.createLinearGradient(0, 84, 0, 250);
       fb.addColorStop(0, v.shirtColor);
       fb.addColorStop(1, darken(v.shirtColor, 0.5));
       ctx.fillStyle = fb;
+      const mirroredFallback = normPose === 'profile_l';
+      if (mirroredFallback) { ctx.save(); ctx.scale(-1, 1); }
       ctx.beginPath();
-      if (pose === 'profile') {
+      if (normPose.startsWith('profile')) {
         ctx.moveTo(-18, 250);
         ctx.bezierCurveTo(-20, 150, -6, 92, 16, 88);
         ctx.bezierCurveTo(38, 92, 48, 130, 48, 250);
@@ -276,8 +266,22 @@
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = darken(v.skinColor, 0.08);
-      if (pose === 'profile') ctx.fillRect(4, 58, 18, 36);
+      if (normPose.startsWith('profile')) ctx.fillRect(4, 58, 18, 36);
       else ctx.fillRect(-10, 58, 20, 36);
+      // Fallback sentado completo (pernas dobradas + sapatos na sola local 538),
+      // nao torso truncado: vale enquanto o sprite SVG ainda carrega.
+      ctx.fillStyle = darken(v.pantsColor || v.shirtColor, 0.05);
+      if (normPose.startsWith('profile')) {
+        ctx.fillRect(-6, 300, 44, 180); ctx.fillRect(10, 300, 150, 26);
+        ctx.fillStyle = darken(v.pantsColor || v.shirtColor, 0.4);
+        ctx.beginPath(); ctx.ellipse(58, 518, 28, 20, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillRect(-52, 300, 38, 190); ctx.fillRect(14, 300, 38, 190);
+        ctx.fillRect(-52, 290, 104, 34);
+        ctx.fillStyle = darken(v.pantsColor || v.shirtColor, 0.4);
+        ctx.beginPath(); ctx.ellipse(-32, 518, 24, 20, 0, 0, Math.PI * 2); ctx.ellipse(32, 518, 24, 20, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      if (mirroredFallback) ctx.restore();
       return;
     }
 
@@ -459,6 +463,16 @@
       ctx.beginPath();
       ctx.arc(25, 176, 5, 0, Math.PI * 2);
       ctx.fill();
+      // Bracos pousados no balcao (Matias frontal): antebracos convergindo p/
+      // maos perto da linha do tampo (local ~182; balcao desenhado depois corta o resto).
+      ctx.strokeStyle = color && color.darken ? color.darken(v.shirtColor, 0.18) : v.shirtColor;
+      ctx.lineWidth = 22; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-84, 138); ctx.quadraticCurveTo(-58, 168, -26, 182);
+      ctx.moveTo(84, 138); ctx.quadraticCurveTo(58, 168, 26, 182);
+      ctx.stroke();
+      ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.08) : v.skinColor;
+      ctx.beginPath(); ctx.ellipse(-22, 184, 13, 9, -0.2, 0, Math.PI * 2); ctx.ellipse(22, 184, 13, 9, 0.2, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -737,7 +751,7 @@
   // Cabeça em PERFIL (olhando para a direita da tela): pose autorada, não
   // espremida. Nariz quebra a silhueta externa; um olho, uma orelha, boca
   // de perfil. Largura nuca->nariz ~86 un. locais (vs 92 da frente).
-  function drawHeadProfile(char, v, t, ph) {
+  function drawHeadProfileRight(char, v, t, ph) {
     const ctx = getContext();
     const cx = 6;
     const skinDark = color && color.darken ? color.darken(v.skinColor, 0.3) : v.skinColor;
@@ -985,86 +999,39 @@
     }
   }
 
-  function drawHeadBack(v) {
+  function drawHeadProfile(char, v, t, ph, dir) {
+    if (dir && dir < 0) {
+      const ctx = getContext();
+      ctx.save(); ctx.scale(-1, 1); drawHeadProfileRight(char, v, t, ph); ctx.restore();
+    } else drawHeadProfileRight(char, v, t, ph);
+  }
+
+  // head_34 procedural simples: feicoes deslocadas (hero falando em 3/4).
+  function drawHead34(char, v, t, ph) {
     const ctx = getContext();
-    const bald = v.hairStyle === 'bald';
-    if (v.hairStyle !== 'long' && v.hairStyle !== 'curly') {
-      ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.06) : v.skinColor;
-      ctx.beginPath(); ctx.ellipse(-44, 28, 8, 13, -0.12, 0, Math.PI * 2); ctx.ellipse(44, 28, 8, 13, 0.12, 0, Math.PI * 2); ctx.fill();
-    }
-    if (bald) {
-      const g = ctx.createRadialGradient(0, 10, 10, 0, 20, 60);
-      g.addColorStop(0, v.skinColor);
-      g.addColorStop(1, color && color.darken ? color.darken(v.skinColor, 0.3) : v.skinColor);
-      ctx.fillStyle = g;
-    } else {
-      ctx.fillStyle = v.hairColor;
-    }
-    ctx.beginPath(); ctx.ellipse(0, 20, 47, 57, 0, 0, Math.PI * 2); ctx.fill();
-    if (!bald) {
-      ctx.beginPath(); hairCapPath(); ctx.closePath(); ctx.fill();
-      if (v.hairStyle === 'long') { longBackPath(); ctx.fill(); }
-      else if (v.hairStyle === 'curly') drawCurlies(true);
-      else if (v.hairStyle === 'spiky') drawSpikes();
-    }
-    if (v.hairStyle !== 'long') {
-      ctx.fillStyle = 'rgba(0,0,0,.2)';
-      ctx.beginPath(); ctx.ellipse(0, 58, 32, 16, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    if (!bald) {
-      ctx.strokeStyle = 'rgba(255,255,255,.09)';
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * 14, -34);
-        ctx.quadraticCurveTo(i * 19, 20, i * 14, v.hairStyle === 'long' ? 100 : 56);
-        ctx.stroke();
-      }
-    }
-    if (v.hasBeret) {
-      // Boina vista de costas (versão simplificada, espelhada): evita o popping ao virar.
-      ctx.save();
-      ctx.translate(0, -28);
-      ctx.scale(-1, 1);
-      ctx.rotate(-0.07);
-      ctx.translate(0, 28);
-      const backGrad = ctx.createLinearGradient(0, -64, 0, -14);
-      backGrad.addColorStop(0, '#565e64');
-      backGrad.addColorStop(0.55, '#34393d');
-      backGrad.addColorStop(1, '#232629');
-      ctx.beginPath();
-      ctx.moveTo(-47, -22);
-      ctx.bezierCurveTo(-50, -40, -34, -58, -10, -62);
-      ctx.bezierCurveTo(12, -65, 36, -58, 46, -42);
-      ctx.bezierCurveTo(52, -48, 58, -34, 56, -27);
-      ctx.bezierCurveTo(54, -20, 48, -17, 40, -16);
-      ctx.bezierCurveTo(16, -23, -22, -26, -47, -22);
-      ctx.closePath();
-      ctx.fillStyle = backGrad;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(-45, -25);
-      ctx.bezierCurveTo(-22, -33, 22, -33, 45, -25);
-      ctx.bezierCurveTo(46, -18, 44, -12, 38, -9);
-      ctx.bezierCurveTo(18, -15, -18, -15, -38, -9);
-      ctx.bezierCurveTo(-44, -12, -46, -18, -45, -25);
-      ctx.closePath();
-      ctx.fillStyle = '#222528';
-      ctx.fill();
-      ctx.restore();
-    }
+    ctx.save(); ctx.translate(6, 1); drawHeadFront(char, v, t, ph); ctx.restore();
   }
 
   // Pose discreta a partir do valor contínuo de giro (1=frente, 0=costas),
   // com histerese: a feição só troca ao cruzar a banda, sem flicker quando o
   // idle estaciona perto de um alvo (0.62/0.72). Sem scale-X em nenhum grupo.
-  function poseForValue(k, prev) {
+  // UMA fonte de pose: turn continuo -> pose fechada, SEM costas.
+  // >=0.70 frente; abaixo = perfil (dir -1 esquerda / +1 direita; default direita).
+  function poseForValue(k, prev, dir) {
     const val = (typeof k === 'number' && isFinite(k)) ? Math.max(0, Math.min(1, k)) : 1;
-    if (prev === 'front') return val < 0.70 ? 'profile' : 'front';
-    if (prev === 'profile') return val > 0.82 ? 'front' : (val < 0.32 ? 'back' : 'profile');
-    if (prev === 'back') return val > 0.40 ? 'profile' : 'back';
-    return val >= 0.82 ? 'front' : (val >= 0.38 ? 'profile' : 'back');
+    let prof = 'profile_r';
+    if (dir && dir < 0) prof = 'profile_l';
+    else if ((dir === undefined || dir === null) && prev === 'profile_l') prof = 'profile_l';
+    if (prev === 'front' || prev === 'seat34') return val < 0.70 ? prof : 'front';
+    if (prev && String(prev).startsWith('profile')) return val > 0.82 ? 'front' : prof;
+    return val >= 0.70 ? 'front' : prof;
+  }
+
+  function poseForCharacter(char) {
+    if (!char || char.isBarman) return 'front';
+    const speaking = (char.faceUntil || 0) > Date.now() || (char.currentMessage && Date.now() < (char.messageTimeout || 0));
+    if (speaking) return 'seat34';
+    return poseForValue(char.turn, char._bodyPose, char.facingDir);
   }
 
   function drawCharacter(ctx, char) {
@@ -1075,11 +1042,11 @@
     const t = performance.now() / 1000;
     const ph = char.phase || 0;
 
-    // Matias nunca vira de lado/costas — sempre de frente, independentemente
-    // de valores antigos de turn/headTurn ou de reduced-motion.
-    const headPose = char.isBarman ? 'front' : poseForValue(char.headTurn || 0, char._headPose);
+    // Matias nunca vira de lado/costas — sempre de frente. Clientes: UMA pose
+    // (corpo deriva cabeca; cabin falando = seat34/head34 hero).
+    const bodyPose = poseForCharacter(char);
+    const headPose = bodyPose === 'seat34' ? 'head34' : bodyPose;
     char._headPose = headPose;
-    const bodyPose = char.isBarman ? 'front' : poseForValue(char.turn || 0, char._bodyPose);
     if (bodyPose !== char._bodyPose) {
       char._bodyPoseFrom = char._bodyPose;
       char._bodyPoseTo = bodyPose;
@@ -1089,12 +1056,20 @@
 
     c.save();
     c.translate(char.x, char.y);
-    c.translate(0, Math.sin(t * 1.6 + ph) * 3);
-    c.rotate(Math.sin(t * 0.7 + ph) * 0.012);
-    c.scale(char.scale || 1, char.scale || 1);
+    const sc0 = char.scale || 1;
+    if (!char.isBarman) {
+      // Sway pivotando no assento (local 316): quadril/pes nao deslizam.
+      c.translate(0, SEAT_LOCAL_Y * sc0);
+      c.rotate(Math.sin(t * 0.7 + ph) * 0.008);
+      c.translate(0, -SEAT_LOCAL_Y * sc0);
+    } else {
+      c.translate(0, Math.sin(t * 1.6 + ph) * 1.5);
+      c.rotate(Math.sin(t * 0.7 + ph) * 0.010);
+    }
+    c.scale(sc0, sc0);
 
     // Cabelo comprido atrás do corpo (frente/costas): folha única, sem scale.
-    if (headPose !== 'profile' && v.hairStyle === 'long' && !v.hasBeret) {
+    if (!String(headPose).startsWith('profile') && v.hairStyle === 'long' && !v.hasBeret) {
       c.fillStyle = color && color.darken ? color.darken(v.hairColor, 0.06) : v.hairColor;
       longBackPath();
       c.fill();
@@ -1121,8 +1096,8 @@
 
     // Pescoço por pose (largura/posição autoradas, sem scale).
     c.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.06) : (v.skinColor || '#c68642');
-    if (headPose === 'profile') {
-      roundRect(c, -2, 56, 18, 26, 6);
+    if (String(headPose).startsWith('profile')) {
+      roundRect(c, headPose === 'profile_l' ? -16 : -2, 56, 18, 26, 6);
     } else {
       roundRect(c, -10, 58, 20, 22, 6);
     }
@@ -1137,8 +1112,9 @@
     c.translate(idleLook * 2, 0);
     c.rotate(!char.isBarman && nod > 0.85 ? idleLook * 0.02 : 0);
     if (headPose === 'front') drawHeadFront(char, v, t, ph);
-    else if (headPose === 'profile') drawHeadProfile(char, v, t, ph);
-    else drawHeadBack(v);
+    else if (headPose === 'head34') drawHead34(char, v, t, ph);
+    else if (String(headPose).startsWith('profile')) drawHeadProfile(char, v, t, ph, headPose === 'profile_l' ? -1 : 1);
+    else drawHeadFront(char, v, t, ph);
     c.restore();
     c.restore();
   }
@@ -1157,17 +1133,16 @@
       } else if (speaking) {
         w = 1;
       } else {
-        // Clientes em idle: viram para frente (mostrar cara), para o lado/perfil e raramente de costas.
+        // Idle: frente ou perfil (nunca costas). Perfil olha p/ o centro/vizinho.
         const cycle = Math.sin(t * 0.24 + ph * 1.3);
-        const cycle2 = Math.sin(t * 0.09 + ph * 0.7);
-        w = (cycle > 0.1) ? 1 : (cycle2 > -0.2 ? 0.62 : 0.18);
+        w = (cycle > 0.1) ? 1 : 0.62;
+        c.facingDir = ((c.x || 640) <= 640) ? 1 : -1;
       }
-      c.headTurn = c.headTurn ?? w;
-      c.turn = c.turn ?? w;
-      c.headTurn += (w - c.headTurn) * Math.min(1, (dt || 0) * 2.4);
-      c.turn += (w - c.turn) * Math.min(1, (dt || 0) * 2.0);
-      if (Math.abs(w - c.headTurn) < 0.01) c.headTurn = w;
+      if (c.turn === undefined || c.turn === null) c.turn = 1;
+      // Unico relogio: cabeca deriva do corpo.
+      c.turn += (w - c.turn) * Math.min(1, (dt || 0) * 2.2);
       if (Math.abs(w - c.turn) < 0.01) c.turn = w;
+      c.headTurn = c.turn;
     });
   }
 
@@ -1182,5 +1157,5 @@
   }
 
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.characters = { drawCharacter, updateFacing, faceTargets, setContext, poseForValue };
+  Boteco.scene.characters = { drawCharacter, updateFacing, faceTargets, setContext, poseForValue, poseForCharacter, ANCHORS, SEAT_LOCAL_Y, SOLE_LOCAL_Y, SPRITE_OFFSET_Y, FLOOR_Y };
 })(window.Boteco = window.Boteco || {});

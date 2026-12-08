@@ -69,7 +69,7 @@
     ctx.textBaseline = 'middle';
 
     chars.forEach(c => {
-      const nameLabel = c.name || 'Matias';
+      const nameLabel = (c.name && String(c.name).trim()) || (c.isBarman ? 'Matias' : 'Cliente');
       const isHovered = hoveredId && c.id === hoveredId;
       const isOpen = detailId && c.id === detailId;
       // Pill minúscula: só o nome, bem reduzido.
@@ -77,7 +77,7 @@
       const padX = px(10);
       const h = px(22);
       const radius = h / 2;
-      const btnSize = px(20);
+      const btnSize = px(28);
       const btnGap = px(5);
 
       ctx.font = `600 ${nameSize}px "Inter", sans-serif`;
@@ -93,7 +93,7 @@
       // Clientes: no chão.
       const yBase = c.isBarman
         ? (c.y || 0) + 128 * (c.scale || 1)
-        : (c.y || 0) + 238 * (c.scale || 1);
+        : (c.y || 0) + 538 * (c.scale || 1) + 8; // abaixo da sola, fora do tronco
       const y = clamp(yBase, minY, maxY);
       const x = baseX;
       const btnX = baseX + pillW + btnGap;
@@ -137,7 +137,7 @@
 
       // Guarda bounds para hit-test.
       c.__tagBounds = { x, y, w: pillW, h };
-      c.__infoBtnBounds = { x: btnX - px(6), y: btnY - px(6), w: btnSize + px(12), h: btnSize + px(12) };
+      c.__infoBtnBounds = { x: btnX - px(4), y: btnY - px(4), w: btnSize + px(8), h: btnSize + px(8) };
     });
     ctx.restore();
   }
@@ -195,7 +195,7 @@
     const visibleText = char.currentMessage.slice(0, visibleLength);
     ctx.save();
     const bx = char.x;
-    const by = char.y - 62 - (char.bubbleLift || 0);
+    const by = char.y - 72 * (char.scale || 1) - (char.bubbleLift || 0);
     const k = clamp(0.95 / vp.scale, 0.7, 1.1);
     const maxWidth = Math.min(340 * k, vp.visW - 24);
     const padding = 18 * k;
@@ -274,7 +274,7 @@
       const left = x - 78 * s;
       const right = x + 78 * s;
       const top = y - 115 * s;
-      const bottom = y + 295 * s;
+      const bottom = y + 580 * s;
       const inBody = sceneX >= left && sceneX <= right && sceneY >= top && sceneY <= bottom;
       const tb = c.__tagBounds;
       const inTag = tb && sceneX >= tb.x && sceneX <= tb.x + tb.w && sceneY >= tb.y && sceneY <= tb.y + tb.h;
@@ -308,16 +308,16 @@
   function drawCharacterDetail(ctx, canvas, characters) {
     const state = Boteco.state;
     const detailId = state ? state.detailCharacterId : null;
-    if (!detailId) { if (state) state.detailCardBounds = null; return; }
+    if (!detailId) { if (state) { state.detailCardBounds = null; state.talkButtonBounds = null; } return; }
     const chars = Array.isArray(characters) ? characters : [];
     const char = chars.find(c => c.id === detailId);
-    if (!char) { if (state) state.detailCardBounds = null; return; }
+    if (!char) { if (state) { state.detailCardBounds = null; state.talkButtonBounds = null; } return; }
 
     const vp = currentViewport();
     const inv = 1 / (vp.scale || 1);
     const px = n => n * inv;
 
-    const name = char.name || 'Matias';
+    const name = (char.name && String(char.name).trim()) || (char.isBarman ? 'Matias' : 'Cliente');
     const model = char.model ? getShortModelName(char.model) : '—';
     const skills = Array.isArray(char.skills) ? char.skills.filter(Boolean) : [];
     const drunk = Math.max(0, Math.min(100, Number(char.drunk) || 0));
@@ -364,6 +364,7 @@
     h += px(14) + chipLines * (skillChipH + chipGap) - chipGap; // skills
     h += px(12);
     h += px(14) + px(18); // embriaguez
+    h += px(10) + px(28); // acao Falar com
     h += pad;
 
     // Posicionar ao lado do personagem (prefere direita).
@@ -473,6 +474,20 @@
       roundRect(ctx, x + pad, cy, fillW, barH, barH / 2);
       ctx.fill();
     }
+    cy += px(18);
+    // Acao "Falar com {nome}": direciona o target-select (bounds p/ renderer).
+    const talkLabel = 'Falar com ' + name;
+    ctx.font = `600 ${valueSize}px "Inter", sans-serif`;
+    const talkW = Math.min(innerW, ctx.measureText(talkLabel).width + pad * 2);
+    const talkX = x + pad; const talkY = cy; const talkH = px(28);
+    ctx.fillStyle = 'rgba(201,162,74,0.22)';
+    roundRect(ctx, talkX, talkY, talkW, talkH, px(8)); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,207,139,0.7)'; ctx.lineWidth = 1.2;
+    roundRect(ctx, talkX, talkY, talkW, talkH, px(8)); ctx.stroke();
+    ctx.fillStyle = '#ffe3b4'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillText(talkLabel, talkX + talkW / 2, talkY + talkH / 2);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'top';
+    if (state) state.talkButtonBounds = { x: talkX, y: talkY, w: talkW, h: talkH, id: char.id };
 
     // Conector sutil para o personagem
     const cx = (char.x || 0);

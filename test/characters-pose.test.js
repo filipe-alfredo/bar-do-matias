@@ -29,31 +29,33 @@ function loadCharacters() {
   return sandbox.Boteco;
 }
 
-test('poseForValue: thresholds iniciais frente/perfil/costas', () => {
+test('poseForValue: thresholds frente/perfil (nunca costas)', () => {
   const { poseForValue } = loadCharacters().scene.characters;
   assert.equal(poseForValue(1), 'front');
   assert.equal(poseForValue(0.9), 'front');
-  assert.equal(poseForValue(0.62), 'profile');
-  assert.equal(poseForValue(0.5), 'profile');
-  assert.equal(poseForValue(0.18), 'back');
-  assert.equal(poseForValue(0), 'back');
+  assert.equal(poseForValue(0.62), 'profile_r');
+  assert.equal(poseForValue(0.5), 'profile_r');
+  assert.equal(poseForValue(0.18), 'profile_r');
+  assert.equal(poseForValue(0), 'profile_r');
+  assert.equal(poseForValue(0.5, null, -1), 'profile_l');
   assert.equal(poseForValue(undefined), 'front');
   assert.equal(poseForValue(2), 'front');
+  for (const v of [0, 0.18, 0.5, 0.62, 1]) assert.notEqual(poseForValue(v), 'back');
 });
 
-test('poseForValue: histerese não oscila perto dos alvos de idle', () => {
+test('poseForValue: histerese não oscila perto dos alvos de idle (sem costas)', () => {
   const { poseForValue } = loadCharacters().scene.characters;
   // Saindo da frente: só vira perfil abaixo de 0.70.
   assert.equal(poseForValue(0.75, 'front'), 'front');
-  assert.equal(poseForValue(0.69, 'front'), 'profile');
-  // Em perfil: volta à frente só acima de 0.82; costas só abaixo de 0.32.
-  assert.equal(poseForValue(0.80, 'profile'), 'profile');
-  assert.equal(poseForValue(0.83, 'profile'), 'front');
-  assert.equal(poseForValue(0.33, 'profile'), 'profile');
-  assert.equal(poseForValue(0.31, 'profile'), 'back');
-  // De costas: volta ao perfil só acima de 0.40.
-  assert.equal(poseForValue(0.39, 'back'), 'back');
-  assert.equal(poseForValue(0.41, 'back'), 'profile');
+  assert.equal(poseForValue(0.69, 'front'), 'profile_r');
+  // Em perfil: volta à frente só acima de 0.82; nunca vira costas.
+  assert.equal(poseForValue(0.80, 'profile_r'), 'profile_r');
+  assert.equal(poseForValue(0.83, 'profile_r'), 'front');
+  assert.equal(poseForValue(0.33, 'profile_r'), 'profile_r');
+  assert.equal(poseForValue(0.31, 'profile_r'), 'profile_r');
+  // Legado 'back' como prev nao ressuscita costas.
+  assert.equal(poseForValue(0.39, 'back'), 'profile_r');
+  assert.equal(poseForValue(0.41, 'back', -1), 'profile_l');
 });
 
 test('fonte sem o squeeze de folha de papel (sem scaleX por cosseno)', () => {
@@ -66,7 +68,7 @@ test('fonte sem o squeeze de folha de papel (sem scaleX por cosseno)', () => {
   assert.ok(src.includes('BODY_SVG_PROFILE'), 'deve existir sprite de corpo em perfil');
 });
 
-test('drawCharacter em perfil/costas/frente nunca usa scaleX < 0.99', () => {
+test('drawCharacter em perfil/frente nunca usa scaleX < 0.99', () => {
   const Boteco = loadCharacters();
   const scaleCalls = [];
   const gradient = { addColorStop() {} };

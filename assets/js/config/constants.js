@@ -138,6 +138,7 @@
   const SKIN_LABELS = ['Muito claro', 'Claro', 'Médio-claro', 'Médio', 'Castanho', 'Castanho escuro', 'Escuro'];
   const HAIR_COLORS = ['#090806', '#2c222b', '#4a3628', '#71635a', '#b7a69e', '#e3ccb8', '#8f2b2b', '#422c1b'];
   const SHIRT_COLORS = ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#1d3557', '#457b9d', '#555555', '#5e548e'];
+  const PANTS_COLORS = ['#3b2f2f', '#264653', '#4a3628', '#2f3e2e', '#3d2b4f', '#5c4a2d'];
   const HAIR_STYLES = ['short', 'long', 'curly', 'bald', 'spiky'];
   const HAIR_NAMED = {
     '#090806': 'Preto',
@@ -174,6 +175,7 @@
     SKIN_LABELS,
     HAIR_COLORS,
     SHIRT_COLORS,
+    PANTS_COLORS,
     HAIR_STYLES,
     HAIR_NAMED,
     BEARD_TYPES,
