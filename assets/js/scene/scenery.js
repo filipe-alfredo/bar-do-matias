@@ -470,7 +470,9 @@
     ctx.translate(x, seatY);
     ctx.scale(s, s);
     const legLen = h / s;
-    // sombra de contato no piso
+    // sombra de contato: projetada sob o assento (sobre a frente do balcao) + no piso
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(0, 10, 62, 10, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath(); ctx.ellipse(0, legLen, 56, 9, 0, 0, Math.PI * 2); ctx.fill();
     // pernas traseiras (mais escuras)
@@ -504,6 +506,25 @@
     ctx.restore();
   }
 
+
+  // Copo sobre o balcao em frente ao cliente (camada simples, apos o cliente).
+  function drawCounterGlass(ctx, x, baseY) {
+    ctx.save(); ctx.translate(x, baseY || 498);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath(); ctx.ellipse(0, 2, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(-10, 0, 10, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0.28)'); g.addColorStop(0.5, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(255,255,255,0.20)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(232,163,61,0.92)';
+    ctx.beginPath(); ctx.moveTo(-7.5, -2); ctx.lineTo(-6, -27); ctx.lineTo(6, -27); ctx.lineTo(7.5, -2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff1cf';
+    ctx.beginPath(); ctx.ellipse(0, -28, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(9, 0); ctx.stroke();
+    ctx.restore();
+  }
+
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawLighting, drawStool };
+  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawLighting, drawStool, drawCounterGlass };
 })(window.Boteco = window.Boteco || {});

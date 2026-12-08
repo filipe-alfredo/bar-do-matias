@@ -74,8 +74,8 @@
 
     if (barman) {
       barman.x = DESIGN_W / 2;
-      barman.y = 250;
-      barman.scale = 1.1;
+      barman.y = 255;
+      barman.scale = 0.98;
       barman.bubbleLift = 0;
       fitBody(barman);
     }
@@ -93,12 +93,12 @@
     const start = n === 1 ? (DESIGN_W / 2 - 170) : (DESIGN_W / 2 - total / 2);
     const fitScale = Math.min(0.98, usable / (n * 190));
 
+    const SCALE_BY_N = [0.80, 0.78, 0.68, 0.58];
     clients.forEach((c, index) => {
       c.x = start + index * spacing;
-      // Clientes SENTADOS em bancos altos no chão: quadril (local ~262) cai
-      // sobre o assento (~y516) e os pés (local ~476) no piso (~y675).
-      c.y = 328;
-      c.scale = Math.max(0.58, Math.min(0.80, fitScale));
+      // Ancora canonica: sola local 538 no piso de design 675; assento local 316.
+      c.scale = Math.max(0.58, Math.min(SCALE_BY_N[Math.min(n, 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
+      c.y = 675 - 538 * c.scale;
       // Com muita gente, alterna a altura das bolhas para não empilhar.
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
@@ -211,6 +211,15 @@
       const btnHit = overlays.infoButtonAtPoint ? overlays.infoButtonAtPoint(pt.x, pt.y, state.activeCharacters) : null;
       if (btnHit) {
         setDetailCharacter(state.detailCharacterId === btnHit.id ? null : btnHit.id);
+        return;
+      }
+      const tb = state.talkButtonBounds;
+      if (tb && pt.x >= tb.x && pt.x <= tb.x + tb.w && pt.y >= tb.y && pt.y <= tb.y + tb.h) {
+        const sel = document.getElementById('target-select');
+        if (sel) sel.value = tb.id;
+        const inp = document.getElementById('chat-input');
+        if (inp && inp.focus) inp.focus();
+        announceScene('Conversa direcionada');
         return;
       }
       // Clique dentro da ficha: mantém aberta. Fora: fecha.
@@ -365,13 +374,15 @@
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
       chars.filter(c => c.zIndex === 1).forEach(c => {
         if (scenery && scenery.drawStool) {
-          // Banco alto no chão: assento sob o quadril (local ~262) e pés no
-          // piso (local ~476) — nunca sobre o balcão.
-          const seatY = c.y + 262 * (c.scale || 1);
-          const floorY = c.y + 476 * (c.scale || 1);
+          const seatY = c.y + 316 * (c.scale || 1);
+          const floorY = c.y + 538 * (c.scale || 1);
           scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
         }
         charsMod.drawCharacter(ctx, c);
+        if (scenery && scenery.drawCounterGlass) {
+          const glassDir = c._bodyPose === 'profile_l' ? -1 : 1;
+          scenery.drawCounterGlass(ctx, c.x + glassDir * 62 * (c.scale || 1), 498);
+        }
       });
     }
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
