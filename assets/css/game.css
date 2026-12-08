@@ -328,6 +328,151 @@ canvas.is-hovering {
 }
 .retry-btn:hover { background: rgba(140, 224, 206, 0.22); color: #fff; }
 
+/* =========================================
+   AÇÕES DE MENSAGEM (UX-01)
+   Botões secundários por mensagem (copiar, regenerar, editar, parar).
+   Reaproveitam a linguagem visual de .btn / .icon-button, em tamanho compacto.
+   ========================================= */
+
+/* Container: oculto por padrão em desktop, revelado no hover/focus da linha.
+   Permanece no fluxo (ocupa seu espaço) para não causar deslocamento de layout ao aparecer. */
+.msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(3px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+/* Revela ao passar o mouse sobre a linha ou quando um elemento dentro dela recebe foco (teclado). */
+.message-row:hover .msg-actions,
+.message-row:focus-within .msg-actions {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* Botão base de ação por mensagem — discreto, ícone ou texto curto (PT-BR). */
+.msg-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 246, 233, 0.05);
+  color: var(--cream-dim);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease,
+    transform 160ms ease, box-shadow 160ms ease;
+  /* Outline teal no foco vem do :focus-visible global (base.css:132). */
+}
+
+.msg-action:not(:disabled):hover {
+  background: rgba(255, 246, 233, 0.12);
+  border-color: var(--line-strong);
+  color: var(--cream);
+  transform: translateY(-1px);
+}
+
+.msg-action:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.msg-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Estados temporários */
+.msg-action--busy {
+  color: var(--cream-faint);
+  border-color: var(--line-soft);
+  background: rgba(255, 246, 233, 0.03);
+  opacity: 0.85;
+  cursor: default;
+}
+
+.msg-action--copied,
+.msg-action.is-copied {
+  color: var(--teal);
+  border-color: rgba(140, 224, 206, 0.5);
+  background: rgba(140, 224, 206, 0.14);
+}
+
+/* Abort disponível durante geração — destaque âmbar/latão (sem vermelho de erro). */
+.msg-action--armed {
+  background: var(--amber);
+  color: var(--ink-900);
+  border-color: rgba(255, 207, 139, 0.7);
+  font-weight: 700;
+}
+.msg-action--armed:hover:not(:disabled) {
+  background: var(--amber-bright);
+}
+
+/* =========================================
+   BADGE MODO ECONÔMICO (CONF-01)
+   Discreto no cabeçalho do chat, ao lado do título. Tom âmbar/latão.
+   O JS insere/remove o elemento conforme economicMode.
+   ========================================= */
+.chat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 207, 139, 0.45);
+  border-radius: 999px;
+  background: rgba(255, 207, 139, 0.10);
+  color: var(--cream);
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-left: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+/* =========================================
+   RESPONSIVO — AÇÕES DE MENSAGEM (≤ 899px)
+   Sempre visível, sem depender de hover; rolável se necessário.
+   ========================================= */
+@media (max-width: 899px) {
+  .msg-actions {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 3px 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .msg-actions::-webkit-scrollbar {
+    height: 6px;
+  }
+  .msg-actions::-webkit-scrollbar-thumb {
+    background: var(--brass-light);
+    border-radius: 999px;
+  }
+}
+
 .chat-input-area {
   display: flex;
   align-items: stretch;

@@ -620,6 +620,8 @@
         Boteco.state.config.settings.economicMode = eco.checked;
         persistConfig();
         showSettingsStatus(eco.checked ? 'Modo econômico ativado (menos chamadas, respostas curtas).' : 'Modo econômico desativado.', false);
+        const chatView = Boteco.ui && Boteco.ui.chatView;
+        if (chatView && chatView.setEconomicModeBadge) chatView.setEconomicModeBadge(eco.checked);
       });
     }
 

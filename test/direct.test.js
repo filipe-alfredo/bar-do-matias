@@ -280,3 +280,47 @@ test('chave antiga no localStorage continua sendo lida', () => {
   assert.equal(Boteco.storage.providerKeySource('Groq'), 'local');
   assert.equal(Boteco.storage.shouldRememberProviderKeys(), true);
 });
+
+test('sinal pré-abortado é rejeitado com AbortError sem chamar o fetch', async () => {
+  const { Boteco, calls } = loadClient();
+  await Boteco.storage.saveProviderKey('Groq', 'chave-teste');
+  const controller = new AbortController();
+  controller.abort();
+
+  let rejectedWith = null;
+  try {
+    await Boteco.chat.direct.callDirect(directPayload(), { signal: controller.signal });
+  } catch (err) {
+    rejectedWith = err;
+  }
+  assert.ok(rejectedWith, 'deveria rejeitar');
+  assert.equal(rejectedWith.name, 'AbortError');
+  assert.equal(calls.length, 0);
+});
+
+test('abort do sinal externo encerra a chamada em voo com AbortError', async () => {
+  const { Boteco } = loadClient({
+    fetchImpl: async (url, init) => {
+      return new Promise((resolve, reject) => {
+        const onAbort = () => reject(new Error('aborted'));
+        if (init.signal) {
+          if (init.signal.aborted) { onAbort(); return; }
+          init.signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    }
+  });
+  await Boteco.storage.saveProviderKey('Groq', 'chave-teste');
+  const controller = new AbortController();
+  const promise = Boteco.chat.direct.callDirect(directPayload(), { signal: controller.signal });
+  controller.abort();
+
+  let rejectedWith = null;
+  try {
+    await promise;
+  } catch (err) {
+    rejectedWith = err;
+  }
+  assert.ok(rejectedWith, 'deveria rejeitar');
+  assert.equal(rejectedWith.name, 'AbortError');
+});
