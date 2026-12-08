@@ -163,7 +163,7 @@
     _lastCallByProvider[providerName] = Date.now();
   }
 
-  async function callDirect(payload, { signal } = {}) {
+  async function callDirect(payload, { signal, timeoutMs } = {}) {
     const providerName = payload && payload.provider;
     const info = providerInfo(providerName);
     if (!info) {
@@ -184,7 +184,7 @@
     const message = String(payload.message || '').slice(0, 2500);
     const system = buildSystemPrompt(payload);
     const history = buildHistory(payload);
-    const timeoutMs = (C.AI && C.AI.TIMEOUT_MS) || 45000;
+    const effectiveTimeoutMs = timeoutMs || ((C.AI && C.AI.TIMEOUT_MS) || 45000);
 
     // Sinal já abortado antes de iniciar: rejeita imediatamente com AbortError.
     if (signal && signal.aborted) {
@@ -194,7 +194,7 @@
     async function doFetch() {
       await waitProviderSlot(providerName);
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
       let externalListener = null;
       if (signal) {
         externalListener = () => controller.abort();
@@ -251,7 +251,7 @@
         throw abortError();
       }
       if (error && error.name === 'AbortError') {
-        throw new Error(`Tempo esgotado (${Math.round(timeoutMs / 1000)}s) ao chamar ${info.label}.`);
+        throw new Error(`Tempo esgotado (${Math.round(effectiveTimeoutMs / 1000)}s) ao chamar ${info.label}.`);
       }
       if (error && (error.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(String(error.message)))) {
         throw new Error(`Não consegui conectar a ${info.label} pelo navegador. Pode ser bloqueio de CORS, rede ou uma chave restrita.`);
