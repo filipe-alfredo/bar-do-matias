@@ -219,11 +219,16 @@
       }
     };
 
-    canvas.addEventListener('click', handlePress);
+    canvas.addEventListener('click', (event) => {
+      handlePress(event);
+      // Clique de mouse não deve deixar anel de foco de teclado preso.
+      if (document.activeElement === canvas) canvas.blur();
+    });
 
     canvas.addEventListener('pointerdown', (event) => {
       if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
       handlePress(event);
+      if (document.activeElement === canvas) canvas.blur();
     });
 
     window.addEventListener('keydown', (event) => {
@@ -260,6 +265,8 @@
 
     canvas.addEventListener('blur', () => {
       state.sceneFocused = false;
+      focusedIndex = -1;
+      state.focusedInfoBtnIndex = -1;
     });
 
     window.addEventListener('keydown', (event) => {
