@@ -777,6 +777,19 @@
       });
     }
 
+    const scenarioSelect = document.getElementById('scenario-select');
+    if (scenarioSelect && Boteco.state && Boteco.state.config) {
+      const scenarios = (defaults && defaults.SCENARIOS) || [{ id: 'livre', label: 'Livre (padrão)' }];
+      scenarioSelect.innerHTML = scenarios.map(sc => `<option value="${escapeValue(sc.id)}">${escapeValue(sc.label)}</option>`).join('');
+      scenarioSelect.value = (Boteco.state.config.settings && Boteco.state.config.settings.scenario) || 'livre';
+      scenarioSelect.addEventListener('change', () => {
+        Boteco.state.config.settings = Boteco.state.config.settings || (defaults && defaults.defaultSettings ? defaults.defaultSettings() : {});
+        Boteco.state.config.settings.scenario = scenarioSelect.value;
+        persistConfig();
+        showSettingsStatus('Cenário da mesa atualizado.', false);
+      });
+    }
+
     const metricsSummary = document.getElementById('metrics-summary');
     const refreshMetricsBtn = document.getElementById('btn-refresh-metrics');
     const clearMetricsBtn = document.getElementById('btn-clear-metrics');
