@@ -191,24 +191,23 @@
     <circle cx="818" cy="54" r="4" fill="#ff8a5c" filter="url(#softGlow)"/>
   </g>
 
-  <!-- Luminárias pendentes -->
+  <!-- Luminárias pendentes (reposicionadas para não cobrir garrafas/prateleiras) -->
   <g>
-    <path d="M206 0V94" stroke="#120a07" stroke-width="5"/>
-    <path d="M150 126C154 92 176 84 206 84C236 84 258 92 262 126Z" fill="#6d2a1e"/>
-    <path d="M150 126C154 92 176 84 206 84C236 84 258 92 262 126Z" fill="none" stroke="#c98a4a" stroke-opacity="0.55" stroke-width="2"/>
-    <path d="M158 126H254" stroke="#f4d99a" stroke-width="3"/>
-    <ellipse cx="206" cy="138" rx="16" ry="6" fill="#ffe4b0" filter="url(#softGlow)"/>
-    <ellipse cx="206" cy="200" rx="170" ry="190" fill="url(#lampGlow)"/>
-    <path d="M206 138L118 470H294Z" fill="#ffcf8b" opacity="0.035"/>
+    <path d="M330 0V72" stroke="#120a07" stroke-width="5"/>
+    <path d="M274 104C278 70 300 62 330 62C360 62 382 70 386 104Z" fill="#6d2a1e"/>
+    <path d="M274 104C278 70 300 62 330 62C360 62 382 70 386 104Z" fill="none" stroke="#c98a4a" stroke-opacity="0.55" stroke-width="2"/>
+    <path d="M282 104H378" stroke="#f4d99a" stroke-width="3"/>
+    <ellipse cx="330" cy="116" rx="16" ry="6" fill="#ffe4b0" filter="url(#softGlow)"/>
+    <ellipse cx="330" cy="182" rx="150" ry="165" fill="url(#lampGlow)"/>
+    <path d="M330 116L252 450H408Z" fill="#ffcf8b" opacity="0.03"/>
 
-    <path d="M1074 0V94" stroke="#120a07" stroke-width="5"/>
-    <path d="M1018 126C1022 92 1044 84 1074 84C1104 84 1126 92 1130 126Z" fill="#6d2a1e"/>
-    <path d="M1018 126C1022 92 1044 84 1074 84C1104 84 1126 92 1130 126Z" fill="none" stroke="#c98a4a" stroke-opacity="0.55" stroke-width="2"/>
-    <path d="M1026 126H1122" stroke="#f4d99a" stroke-width="3"/>
-    <ellipse cx="1074" cy="138" rx="16" ry="6" fill="#ffe4b0" filter="url(#softGlow)"/>
-    <ellipse cx="1074" cy="200" rx="170" ry="190" fill="url(#lampGlow)"/>
-    <path d="M1074 138L986 470H1162Z" fill="#ffcf8b" opacity="0.035"/>
-
+    <path d="M950 0V72" stroke="#120a07" stroke-width="5"/>
+    <path d="M894 104C898 70 920 62 950 62C980 62 1002 70 1006 104Z" fill="#6d2a1e"/>
+    <path d="M894 104C898 70 920 62 950 62C980 62 1002 70 1006 104Z" fill="none" stroke="#c98a4a" stroke-opacity="0.55" stroke-width="2"/>
+    <path d="M902 104H998" stroke="#f4d99a" stroke-width="3"/>
+    <ellipse cx="950" cy="116" rx="16" ry="6" fill="#ffe4b0" filter="url(#softGlow)"/>
+    <ellipse cx="950" cy="182" rx="150" ry="165" fill="url(#lampGlow)"/>
+    <path d="M950 116L872 450H1028Z" fill="#ffcf8b" opacity="0.03"/>
   </g>
 
   <!-- Prateleira superior -->

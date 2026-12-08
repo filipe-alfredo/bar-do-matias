@@ -89,7 +89,8 @@
     const usable = Math.max(120, right - left);
     const spacing = n > 1 ? Math.min(230, usable / (n - 1)) : 0;
     const total = spacing * (n - 1);
-    const start = DESIGN_W / 2 - total / 2;
+    // Com 1 cliente, desloca para o lado para não cobrir o Matias/placas.
+    const start = n === 1 ? (DESIGN_W / 2 - 170) : (DESIGN_W / 2 - total / 2);
     const fitScale = Math.min(0.98, usable / (n * 190));
 
     clients.forEach((c, index) => {
@@ -353,7 +354,10 @@
     if (charsMod && charsMod.drawCharacter) {
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
-      chars.filter(c => c.zIndex === 1).forEach(c => charsMod.drawCharacter(ctx, c));
+      chars.filter(c => c.zIndex === 1).forEach(c => {
+        if (scenery && scenery.drawStool) scenery.drawStool(ctx, c.x, c.y + 18, (c.scale || 1) * 0.95);
+        charsMod.drawCharacter(ctx, c);
+      });
     }
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));

@@ -112,7 +112,7 @@
   function drawAmbience(ctx, canvas, time) {
     const t = (time == null ? performance.now() : time) / 1000;
 
-    [206, 1074].forEach((x, index) => {
+    [330, 950].forEach((x, index) => {
       const flicker = 0.9 + 0.1 * Math.sin(t * 5.1 + index * 2.2) * Math.sin(t * 1.7 + index);
       const glow = ctx.createRadialGradient(x, 150, 4, x, 150, 220);
       glow.addColorStop(0, `rgba(255, 214, 140, ${0.11 * flicker})`);
@@ -437,7 +437,7 @@
     ctx.fillStyle = warm;
     ctx.fillRect(b.left, b.top, b.width, b.height);
 
-    [206, 1074].forEach(x => {
+    [330, 950].forEach(x => {
       const pool = ctx.createRadialGradient(x, 470, 8, x, 470, 210);
       pool.addColorStop(0, 'rgba(255, 207, 139, 0.1)');
       pool.addColorStop(1, 'rgba(255, 159, 67, 0)');
@@ -460,6 +460,40 @@
     ctx.fillRect(b.left, b.top, b.width, Math.max(0, 90 - b.top));
   }
 
+  function drawStool(ctx, x, baseY, scale) {
+    const s = scale || 1;
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(s, s);
+    // sombra
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath(); ctx.ellipse(0, 8, 46, 8, 0, 0, Math.PI*2); ctx.fill();
+    // pernas
+    ctx.strokeStyle = '#5a3a22';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    [[-26, 0, -34, 58], [26, 0, 34, 58], [-18, 0, -22, 58], [18, 0, 22, 58]].forEach(([x1,y1,x2,y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    });
+    // aro do pé
+    ctx.strokeStyle = '#8a643f';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(0, 38, 24, 6, 0, 0, Math.PI*2); ctx.stroke();
+    // assento
+    const seat = ctx.createLinearGradient(0, -16, 0, 6);
+    seat.addColorStop(0, '#8a5a35');
+    seat.addColorStop(1, '#4a2e1a');
+    ctx.fillStyle = seat;
+    ctx.beginPath(); ctx.ellipse(0, -4, 42, 10, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,207,139,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // topo do assento
+    ctx.fillStyle = '#6b4328';
+    ctx.beginPath(); ctx.ellipse(0, -8, 38, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawLighting };
+  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawLighting, drawStool };
 })(window.Boteco = window.Boteco || {});

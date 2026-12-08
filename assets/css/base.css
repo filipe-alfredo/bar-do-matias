@@ -1404,3 +1404,12 @@ details.appearance[open] > summary::before { content: '−'; }
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ===== CHECKLIST DE PRONTIDÃO (lobby) ===== */
+.lobby-readiness-checklist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.lobby-checklist-item { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed rgba(255,207,139,0.12); }
+.lobby-checklist-item:last-child { border-bottom: 0; }
+.lobby-checklist-label { font-size: 0.72rem; font-weight: 700; color: var(--cream); letter-spacing: 0.01em; }
+.lobby-checklist-hint { font-size: 0.66rem; color: var(--cream-dim); text-align: right; }
+.lobby-checklist-item.is-missing .lobby-checklist-hint { color: #f3cf91; }
+.lobby-checklist-item.is-ready .lobby-checklist-hint { color: var(--teal); }

@@ -403,15 +403,25 @@
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(-27, 1); ctx.lineTo(-12, -2); ctx.moveTo(12, -2); ctx.lineTo(27, 1); ctx.stroke();
-    if (((t * 1000 + ph * 1000) % 4300) < 150) {
+    // Piscar + olhar para os lados (sutil, aleatório por personagem)
+    const blinkCycle = 3200 + (ph % 1) * 2100;
+    const blinkPhase = ((t * 1000) + ph * 1300) % blinkCycle;
+    const isBlinking = blinkPhase < 140;
+    if (isBlinking) {
       ctx.strokeStyle = '#30221b';
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(-26, 14); ctx.lineTo(-12, 14); ctx.moveTo(12, 14); ctx.lineTo(26, 14); ctx.stroke();
     } else {
+      const lookWave = Math.sin(t * 0.55 + ph * 2.1) + Math.sin(t * 0.17 + ph * 0.7);
+      const look = lookWave > 1.25 ? 2.2 : (lookWave < -1.25 ? -2.2 : 0);
+      const lookY = Math.sin(t * 0.35 + ph) > 0.92 ? 0.8 : 0;
       ctx.fillStyle = '#fff8ec';
       ctx.beginPath(); ctx.ellipse(-19, 13, 7, 5, 0, 0, Math.PI * 2); ctx.ellipse(19, 13, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#30221b';
-      ctx.beginPath(); ctx.arc(-18, 13, 3, 0, Math.PI * 2); ctx.arc(18, 13, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-18 + look, 13 + lookY, 3, 0, Math.PI * 2);
+      ctx.arc(18 + look, 13 + lookY, 3, 0, Math.PI * 2);
+      ctx.fill();
     }
     if (v.glasses && v.glasses !== 'none') {
       ctx.strokeStyle = '#2a2018';
