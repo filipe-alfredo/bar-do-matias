@@ -735,6 +735,24 @@
       });
     }
 
+    const memoryEnabled = document.getElementById('memory-enabled');
+    const clearMemoryBtn = document.getElementById('btn-clear-memory');
+    if (memoryEnabled && Boteco.state && Boteco.state.config) {
+      memoryEnabled.checked = Boolean(Boteco.state.config.settings && Boteco.state.config.settings.memoryEnabled);
+      memoryEnabled.addEventListener('change', () => {
+        Boteco.state.config.settings = Boteco.state.config.settings || (defaults && defaults.defaultSettings ? defaults.defaultSettings() : {});
+        Boteco.state.config.settings.memoryEnabled = memoryEnabled.checked;
+        persistConfig();
+        showSettingsStatus(memoryEnabled.checked ? 'Memória local por personagem ativada (opt-in).' : 'Memória local por personagem desativada.', false);
+      });
+    }
+    if (clearMemoryBtn) {
+      clearMemoryBtn.addEventListener('click', () => {
+        const ok = storage && storage.clearCharacterMemory ? storage.clearCharacterMemory() : false;
+        showSettingsStatus(ok ? 'Memórias locais dos personagens apagadas.' : 'Nenhuma memória local para apagar.', !ok);
+      });
+    }
+
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
         try {

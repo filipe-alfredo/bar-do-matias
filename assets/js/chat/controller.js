@@ -39,6 +39,23 @@
     }
   }
 
+  function maybeUpdateCharacterMemory(role, content, agentId) {
+    try {
+      const s = getState();
+      const enabled = Boolean(s && s.config && s.config.settings && s.config.settings.memoryEnabled);
+      if (!enabled || role !== 'assistant' || !agentId) return;
+      if (!Boteco.storage || !Boteco.storage.setCharacterMemory) return;
+      const list = Array.isArray(s && s.conversationHistory) ? s.conversationHistory : [];
+      // Resumo local simples (opt-in): últimas falas relevantes deste personagem e do usuário.
+      const recent = list.filter(m => m && (m.role === 'user' || (m.role === 'assistant' && m.agentId === agentId))).slice(-4);
+      const summary = recent.map(m => {
+        const who = m.role === 'user' ? 'Você' : (m.name || 'Personagem');
+        return `${who}: ${String(m.content || '').replace(/\s+/g, ' ').trim()}`;
+      }).join(' | ').slice(0, 600);
+      if (summary) Boteco.storage.setCharacterMemory(agentId, summary);
+    } catch (_) { /* memória local é best-effort */ }
+  }
+
   function recordMessage(role, name, content, agentId, meta) {
     const s = getState();
     if (history && history.addMessage) {
@@ -53,6 +70,7 @@
       if (Boteco.storage && Boteco.storage.saveHistory) Boteco.storage.saveHistory(s.conversationHistory);
       if (view && view.renderConversation) view.renderConversation(s.conversationHistory);
     }
+    maybeUpdateCharacterMemory(role, content, agentId);
     if (s && meta && meta.retry) {
       s.lastFailedRequest = {
         message: String(meta.retryMessage || '').slice(0, C.LIMITS.MESSAGE_LENGTH),

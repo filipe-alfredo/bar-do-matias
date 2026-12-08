@@ -196,3 +196,31 @@ test('chatView botão de aborto injetado em showTyping tem aria-label', () => {
   assert.equal(abortBtn.getAttribute('aria-label'), 'Parar geração');
   assert.equal(abortBtn.textContent, 'Parar');
 });
+
+test('chatView agrupa mensagens consecutivas do mesmo falante e preserva ações', () => {
+  const { Boteco, log } = loadChatView();
+  const { renderConversation } = Boteco.ui.chatView;
+
+  renderConversation([
+    { role: 'assistant', name: 'João', characterId: 'c1', content: 'fala 1', at: Date.now() },
+    { role: 'assistant', name: 'João', characterId: 'c1', content: 'fala 2', at: Date.now() },
+    { role: 'user', name: 'Você', content: 'oi', at: Date.now() },
+    { role: 'user', name: 'Você', content: 'oi de novo', at: Date.now() }
+  ]);
+
+  const rows = log.querySelectorAll('.message-row');
+  assert.equal(rows.length, 4);
+  assert.equal(rows[0].className.includes('is-grouped'), false);
+  assert.equal(rows[1].className.includes('is-grouped'), true);
+  assert.equal(rows[2].className.includes('is-grouped'), false);
+  assert.equal(rows[3].className.includes('is-grouped'), true);
+
+  // Meta agrupada recebe classe is-grouped (oculta visualmente por CSS).
+  const meta1 = rows[1].querySelector('.message-meta');
+  assert.ok(meta1);
+  assert.equal(meta1.className.includes('is-grouped'), true);
+
+  // Ações preservadas nas mensagens.
+  assert.ok(rows[0].querySelector('[data-copy]'));
+  assert.ok(rows[1].querySelector('[data-regenerate]'));
+});

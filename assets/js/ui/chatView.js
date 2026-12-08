@@ -40,7 +40,9 @@ function sameSpeaker(a, b) {
   if (a.role !== b.role) return false;
   if (a.role === 'user') return true;
   if (a.characterId && b.characterId) return a.characterId === b.characterId;
-  return String(a.name || '') === String(b.name || '');
+  const an = String(a.name || '').trim();
+  const bn = String(b.name || '').trim();
+  return Boolean(an) && an === bn;
 }
 
 function speakerHue(message) {

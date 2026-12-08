@@ -5,7 +5,8 @@
     CONFIG: 'botecoMatiasConfig',
     HISTORY: 'botecoMatiasConversationV2',
     PROVIDER_KEYS: 'botecoMatiasProviderKeys',
-    PROVIDER_KEYS_REMEMBER: 'botecoMatiasRememberKeys'
+    PROVIDER_KEYS_REMEMBER: 'botecoMatiasRememberKeys',
+    CHARACTER_MEMORY: 'botecoMatiasCharacterMemoryV1'
   };
 
   const AI = {
