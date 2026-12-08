@@ -10,7 +10,8 @@
         format: "openai",
         url: "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
         keyEnv: "OVHCLOUD_API_KEY",
-        keyOptional: true
+        keyOptional: true,
+        streaming: true
       },
       models: [
         { id: "Meta-Llama-3_3-70B-Instruct", label: "Llama 3.3 70B" },
@@ -26,7 +27,8 @@
       direct: {
         format: "gemini",
         base: "https://generativelanguage.googleapis.com/v1beta/models/",
-        keyEnv: "GEMINI_API_KEY"
+        keyEnv: "GEMINI_API_KEY",
+        streaming: true
       },
       models: [
         { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" },
@@ -47,7 +49,8 @@
       direct: {
         format: "openai",
         url: "https://api.openai.com/v1/chat/completions",
-        keyEnv: "OPENAI_API_KEY"
+        keyEnv: "OPENAI_API_KEY",
+        streaming: true
       },
       models: [
         { id: "gpt-4o", label: "GPT-4o" },
@@ -64,7 +67,8 @@
       direct: {
         format: "openai",
         url: "https://api.groq.com/openai/v1/chat/completions",
-        keyEnv: "GROQ_API_KEY"
+        keyEnv: "GROQ_API_KEY",
+        streaming: true
       },
       models: [
         { id: "openai/gpt-oss-20b", label: "GPT-OSS 20B" },
@@ -80,7 +84,8 @@
       direct: {
         format: "openai",
         url: "https://openrouter.ai/api/v1/chat/completions",
-        keyEnv: "OPENROUTER_API_KEY"
+        keyEnv: "OPENROUTER_API_KEY",
+        streaming: true
       },
       models: [
         { id: "openrouter/free", label: "Roteador free automático" },
@@ -103,7 +108,8 @@
       direct: {
         format: "openai",
         url: "https://api.mistral.ai/v1/chat/completions",
-        keyEnv: "MISTRAL_API_KEY"
+        keyEnv: "MISTRAL_API_KEY",
+        streaming: true
       },
       models: [
         { id: "mistral-large-latest", label: "Mistral Large" },
@@ -122,7 +128,8 @@
       direct: {
         format: "openai",
         url: "https://api.cohere.ai/compatibility/v1/chat/completions",
-        keyEnv: "COHERE_API_KEY"
+        keyEnv: "COHERE_API_KEY",
+        streaming: true
       },
       models: [
         { id: "command-a-plus-05-2026", label: "Command A+" },
@@ -138,7 +145,8 @@
       direct: {
         format: "openai",
         url: "https://router.huggingface.co/v1/chat/completions",
-        keyEnv: "HUGGINGFACE_API_KEY"
+        keyEnv: "HUGGINGFACE_API_KEY",
+        streaming: true
       },
       models: [
         { id: "openai/gpt-oss-120b:cheapest", label: "GPT-OSS 120B" },
@@ -154,7 +162,8 @@
       direct: {
         format: "openai",
         url: "https://router.requesty.ai/v1/chat/completions",
-        keyEnv: "REQUESTY_API_KEY"
+        keyEnv: "REQUESTY_API_KEY",
+        streaming: true
       },
       models: [
         { id: "nvidia/nemotron-3-ultra-550b-a55b", label: "Nemotron 3 Ultra" },
@@ -185,6 +194,11 @@
   const SUGGESTED_SKILLS = ["flertar", "fofocar", "pedir cerveja", "reclamar do preço", "contar piada", "falar de futebol"];
   const BARMAN_SUGGESTED_SKILLS = ["servir bebida", "contar causo", "aconselhar", "preparar drinks", "ouvir desabafo", "lembrar dos fregueses", "fazer piada seca", "controlar a conta"];
 
+  // Provedores com streaming habilitado no endpoint direto (capability declarada).
+  function supportsStreaming(info) {
+    return Boolean(info && info.direct && info.direct.streaming);
+  }
+
   // Todos os provedores do catálogo são chamados direto do navegador (CORS
   // liberado e chave fornecida pelo visitante). Provedores sem CORS ficam de
   // fora de propósito: sem backend, eles não funcionariam no GitHub Pages.
@@ -192,5 +206,5 @@
     return Object.entries(PROVIDER_CATALOG).filter(([, info]) => info.browser === true && info.direct);
   }
 
-  Boteco.catalog = { PROVIDER_CATALOG, PROVIDERS, ALL_MODELS, MODEL_SHORT_NAMES, SUGGESTED_SKILLS, BARMAN_SUGGESTED_SKILLS, browserProviders };
+  Boteco.catalog = { PROVIDER_CATALOG, PROVIDERS, ALL_MODELS, MODEL_SHORT_NAMES, SUGGESTED_SKILLS, BARMAN_SUGGESTED_SKILLS, browserProviders, supportsStreaming };
 })(window.Boteco = window.Boteco || {});

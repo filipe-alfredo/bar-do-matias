@@ -54,13 +54,63 @@
     try { return JSON.stringify(data).slice(0, 300); } catch (_) { return ''; }
   }
 
-  function extractReply(data) {
-    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  function replyText(content) {
     if (typeof content === 'string') return content;
     if (Array.isArray(content)) {
       return content.map(part => typeof part === 'string' ? part : (part && part.text ? part.text : '')).join('');
     }
     return '';
+  }
+
+  function extractReply(data, info) {
+    const format = info && info.direct ? info.direct.format : 'openai';
+    const content = format === 'gemini'
+      ? (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+      : (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+    return replyText(content);
+  }
+
+  // Extrai o texto de um chunk SSE (resposta final ou parcial), no formato do
+  // provedor: Gemini (candidates/content/parts) ou OpenAI-compatible (choices/delta).
+  function streamChunkText(data, info) {
+    const format = info && info.direct ? info.direct.format : 'openai';
+    const content = format === 'gemini'
+      ? (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+      : (data && data.choices && data.choices[0] && data.choices[0].delta && data.choices[0].delta.content);
+    return replyText(content);
+  }
+
+  // Consome um corpo de resposta em streaming (SSE) via ReadableStream e devolve
+  // o texto acumulado até o fim do evento `[DONE]` (OpenAI) ou do EOF (Gemini).
+  async function consumeStream(response, info) {
+    const body = response && response.body;
+    if (!body || typeof body.getReader !== 'function') {
+      throw new Error('Resposta de streaming sem corpo de leitura utilizável.');
+    }
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let reply = '';
+    let finished = false;
+    while (!finished) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const rawLine of lines) {
+        const line = String(rawLine || '').trim();
+        if (!line || line.startsWith(':') || !line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (payload === '[DONE]') { finished = true; break; }
+        try {
+          const text = streamChunkText(JSON.parse(payload), info);
+          if (text) reply += text;
+        } catch (_) { /* linha SSE malformada: segue o stream */ }
+      }
+    }
+    buffer += decoder.decode();
+    return reply;
   }
 
   function providerInfo(providerName) {
@@ -83,9 +133,10 @@
     return Boolean(info && info.browser === true && info.direct);
   }
 
-  function buildUrl(info, model) {
+  function buildUrl(info, model, { stream } = {}) {
     if (info.direct.format === 'gemini') {
-      return info.direct.base + encodeURIComponent(model) + ':generateContent';
+      const action = stream ? ':streamGenerateContent?alt=sse' : ':generateContent';
+      return info.direct.base + encodeURIComponent(model) + action;
     }
     return info.direct.url;
   }
@@ -108,7 +159,7 @@
     return headers;
   }
 
-  function buildBody(info, model, system, history, message) {
+  function buildBody(info, model, system, history, message, { stream } = {}) {
     const tokenLimit = maxTokens();
     const contentLimit = economicMode() ? 900 : 2500;
     if (info.direct.format === 'gemini') {
@@ -138,7 +189,7 @@
       temperature: 0.8,
       top_p: 0.95,
       max_tokens: tokenLimit,
-      stream: false
+      stream: Boolean(stream)
     };
   }
 
@@ -191,7 +242,10 @@
       throw abortError();
     }
 
-    async function doFetch() {
+    // Uma tentativa de chamada: com ou sem streaming, com retry interno de 429.
+    // Retorna `{ ok, status, reply, data }` — `reply` traz o texto final (ou o
+    // acumulado do stream); `data` traz o corpo do erro quando `ok` é false.
+    async function runAttempt({ stream }) {
       await waitProviderSlot(providerName);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
@@ -202,47 +256,63 @@
         if (signal.aborted) controller.abort(); // abort ocorrido antes do listener ser registrado
       }
       try {
-        const response = await fetch(buildUrl(info, model), {
+        const response = await fetch(buildUrl(info, model, { stream }), {
           method: 'POST',
           headers: buildHeaders(providerName, info, key),
-          body: JSON.stringify(buildBody(info, model, system, history, message)),
+          body: JSON.stringify(buildBody(info, model, system, history, message, { stream })),
           signal: controller.signal
         });
-        const data = await response.json().catch(() => ({}));
-        return { response, data };
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          return { ok: false, status: response.status, reply: null, data };
+        }
+        const reply = stream ? await consumeStream(response, info) : extractReply(await response.json().catch(() => ({})), info);
+        return { ok: true, status: response.status, reply, data: null };
       } finally {
         clearTimeout(timer);
         if (externalListener) signal.removeEventListener('abort', externalListener);
       }
     }
 
-    try {
-      let { response, data } = await doFetch();
-
-      if (response.status === 429) {
+    async function executeAttempt(stream) {
+      const result = await runAttempt({ stream });
+      if (result.status === 429) {
         const backoff = economicMode() && C.ECONOMIC ? (C.ECONOMIC.RETRY_BACKOFF_MS || 12000) : 5000;
         await new Promise(resolve => setTimeout(resolve, backoff));
-        ({ response, data } = await doFetch());
+        return executeAttempt(stream);
       }
-
-      if (!response.ok) {
-        const detail = providerErrorDetail(data);
-        const err = new Error(`${info.label} HTTP ${response.status}${detail ? ': ' + detail : ''}.${statusHint(response.status, info, model)}`);
-        err.status = response.status;
+      if (!result.ok) {
+        const detail = providerErrorDetail(result.data);
+        const err = new Error(`${info.label} HTTP ${result.status}${detail ? ': ' + detail : ''}.${statusHint(result.status, info, model)}`);
+        err.status = result.status;
         throw err;
       }
-
-      let reply;
-      if (info.direct.format === 'gemini') {
-        const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-        reply = parts.map(p => p && p.text ? p.text : '').join('');
-      } else {
-        reply = extractReply(data);
-      }
-
+      const reply = result.reply;
       if (typeof reply !== 'string' || !reply.trim()) {
         throw new Error(`${info.label} não retornou texto. Confira o modelo "${model}".`);
       }
+      return reply;
+    }
+
+    // Streaming quando o provedor declara a capability; em falha não-abort do
+    // stream, tenta automaticamente o mesmo request em non-stream (fallback).
+    const supportsStream = Boolean(catalog && catalog.supportsStreaming ? catalog.supportsStreaming(info) : false);
+    const useStream = supportsStream;
+
+    try {
+      let reply;
+      if (useStream) {
+        try {
+          reply = await executeAttempt(true);
+        } catch (error) {
+          const aborted = Boolean(signal && signal.aborted) || Boolean(error && error.name === 'AbortError');
+          if (aborted) throw error;
+          reply = await executeAttempt(false);
+        }
+      } else {
+        reply = await executeAttempt(false);
+      }
+
       const maxReply = (C.AI && C.AI.MAX_REPLY_LENGTH) || 4000;
       return reply.trim().slice(0, maxReply);
     } catch (error) {
