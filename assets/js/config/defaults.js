@@ -53,11 +53,20 @@
     };
   }
 
+  const SCENARIOS = [
+    { id: 'livre', label: 'Livre (padrão)', prompt: '' },
+    { id: 'happy-hour', label: 'Happy hour', prompt: 'Cenário da mesa: happy hour descontraído. Tom leve, piadas, brindes e papo leve de boteco.' },
+    { id: 'debate', label: 'Debate leve', prompt: 'Cenário da mesa: debate leve e respeitoso. Cada um defende opinião com bom humor, sem agressividade.' },
+    { id: 'aconselhamento', label: 'Conselhos', prompt: 'Cenário da mesa: noite de desabafo e conselhos. Tom acolhedor, escuta e sugestões práticas.' },
+    { id: 'rpg-leve', label: 'RPG leve', prompt: 'Cenário da mesa: RPG leve de boteco. Personagens improvisam uma pequena história juntos, mantendo o clima do bar.' }
+  ];
+
   function defaultSettings() {
     return {
       economicMode: false,
       maxClientsActive: C.LIMITS.MAX_CLIENTS,
-      memoryEnabled: false
+      memoryEnabled: false,
+      scenario: 'livre'
     };
   }
 
@@ -65,12 +74,14 @@
     const d = defaultSettings();
     const s = raw && typeof raw === 'object' ? raw : {};
     const maxActive = Number(s.maxClientsActive);
+    const scenario = SCENARIOS.some(x => x.id === s.scenario) ? s.scenario : d.scenario;
     return {
       economicMode: Boolean(s.economicMode),
       maxClientsActive: Number.isFinite(maxActive)
         ? Math.max(1, Math.min(C.LIMITS.MAX_CLIENTS, Math.round(maxActive)))
         : d.maxClientsActive,
-      memoryEnabled: Boolean(s.memoryEnabled)
+      memoryEnabled: Boolean(s.memoryEnabled),
+      scenario
     };
   }
 
@@ -226,6 +237,7 @@
   }
 
   Boteco.defaults = {
+    SCENARIOS,
     createDefaultAgent,
     createClientAgent,
     createDefaultBarman,

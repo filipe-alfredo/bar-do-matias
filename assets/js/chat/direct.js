@@ -20,6 +20,15 @@
     }
   }
 
+  function scenarioContext() {
+    try {
+      const scenarioId = Boteco.state && Boteco.state.config && Boteco.state.config.settings && Boteco.state.config.settings.scenario;
+      const scenarios = Boteco.defaults && Boteco.defaults.SCENARIOS;
+      const found = Array.isArray(scenarios) ? scenarios.find(s => s.id === scenarioId) : null;
+      return found && found.prompt ? '\n' + String(found.prompt).slice(0, 240) : '';
+    } catch (_) { return ''; }
+  }
+
   function buildSystemPrompt(payload) {
     const personality = String(payload && payload.agent && payload.agent.personality || '').slice(0, 3000);
     const cast = Array.isArray(payload && payload.cast) ? payload.cast.slice(0, 8) : [];
@@ -27,6 +36,7 @@
     return personality
       + '\nPresentes no bar: ' + cast.map(c => String(c.name).slice(0, 40) + (c.id === me ? ' (você)' : '')).join(', ')
       + '. Fale com os outros pelo nome quando fizer sentido.' + RULES
+      + scenarioContext()
       + memoryContext(me);
   }
 
