@@ -225,34 +225,31 @@
 
   <!-- Garrafas da prateleira superior: slots de sceneryLayout (fonte única; base=y238, topo>=122, gap>=6, fora do espelho) -->
   <g>
-    <use href="#bottle-wine" transform="translate(40,238) scale(1)" color="#5a2a4a"/>
-    <use href="#bottle-beer" transform="translate(78.8,238) scale(1.06)" color="#2f5d3a"/>
-    <use href="#bottle-whiskey" transform="translate(118,238) scale(1.1)" color="#a86b2a"/>
-    <use href="#bottle-gin" transform="translate(158,238) scale(1.1)" color="#3b4f7a"/>
-    <use href="#bottle-aperitif" transform="translate(198,238) scale(1.1)" color="#8c2f2f"/>
-    <use href="#bottle-tequila" transform="translate(240,238) scale(1)" color="#7a3b1e"/>
-    <use href="#bottle-round" transform="translate(278,238) scale(1.1)" color="#b98a44"/>
-    <use href="#bottle-wine" transform="translate(320,238) scale(1)" color="#b9d6d2"/>
-    <use href="#bottle-beer" transform="translate(358.8,238) scale(1.06)" color="#5a2a4a"/>
-    <use href="#bottle-whiskey" transform="translate(398,238) scale(1.1)" color="#2f5d3a"/>
-    <use href="#bottle-gin" transform="translate(438,238) scale(1.1)" color="#a86b2a"/>
-    <use href="#bottle-aperitif" transform="translate(478,238) scale(1.1)" color="#3b4f7a"/>
-    <use href="#bottle-tequila" transform="translate(520,238) scale(1)" color="#8c2f2f"/>
-    <use href="#bottle-round" transform="translate(558,238) scale(1.1)" color="#7a3b1e"/>
-    <use href="#bottle-wine" transform="translate(680,238) scale(1)" color="#b98a44"/>
-    <use href="#bottle-beer" transform="translate(718.8,238) scale(1.06)" color="#b9d6d2"/>
-    <use href="#bottle-whiskey" transform="translate(758,238) scale(1.1)" color="#5a2a4a"/>
-    <use href="#bottle-gin" transform="translate(798,238) scale(1.1)" color="#2f5d3a"/>
-    <use href="#bottle-aperitif" transform="translate(838,238) scale(1.1)" color="#a86b2a"/>
-    <use href="#bottle-tequila" transform="translate(880,238) scale(1)" color="#3b4f7a"/>
-    <use href="#bottle-round" transform="translate(918,238) scale(1.1)" color="#8c2f2f"/>
-    <use href="#bottle-wine" transform="translate(960,238) scale(1)" color="#7a3b1e"/>
-    <use href="#bottle-beer" transform="translate(998.8,238) scale(1.06)" color="#b98a44"/>
-    <use href="#bottle-whiskey" transform="translate(1038,238) scale(1.1)" color="#b9d6d2"/>
-    <use href="#bottle-gin" transform="translate(1078,238) scale(1.1)" color="#5a2a4a"/>
-    <use href="#bottle-aperitif" transform="translate(1118,238) scale(1.1)" color="#2f5d3a"/>
-    <use href="#bottle-tequila" transform="translate(1160,238) scale(1)" color="#a86b2a"/>
-    <use href="#bottle-round" transform="translate(1198,238) scale(1.1)" color="#3b4f7a"/>
+    <use href="#bottle-wine" transform="translate(40.6,238) scale(0.97)" color="#4a3448"/>
+    <use href="#bottle-beer" transform="translate(80.8,238) scale(1.06)" color="#33503c"/>
+    <use href="#bottle-whiskey" transform="translate(121.4,238) scale(1.03)" color="#7d5a33"/>
+    <use href="#bottle-beer" transform="translate(167,238) scale(1.05)" color="#3a4a66"/>
+    <use href="#bottle-round" transform="translate(208.8,238) scale(1.01)" color="#6e3636"/>
+    <use href="#bottle-gin" transform="translate(257,238) scale(1.1)" color="#63402e"/>
+    <use href="#bottle-aperitif" transform="translate(299.8,238) scale(1.06)" color="#8a6d42"/>
+    <use href="#bottle-whiskey" transform="translate(343.4,238) scale(1.08)" color="#6f7f7a"/>
+    <use href="#bottle-wine" transform="translate(386.4,238) scale(0.93)" color="#4a3448"/>
+    <use href="#bottle-tequila" transform="translate(433,238) scale(1)" color="#33503c"/>
+    <use href="#bottle-beer" transform="translate(475.8,238) scale(1.01)" color="#7d5a33"/>
+    <use href="#bottle-round" transform="translate(515.2,238) scale(1.09)" color="#3a4a66"/>
+    <use href="#bottle-wine" transform="translate(563.6,238) scale(0.97)" color="#6e3636"/>
+    <use href="#bottle-beer" transform="translate(689.8,238) scale(1.06)" color="#63402e"/>
+    <use href="#bottle-whiskey" transform="translate(731.4,238) scale(1.03)" color="#8a6d42"/>
+    <use href="#bottle-beer" transform="translate(781,238) scale(1.05)" color="#6f7f7a"/>
+    <use href="#bottle-round" transform="translate(823.8,238) scale(1.01)" color="#4a3448"/>
+    <use href="#bottle-gin" transform="translate(866,238) scale(1.1)" color="#33503c"/>
+    <use href="#bottle-aperitif" transform="translate(906.8,238) scale(1.06)" color="#7d5a33"/>
+    <use href="#bottle-whiskey" transform="translate(954.4,238) scale(1.08)" color="#3a4a66"/>
+    <use href="#bottle-wine" transform="translate(1000.4,238) scale(0.93)" color="#6e3636"/>
+    <use href="#bottle-tequila" transform="translate(1040,238) scale(1)" color="#63402e"/>
+    <use href="#bottle-beer" transform="translate(1085.8,238) scale(1.01)" color="#8a6d42"/>
+    <use href="#bottle-round" transform="translate(1126.2,238) scale(1.09)" color="#6f7f7a"/>
+    <use href="#bottle-wine" transform="translate(1168.6,238) scale(0.97)" color="#4a3448"/>
   </g>
 
   <!-- Prateleira inferior -->
@@ -270,34 +267,32 @@
 
   <!-- Garrafas da prateleira inferior: slots de sceneryLayout (base=y374, topo>=258 sob a tábua superior) -->
   <g>
-    <use href="#bottle-wine" transform="translate(40,374) scale(1)" color="#5a2a4a"/>
-    <use href="#bottle-beer" transform="translate(78.8,374) scale(1.06)" color="#2f5d3a"/>
-    <use href="#bottle-whiskey" transform="translate(118,374) scale(1.1)" color="#a86b2a"/>
-    <use href="#bottle-gin" transform="translate(158,374) scale(1.1)" color="#3b4f7a"/>
-    <use href="#bottle-aperitif" transform="translate(198,374) scale(1.1)" color="#8c2f2f"/>
-    <use href="#bottle-tequila" transform="translate(240,374) scale(1)" color="#7a3b1e"/>
-    <use href="#bottle-round" transform="translate(278,374) scale(1.1)" color="#b98a44"/>
-    <use href="#bottle-wine" transform="translate(320,374) scale(1)" color="#b9d6d2"/>
-    <use href="#bottle-beer" transform="translate(358.8,374) scale(1.06)" color="#5a2a4a"/>
-    <use href="#bottle-whiskey" transform="translate(398,374) scale(1.1)" color="#2f5d3a"/>
-    <use href="#bottle-gin" transform="translate(438,374) scale(1.1)" color="#a86b2a"/>
-    <use href="#bottle-aperitif" transform="translate(478,374) scale(1.1)" color="#3b4f7a"/>
-    <use href="#bottle-tequila" transform="translate(520,374) scale(1)" color="#8c2f2f"/>
-    <use href="#bottle-round" transform="translate(558,374) scale(1.1)" color="#7a3b1e"/>
-    <use href="#bottle-wine" transform="translate(680,374) scale(1)" color="#b98a44"/>
-    <use href="#bottle-beer" transform="translate(718.8,374) scale(1.06)" color="#b9d6d2"/>
-    <use href="#bottle-whiskey" transform="translate(758,374) scale(1.1)" color="#5a2a4a"/>
-    <use href="#bottle-gin" transform="translate(798,374) scale(1.1)" color="#2f5d3a"/>
-    <use href="#bottle-aperitif" transform="translate(838,374) scale(1.1)" color="#a86b2a"/>
-    <use href="#bottle-tequila" transform="translate(880,374) scale(1)" color="#3b4f7a"/>
-    <use href="#bottle-round" transform="translate(918,374) scale(1.1)" color="#8c2f2f"/>
-    <use href="#bottle-wine" transform="translate(960,374) scale(1)" color="#7a3b1e"/>
-    <use href="#bottle-beer" transform="translate(998.8,374) scale(1.06)" color="#b98a44"/>
-    <use href="#bottle-whiskey" transform="translate(1038,374) scale(1.1)" color="#b9d6d2"/>
-    <use href="#bottle-gin" transform="translate(1078,374) scale(1.1)" color="#5a2a4a"/>
-    <use href="#bottle-aperitif" transform="translate(1118,374) scale(1.1)" color="#2f5d3a"/>
-    <use href="#bottle-tequila" transform="translate(1160,374) scale(1)" color="#a86b2a"/>
-    <use href="#bottle-round" transform="translate(1198,374) scale(1.1)" color="#3b4f7a"/>
+    <use href="#bottle-round" transform="translate(43.4,374) scale(1.03)" color="#3a4a66"/>
+    <use href="#bottle-gin" transform="translate(88.2,374) scale(1.09)" color="#6e3636"/>
+    <use href="#bottle-wine" transform="translate(131,374) scale(1)" color="#63402e"/>
+    <use href="#bottle-tequila" transform="translate(174.8,374) scale(0.96)" color="#8a6d42"/>
+    <use href="#bottle-beer" transform="translate(226.4,374) scale(0.98)" color="#6f7f7a"/>
+    <use href="#bottle-aperitif" transform="translate(264.4,374) scale(1.08)" color="#4a3448"/>
+    <use href="#bottle-whiskey" transform="translate(308,374) scale(1.1)" color="#33503c"/>
+    <use href="#bottle-gin" transform="translate(351.4,374) scale(1.03)" color="#7d5a33"/>
+    <use href="#bottle-round" transform="translate(398.6,374) scale(1.07)" color="#3a4a66"/>
+    <use href="#bottle-beer" transform="translate(438.8,374) scale(1.06)" color="#6e3636"/>
+    <use href="#bottle-wine" transform="translate(486.4,374) scale(0.93)" color="#63402e"/>
+    <use href="#bottle-aperitif" transform="translate(524.2,374) scale(1.09)" color="#8a6d42"/>
+    <use href="#bottle-tequila" transform="translate(577.2,374) scale(0.94)" color="#6f7f7a"/>
+    <use href="#bottle-round" transform="translate(661.2,374) scale(1.09)" color="#4a3448"/>
+    <use href="#bottle-gin" transform="translate(704,374) scale(1.1)" color="#33503c"/>
+    <use href="#bottle-wine" transform="translate(758.8,374) scale(0.96)" color="#7d5a33"/>
+    <use href="#bottle-tequila" transform="translate(799.6,374) scale(0.92)" color="#3a4a66"/>
+    <use href="#bottle-beer" transform="translate(841.2,374) scale(1.04)" color="#6e3636"/>
+    <use href="#bottle-aperitif" transform="translate(882,374) scale(1.1)" color="#63402e"/>
+    <use href="#bottle-whiskey" transform="translate(931.4,374) scale(1.03)" color="#8a6d42"/>
+    <use href="#bottle-gin" transform="translate(970.6,374) scale(1.07)" color="#6f7f7a"/>
+    <use href="#bottle-round" transform="translate(1015,374) scale(1.1)" color="#4a3448"/>
+    <use href="#bottle-beer" transform="translate(1058.2,374) scale(0.99)" color="#33503c"/>
+    <use href="#bottle-wine" transform="translate(1108.2,374) scale(0.99)" color="#7d5a33"/>
+    <use href="#bottle-aperitif" transform="translate(1153.4,374) scale(1.03)" color="#3a4a66"/>
+    <use href="#bottle-tequila" transform="translate(1195.2,374) scale(0.99)" color="#6e3636"/>
   </g>
 
   <!-- Detalhes de ambiente -->

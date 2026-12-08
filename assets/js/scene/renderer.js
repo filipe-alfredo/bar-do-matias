@@ -5,6 +5,12 @@
   const scenery = Boteco.scene && Boteco.scene.scenery;
   const charsMod = Boteco.scene && Boteco.scene.characters;
   const overlays = Boteco.scene && Boteco.scene.overlays;
+  const depthLayout = Boteco.scene && Boteco.scene.sceneryLayout;
+  // Fallback espelha DEPTH_LAYOUT (sceneryLayout) se o módulo não carregar.
+  const SCALE_BY_N = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.CLIENT_SCALES_BY_N) || [0.80, 0.78, 0.68, 0.58];
+  const BARMAN_RATIO = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_RATIO) || 0.84;
+  const BARMAN_HEM_LOCAL_Y = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_HEM_LOCAL_Y) || 285;
+  const BARMAN_HEM_TARGET_Y = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y) || 478;
 
   const DESIGN_W = 1280;
   const DESIGN_H = 720;
@@ -72,28 +78,39 @@
       c.bodyBottom = Math.max(300, (visibleBottom - c.y) / c.scale + 40);
     }
 
-    if (barman) {
-      barman.x = DESIGN_W / 2;
-      barman.y = 255;
-      barman.scale = 0.98;
-      barman.bubbleLift = 0;
-      fitBody(barman);
-    }
-
     const n = clients.length;
-    if (!n) return;
 
-    const margin = Math.min(120, vp.visW * 0.12);
-    const left = vp.offsetX + margin;
-    const right = vp.offsetX + vp.visW - margin;
+    const margin = n ? Math.min(120, vp.visW * 0.12) : 120;
+    const left = n ? vp.offsetX + margin : 0;
+    const right = n ? vp.offsetX + vp.visW - margin : 0;
     const usable = Math.max(120, right - left);
     const spacing = n > 1 ? Math.min(230, usable / (n - 1)) : 0;
     const total = spacing * (n - 1);
     // Com 1 cliente, desloca para o lado para não cobrir o Matias/placas.
     const start = n === 1 ? (DESIGN_W / 2 - 170) : (DESIGN_W / 2 - total / 2);
-    const fitScale = Math.min(0.98, usable / (n * 190));
+    const fitScale = n ? Math.min(0.98, usable / (n * 190)) : 0.98;
+    const clientTypicalScale = depthLayout && depthLayout.clientScaleForN
+      ? depthLayout.clientScaleForN(n, fitScale)
+      : Math.max(0.58, Math.min(SCALE_BY_N[Math.min(Math.max(n, 1), 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
 
-    const SCALE_BY_N = [0.80, 0.78, 0.68, 0.58];
+    if (barman) {
+      // Profundidade real: recuado, escala MENOR que a típica dos clientes
+      // (BARMAN_RATIO em sceneryLayout.DEPTH_LAYOUT) e base (hem local) na
+      // faixa do tampo (450-500) — o balcão desenhado depois oclui a base.
+      const barmanLayout = depthLayout && depthLayout.barmanLayoutFor
+        ? depthLayout.barmanLayoutFor(n, fitScale)
+        : null;
+      barman.x = DESIGN_W / 2;
+      barman.scale = barmanLayout ? barmanLayout.scale
+        : Math.round(clientTypicalScale * BARMAN_RATIO * 100) / 100;
+      barman.y = barmanLayout ? barmanLayout.y : (BARMAN_HEM_TARGET_Y - BARMAN_HEM_LOCAL_Y * barman.scale);
+      // Hem local fixo: termina dentro do tampo, sem depender do viewport.
+      barman.bodyBottom = BARMAN_HEM_LOCAL_Y;
+      barman.bubbleLift = 0;
+    }
+
+    if (!n) return;
+
     clients.forEach((c, index) => {
       c.x = start + index * spacing;
       // Ancora canonica: sola local 538 no piso de design 675; assento local 316.

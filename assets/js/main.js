@@ -276,7 +276,8 @@
       ...config.barman,
       provider: barmanProvider,
       model: barmanModel,
-      x: 640, y: 255, scale: 0.98, zIndex: 0, turn: 1, headTurn: 1,
+      // Escala recuada inicial (renderer.layoutCharacters recalcula por n a cada frame).
+      x: 640, y: 287.05, scale: 0.67, bodyBottom: 285, zIndex: 0, turn: 1, headTurn: 1,
       drunk: 0,
       visuals: {
         skinColor: '#c68642',

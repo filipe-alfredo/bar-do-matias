@@ -47,12 +47,34 @@
 
   const BOTTLE_TYPES = Object.keys(BOTTLE_DEFS);
 
-  // Sequência determinística de tipos (ordem visual das fileiras).
+  // Sequência legada (exportada p/ compatibilidade); as fileiras atuais usam
+  // ritmos próprios por fileira (BOTTLE_ROWS) — nunca a mesma sequência.
   const TYPE_SEQUENCE = [
     'wine', 'beer', 'whiskey', 'gin', 'aperitif', 'tequila', 'round'
   ];
 
-  const BOTTLE_COLORS = ['#5a2a4a', '#2f5d3a', '#a86b2a', '#3b4f7a', '#8c2f2f', '#7a3b1e', '#b98a44', '#b9d6d2'];
+  // Paleta dessaturada: garrafas recuam no fundo em vez de competir com a mesa.
+  const BOTTLE_COLORS = ['#4a3448', '#33503c', '#7d5a33', '#3a4a66', '#6e3636', '#63402e', '#8a6d42', '#6f7f7a'];
+
+  // Ritmo determinístico POR FILEIRA: tipos, passos entre centros e jitter de
+  // escala próprios (sem repetição mecânica entre fileiras nem vizinhos).
+  // Passos >= 40 garantem gap >= GAP_MIN mesmo entre os tipos mais largos.
+  const BOTTLE_ROWS = {
+    top: {
+      startCx: 60,
+      types: ['wine', 'beer', 'whiskey', 'beer', 'round', 'gin', 'aperitif', 'whiskey', 'wine', 'tequila', 'beer', 'round'],
+      steps: [42, 40, 46, 41, 50, 42, 44, 40, 48, 43, 41, 46],
+      jitter: [0.97, 1.00, 0.94, 0.99, 0.92, 1.00, 0.96, 0.98, 0.93, 1.00, 0.95, 0.99],
+      colorOffset: 0
+    },
+    bottom: {
+      startCx: 64,
+      types: ['round', 'gin', 'wine', 'tequila', 'beer', 'aperitif', 'whiskey', 'gin', 'round', 'beer', 'wine', 'aperitif', 'tequila'],
+      steps: [46, 41, 43, 52, 40, 44, 42, 48, 40, 45, 41, 50],
+      jitter: [0.94, 0.99, 1.00, 0.96, 0.92, 0.98, 1.00, 0.94, 0.97, 1.00, 0.93, 0.99],
+      colorOffset: 3
+    }
+  };
 
   const LAYOUT = {
     TOP_SCALE_MAX: 1.10,
@@ -76,6 +98,61 @@
     EDGE_MARGIN: 24,
     OFFSET_X: 62
   };
+
+  /*
+   * Hierarquia de profundidade (fonte ÚNICA e testável da relação de escala):
+   * o barman fica RECUADO atrás do balcão — escala BARMAN_RATIO (0.84) da
+   * escala típica dos clientes para o mesmo n, logo sempre MENOR que o
+   * cliente típico (n=1..4). SOLA dos clientes em 675, assento em 316.
+   * Recorte: a base local do barman (hem, onde o torso termina) cai na faixa
+   * do tampo/frente superior do balcão (450..500) em qualquer viewport —
+   * y é derivado da escala, nunca de px de tela: o balcão (desenhado depois,
+   * ordem #61) oclui a base sem vão nem corpo vazando sobre o tampo.
+   * Tag do Matias: topo em BARMAN_TAG_TOP_Y, sobre a FRENTE do balcão
+   * (logo abaixo de 500) — fora do bbox de rosto/tronco/hem do barman.
+   */
+  const DEPTH_LAYOUT = {
+    CLIENT_SCALES_BY_N: [0.80, 0.78, 0.68, 0.58],
+    BARMAN_RATIO: 0.84,
+    BARMAN_WAIST_LOCAL_Y: 250,
+    BARMAN_HEM_LOCAL_Y: 285,
+    BARMAN_HEM_TARGET_Y: 478,
+    COUNTER_TOP_Y: 450,
+    COUNTER_FRONT_Y: 500,
+    BARMAN_TAG_TOP_Y: 508,
+    CLIENT_FLOOR_Y: 675,
+    CLIENT_SOLE_LOCAL_Y: 538,
+    CLIENT_SEAT_LOCAL_Y: 316,
+    CLIENT_MIN_SCALE: 0.58
+  };
+
+  function clientScaleForN(n, fitScale) {
+    const count = (typeof n === 'number' && n > 0) ? Math.floor(n) : 1;
+    const base = DEPTH_LAYOUT.CLIENT_SCALES_BY_N[Math.min(count, 4) - 1] || DEPTH_LAYOUT.CLIENT_MIN_SCALE;
+    const fit = (typeof fitScale === 'number' && isFinite(fitScale) && fitScale > 0) ? fitScale : base;
+    return Math.max(DEPTH_LAYOUT.CLIENT_MIN_SCALE, Math.min(base, Math.max(fit, DEPTH_LAYOUT.CLIENT_MIN_SCALE)));
+  }
+
+  function barmanScaleForClient(clientScale) {
+    const cs = (typeof clientScale === 'number' && clientScale > 0) ? clientScale : DEPTH_LAYOUT.CLIENT_SCALES_BY_N[0];
+    return Math.round(cs * DEPTH_LAYOUT.BARMAN_RATIO * 100) / 100;
+  }
+
+  function barmanLayoutFor(nClients, fitScale) {
+    const clientScale = clientScaleForN(nClients, fitScale);
+    const scale = barmanScaleForClient(clientScale);
+    const y = DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y - DEPTH_LAYOUT.BARMAN_HEM_LOCAL_Y * scale;
+    return {
+      clientScale: clientScale,
+      scale: scale,
+      y: y,
+      waistLocalY: DEPTH_LAYOUT.BARMAN_WAIST_LOCAL_Y,
+      hemLocalY: DEPTH_LAYOUT.BARMAN_HEM_LOCAL_Y,
+      waistScreenY: y + DEPTH_LAYOUT.BARMAN_WAIST_LOCAL_Y * scale,
+      hemScreenY: y + DEPTH_LAYOUT.BARMAN_HEM_LOCAL_Y * scale,
+      tagTopY: DEPTH_LAYOUT.BARMAN_TAG_TOP_Y
+    };
+  }
 
   function bottleDef(type) {
     return BOTTLE_DEFS[type] || BOTTLE_DEFS.whiskey;
@@ -112,35 +189,45 @@
     return c > MIRROR_GAP.LEFT && c < MIRROR_GAP.RIGHT;
   }
 
-  // Slots de UMA fileira: centros em grade SLOT_STEP a partir da borda
-  // esquerda, pulando a faixa do espelho central. Determinístico.
-  function shelfBottles(shelfTopY, upperLimitY, maxScale) {
-    const step = LAYOUT.SLOT_STEP;
+  // Slots de UMA fileira: centros caminhando com o ritmo próprio da fileira
+  // (BOTTLE_ROWS[row]: tipos/pasos/jitter distintos), pulando a faixa do
+  // espelho central. Determinístico; mesma fonte p/ canvas e p/ bar-back.svg.
+  function shelfBottles(shelfTopY, upperLimitY, maxScale, row) {
+    const cfg = BOTTLE_ROWS[row] || BOTTLE_ROWS.top;
     const out = [];
     let seq = 0;
-    for (let cx = SHELF.LEFT + step / 2; cx < SHELF.RIGHT; cx += step) {
-      if (cx > MIRROR_GAP.LEFT - step && cx < MIRROR_GAP.RIGHT + step) continue;
-      const type = TYPE_SEQUENCE[seq % TYPE_SEQUENCE.length];
-      seq += 1;
+    let walk = 0;
+    for (let cx = cfg.startCx; cx < SHELF.RIGHT - 10; ) {
+      const step = cfg.steps[walk % cfg.steps.length];
+      walk += 1;
+      if (cx > MIRROR_GAP.LEFT - 30 && cx < MIRROR_GAP.RIGHT + 30) { cx += step; continue; }
+      let type = cfg.types[seq % cfg.types.length];
+      if (out.length && out[out.length - 1].type === type) {
+        type = cfg.types[(seq + 1) % cfg.types.length];
+      }
       const cap = Math.min(maxScale || LAYOUT.TOP_SCALE_MAX, maxScaleFor(type, shelfTopY, upperLimitY));
-      const scale = Math.round(Math.max(LAYOUT.SCALE_MIN, cap) * 100) / 100;
+      const factor = cfg.jitter[seq % cfg.jitter.length];
+      const scale = Math.round(Math.max(LAYOUT.SCALE_MIN, Math.min(cap, cap * factor)) * 100) / 100;
       const def = bottleDef(type);
       const x = cx - ((def.minX + def.maxX) / 2) * scale;
       const rect = bottleRect(type, x, shelfTopY, scale);
+      if (rect.left < SHELF.LEFT || rect.right > SHELF.RIGHT) { cx += step; continue; }
       rect.cx = cx;
       rect.shelfTopY = shelfTopY;
-      rect.color = BOTTLE_COLORS[(seq - 1) % BOTTLE_COLORS.length];
+      rect.color = BOTTLE_COLORS[(seq + cfg.colorOffset) % BOTTLE_COLORS.length];
       out.push(rect);
+      seq += 1;
+      cx += step;
     }
     return out;
   }
 
   function topShelfBottles() {
-    return shelfBottles(SHELF.TOP_Y, LAYOUT.UPPER_LIMIT_TOP, LAYOUT.TOP_SCALE_MAX);
+    return shelfBottles(SHELF.TOP_Y, LAYOUT.UPPER_LIMIT_TOP, LAYOUT.TOP_SCALE_MAX, 'top');
   }
 
   function bottomShelfBottles() {
-    return shelfBottles(SHELF.BOTTOM_Y, LAYOUT.UPPER_LIMIT_BOTTOM, LAYOUT.BOTTOM_SCALE_MAX);
+    return shelfBottles(SHELF.BOTTOM_Y, LAYOUT.UPPER_LIMIT_BOTTOM, LAYOUT.BOTTOM_SCALE_MAX, 'bottom');
   }
 
   function rectsOverlap(a, b, pad) {
@@ -209,7 +296,12 @@
     BOTTLE_DEFS: BOTTLE_DEFS,
     BOTTLE_TYPES: BOTTLE_TYPES,
     TYPE_SEQUENCE: TYPE_SEQUENCE,
+    BOTTLE_ROWS: BOTTLE_ROWS,
     BOTTLE_COLORS: BOTTLE_COLORS,
+    DEPTH_LAYOUT: DEPTH_LAYOUT,
+    clientScaleForN: clientScaleForN,
+    barmanScaleForClient: barmanScaleForClient,
+    barmanLayoutFor: barmanLayoutFor,
     LAYOUT: LAYOUT,
     COUNTER: COUNTER,
     bottleDef: bottleDef,

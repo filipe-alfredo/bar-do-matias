@@ -89,10 +89,13 @@
       const minY = vp.offsetY + 6;
       const maxY = vp.offsetY + vp.visH - h - 8;
       const baseX = clamp((c.x || 0) - totalW / 2, minX, maxX);
-      // Matias: centro, como antes (abaixo do peito, acima do balcão).
-      // Clientes: no chão.
+      // Matias: sobre a FRENTE do balcão (topo em DEPTH_LAYOUT.BARMAN_TAG_TOP_Y,
+      // logo abaixo da faixa 450-500) — nunca sobre o peito/rosto.
+      // Clientes: no chão, abaixo da sola (fora do tronco).
+      const barmanTagTopY = (Boteco.scene && Boteco.scene.sceneryLayout && Boteco.scene.sceneryLayout.DEPTH_LAYOUT
+        && Boteco.scene.sceneryLayout.DEPTH_LAYOUT.BARMAN_TAG_TOP_Y) || 508;
       const yBase = c.isBarman
-        ? (c.y || 0) + 128 * (c.scale || 1)
+        ? barmanTagTopY
         : (c.y || 0) + 538 * (c.scale || 1) + 8; // abaixo da sola, fora do tronco
       const y = clamp(yBase, minY, maxY);
       const x = baseX;
