@@ -375,27 +375,162 @@
       ctx.beginPath(); ctx.moveTo(-30, -34); ctx.quadraticCurveTo(-8, -52, 20, -48); ctx.stroke();
     }
     if (v.hasBeret) {
+      // --- Boina de Balcão (redesign Fabiana): silhueta bézier assimétrica, não elipses ---
+      // 1) Sombra projetada na testa (ancora a boina; sem rotação, luz consistente)
       ctx.save();
-      ctx.translate(0, -34);
-      ctx.rotate(-0.08); // leve inclinação
-      // aba/banda
-      ctx.fillStyle = '#1a1a1a';
-      ctx.beginPath(); ctx.ellipse(0, 2, 38, 7, 0, 0, Math.PI * 2); ctx.fill();
-      // corpo da boina (cai levemente para a direita)
-      const bg = ctx.createLinearGradient(-20, -18, 24, 4);
-      bg.addColorStop(0, '#3a3a3a');
-      bg.addColorStop(1, '#141414');
-      ctx.fillStyle = bg;
+      const shadowGrad = ctx.createLinearGradient(0, -14, 0, 2);
+      shadowGrad.addColorStop(0, 'rgba(6,14,11,0.32)');
+      shadowGrad.addColorStop(1, 'rgba(6,14,11,0)');
+      ctx.fillStyle = shadowGrad;
       ctx.beginPath();
-      ctx.ellipse(6, -10, 40, 16, 0.05, 0, Math.PI * 2);
+      ctx.moveTo(-38, -13);
+      ctx.bezierCurveTo(-16, -19, 16, -19, 38, -13);
+      ctx.bezierCurveTo(30, -6, 14, -2, 0, -2);
+      ctx.bezierCurveTo(-14, -2, -30, -6, -38, -13);
+      ctx.closePath();
       ctx.fill();
-      // dobra superior
-      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.ellipse(6, -11, 28, 10, 0.05, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-      // miolo
-      ctx.fillStyle = '#111';
-      ctx.beginPath(); ctx.arc(2, -27, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(0, -28);
+      ctx.rotate(-0.07);
+      ctx.translate(0, 28);
+
+      // 2) Virada de forro âmbar (visível sob a ponta caída direita)
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      const liningGrad = ctx.createLinearGradient(20, -28, 50, -6);
+      liningGrad.addColorStop(0, '#d9a960');
+      liningGrad.addColorStop(1, '#5a3521');
+      ctx.fillStyle = liningGrad;
+      ctx.beginPath();
+      ctx.moveTo(24, -20);
+      ctx.bezierCurveTo(40, -16, 52, -20, 56, -29);
+      ctx.bezierCurveTo(58, -18, 50, -8, 38, -6);
+      ctx.bezierCurveTo(26, -4, 16, -10, 24, -20);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 3) Copa: silhueta única com queda à direita
+      const crownPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(-47, -22);
+        ctx.bezierCurveTo(-50, -40, -34, -58, -10, -62);
+        ctx.bezierCurveTo(12, -65, 36, -58, 46, -42);
+        ctx.bezierCurveTo(52, -48, 58, -34, 56, -27);
+        ctx.bezierCurveTo(54, -20, 48, -17, 40, -16);
+        ctx.bezierCurveTo(16, -23, -22, -26, -47, -22);
+        ctx.closePath();
+      };
+      const crownGrad = ctx.createRadialGradient(-16, -52, 6, 8, -34, 58);
+      crownGrad.addColorStop(0, '#336b57');
+      crownGrad.addColorStop(0.35, '#21493c');
+      crownGrad.addColorStop(0.72, '#17332b');
+      crownGrad.addColorStop(1, '#0b1512');
+      crownPath();
+      ctx.fillStyle = crownGrad;
+      ctx.fill();
+      // Sombreamento de base sobre o mesmo path
+      const baseGrad = ctx.createLinearGradient(0, -62, 0, -16);
+      baseGrad.addColorStop(0, 'rgba(3,8,6,0)');
+      baseGrad.addColorStop(0.55, 'rgba(3,8,6,0)');
+      baseGrad.addColorStop(1, 'rgba(3,8,6,0.38)');
+      crownPath();
+      ctx.fillStyle = baseGrad;
+      ctx.fill();
+
+      // 4) Dobras radiais a partir do galo (sombra + luz)
+      ctx.lineCap = 'round';
+      const fold = (w, style, cp) => {
+        ctx.strokeStyle = style;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(cp[0], cp[1]);
+        ctx.bezierCurveTo(cp[2], cp[3], cp[4], cp[5], cp[6], cp[7]);
+        ctx.stroke();
+      };
+      fold(4, 'rgba(4,10,8,0.50)', [6, -52, 22, -50, 36, -42, 44, -30]);
+      fold(3, 'rgba(4,10,8,0.38)', [2, -53, -14, -50, -28, -42, -38, -30]);
+      fold(2.5, 'rgba(4,10,8,0.28)', [14, -48, 28, -44, 40, -36, 48, -26]);
+      fold(3, 'rgba(255,207,139,0.20)', [-4, -56, -20, -54, -34, -46, -42, -34]);
+      fold(2, 'rgba(255,255,255,0.12)', [10, -57, 24, -54, 36, -47, 43, -37]);
+
+      // 5) Banda trapezoidal (ocluindo a base da copa) + canelas + costura
+      ctx.beginPath();
+      ctx.moveTo(-45, -25);
+      ctx.bezierCurveTo(-22, -33, 22, -33, 45, -25);
+      ctx.bezierCurveTo(46, -18, 44, -12, 38, -9);
+      ctx.bezierCurveTo(18, -15, -18, -15, -38, -9);
+      ctx.bezierCurveTo(-44, -12, -46, -18, -45, -25);
+      ctx.closePath();
+      ctx.fillStyle = '#10241e';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,207,139,0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-45, -25);
+      ctx.bezierCurveTo(-22, -33, 22, -33, 45, -25);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      [-36, -27, -18, -9, 0, 9, 18, 27, 36].forEach(x => {
+        const topo = -27 + Math.pow(x / 45, 2) * 4;
+        const base = -13 + Math.pow(x / 45, 2) * 4;
+        ctx.moveTo(x, topo);
+        ctx.quadraticCurveTo(x + 1.5, (topo + base) / 2, x + 3, base);
+      });
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,207,139,0.28)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-40, -20);
+      ctx.bezierCurveTo(-20, -26, 20, -26, 40, -20);
+      ctx.stroke();
+
+      // 6) Galo (haste) + botão
+      ctx.fillStyle = '#17332b';
+      ctx.beginPath();
+      ctx.moveTo(2, -55);
+      ctx.bezierCurveTo(2, -63, 6, -68, 12, -69);
+      ctx.bezierCurveTo(13, -62, 10, -56, 6, -53);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(4, -54, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b1512';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,207,139,0.25)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 7) Broche de latão (assinatura do barman)
+      const broochGrad = ctx.createRadialGradient(-31, -17, 0, -31, -17, 5.5);
+      broochGrad.addColorStop(0, '#e8c987');
+      broochGrad.addColorStop(1, '#8a6a2f');
+      ctx.beginPath();
+      ctx.arc(-31, -17, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = broochGrad;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-31, -17, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#10241e';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-32.5, -18.5, 1, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,246,233,0.9)';
+      ctx.fill();
+
+      // 8) Luz de contorno (só arco superior esquerdo)
+      ctx.strokeStyle = 'rgba(255,207,139,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-44, -30);
+      ctx.bezierCurveTo(-42, -48, -24, -60, -4, -62);
+      ctx.stroke();
+
       ctx.restore();
     }
     ctx.strokeStyle = color && color.darken ? color.darken(v.hairColor, 0.08) : v.hairColor;
@@ -521,6 +656,42 @@
         ctx.quadraticCurveTo(i * 19, 20, i * 14, v.hairStyle === 'long' ? 100 : 56);
         ctx.stroke();
       }
+    }
+    if (v.hasBeret) {
+      // Boina vista de costas (versão simplificada, espelhada): evita o popping ao virar.
+      ctx.save();
+      ctx.translate(0, -28);
+      ctx.scale(-1, 1);
+      ctx.rotate(-0.07);
+      ctx.translate(0, 28);
+      const backGrad = ctx.createLinearGradient(0, -64, 0, -14);
+      backGrad.addColorStop(0, '#2c5f4d');
+      backGrad.addColorStop(0.55, '#21493c');
+      backGrad.addColorStop(1, '#10241e');
+      ctx.beginPath();
+      ctx.moveTo(-47, -22);
+      ctx.bezierCurveTo(-50, -40, -34, -58, -10, -62);
+      ctx.bezierCurveTo(12, -65, 36, -58, 46, -42);
+      ctx.bezierCurveTo(52, -48, 58, -34, 56, -27);
+      ctx.bezierCurveTo(54, -20, 48, -17, 40, -16);
+      ctx.bezierCurveTo(16, -23, -22, -26, -47, -22);
+      ctx.closePath();
+      ctx.fillStyle = backGrad;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-45, -25);
+      ctx.bezierCurveTo(-22, -33, 22, -33, 45, -25);
+      ctx.bezierCurveTo(46, -18, 44, -12, 38, -9);
+      ctx.bezierCurveTo(18, -15, -18, -15, -38, -9);
+      ctx.bezierCurveTo(-44, -12, -46, -18, -45, -25);
+      ctx.closePath();
+      ctx.fillStyle = '#10241e';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(4, -54, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b1512';
+      ctx.fill();
+      ctx.restore();
     }
   }
 
