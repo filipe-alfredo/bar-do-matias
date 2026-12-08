@@ -436,6 +436,10 @@ canvas.is-hovering {
   /* Outline teal no foco vem do :focus-visible global (base.css:132). */
 }
 
+@media (pointer: coarse) {
+  .msg-action { min-height: 44px; min-width: 44px; }
+}
+
 .msg-action:not(:disabled):hover {
   background: rgba(255, 246, 233, 0.12);
   border-color: var(--line-strong);
