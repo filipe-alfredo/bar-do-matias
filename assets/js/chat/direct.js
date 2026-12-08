@@ -306,7 +306,9 @@
           reply = await executeAttempt(true);
         } catch (error) {
           const aborted = Boolean(signal && signal.aborted) || Boolean(error && error.name === 'AbortError');
-          if (aborted) throw error;
+          // 429 persistente: não cai em fallback não-stream (tenderia a falhar igual e dobrar tentativas/custo).
+          const rateLimited = Boolean(error && error.status === 429);
+          if (aborted || rateLimited) throw error;
           reply = await executeAttempt(false);
         }
       } else {

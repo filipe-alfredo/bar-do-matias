@@ -390,7 +390,7 @@ test('abort do sinal externo encerra a chamada em voo com AbortError', async () 
   assert.equal(calls.length, 1);
 });
 
-test('retry único de 429 persiste: após retry único lança erro com status 429', async () => {
+test('retry único de 429 persiste: após retry único lança erro com status 429 (sem fallback não-stream)', async () => {
   const { Boteco, calls, sandbox } = loadClient({
     fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
   });
@@ -407,6 +407,6 @@ test('retry único de 429 persiste: após retry único lança erro com status 42
 
   assert.ok(rejectedWith, 'deveria rejeitar após retry único exaurir o 429');
   assert.equal(rejectedWith.status, 429);
-  // Retry único por caminho: stream (1+retry) e fallback (1+retry) = 4 chamadas, sem loop.
-  assert.equal(calls.length, 4);
+  // 429 = rate limit (não erro de formato de stream): retry único no stream e SEM fallback não-stream.
+  assert.equal(calls.length, 2);
 });
