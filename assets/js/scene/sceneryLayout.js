@@ -77,9 +77,9 @@
   };
 
   const LAYOUT = {
-    TOP_SCALE_MAX: 1.10,
-    BOTTOM_SCALE_MAX: 1.10,
-    SCALE_MIN: 0.88,
+    TOP_SCALE_MAX: 0.88,
+    BOTTOM_SCALE_MAX: 0.88,
+    SCALE_MIN: 0.68,
     GAP_MIN: 6,
     SLOT_STEP: 40,
     UPPER_LIMIT_TOP: 122,     // fileira superior nunca sobe acima disto
@@ -101,19 +101,17 @@
 
   /*
    * Hierarquia de profundidade (fonte ÚNICA e testável da relação de escala):
-   * o barman fica RECUADO atrás do balcão — escala BARMAN_RATIO (0.84) da
-   * escala típica dos clientes para o mesmo n, logo sempre MENOR que o
-   * cliente típico (n=1..4). SOLA dos clientes em 675, assento em 316.
-   * Recorte: a base local do barman (hem, onde o torso termina) cai na faixa
-   * do tampo/frente superior do balcão (450..500) em qualquer viewport —
-   * y é derivado da escala, nunca de px de tela: o balcão (desenhado depois,
-   * ordem #61) oclui a base sem vão nem corpo vazando sobre o tampo.
+   * o barman fica atrás do balcão, mas com a MESMA escala dos clientes para
+   * o mesmo n; altura da cabeça coerente. SOLA dos clientes em 675,
+   * assento em 316. Recorte visual pelo balcão não pode tampar a cintura:
+   * `drawCounterTop` renderiza antes dos personagens e NUNCA por cima deles.
+   * y é derivado da escala, nunca de px de tela; viewport/DPR preservados.
    * Tag do Matias: topo em BARMAN_TAG_TOP_Y, sobre a FRENTE do balcão
    * (logo abaixo de 500) — fora do bbox de rosto/tronco/hem do barman.
    */
   const DEPTH_LAYOUT = {
     CLIENT_SCALES_BY_N: [0.80, 0.78, 0.68, 0.58],
-    BARMAN_RATIO: 0.84,
+    BARMAN_RATIO: 1.0,
     BARMAN_WAIST_LOCAL_Y: 250,
     BARMAN_HEM_LOCAL_Y: 285,
     BARMAN_HEM_TARGET_Y: 478,
@@ -135,17 +133,24 @@
 
   function barmanScaleForClient(clientScale) {
     const cs = (typeof clientScale === 'number' && clientScale > 0) ? clientScale : DEPTH_LAYOUT.CLIENT_SCALES_BY_N[0];
-    return Math.round(cs * DEPTH_LAYOUT.BARMAN_RATIO * 100) / 100;
+    // Matias tem o MESMO tamanho dos frequentadores (não menor).
+    return Math.round(cs * 100) / 100;
   }
 
   function barmanLayoutFor(nClients, fitScale) {
     const clientScale = clientScaleForN(nClients, fitScale);
-    const scale = barmanScaleForClient(clientScale);
-    const y = DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y - DEPTH_LAYOUT.BARMAN_HEM_LOCAL_Y * scale;
+    const scale = barmanScaleForClient(clientScale); // MESMA escala dos clientes
+    // Mesma altura/escala dos clientes; a linha do balcão recorta a parte
+    // baixa visualmente, mas a cintura/tronco não são tampados por cima.
+    const y = DEPTH_LAYOUT.CLIENT_FLOOR_Y - DEPTH_LAYOUT.CLIENT_SOLE_LOCAL_Y * scale;
+    const headScreenY = y + 20 * scale;
+    const clientHeadScreenY = DEPTH_LAYOUT.CLIENT_FLOOR_Y - (DEPTH_LAYOUT.CLIENT_SOLE_LOCAL_Y - 20) * scale;
     return {
       clientScale: clientScale,
       scale: scale,
       y: y,
+      headScreenY: headScreenY,
+      clientHeadScreenY: clientHeadScreenY,
       waistLocalY: DEPTH_LAYOUT.BARMAN_WAIST_LOCAL_Y,
       hemLocalY: DEPTH_LAYOUT.BARMAN_HEM_LOCAL_Y,
       waistScreenY: y + DEPTH_LAYOUT.BARMAN_WAIST_LOCAL_Y * scale,

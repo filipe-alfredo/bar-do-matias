@@ -384,18 +384,20 @@
     );
 
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, vp);
-    // Garrafas/taças em camada própria (slots do sceneryLayout), logo após
-    // o fundo e antes da luz de ambiente — nunca por cima de personagens.
-    if (scenery && scenery.drawBottleLayer) scenery.drawBottleLayer(ctx, vp);
+    // Garrafas originais em SVG, nos slots determinísticos do sceneryLayout,
+    // são renderizadas no fundo — nunca por cima dos personagens.
     if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, reduced ? 0 : nowMs);
     const chars = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
     if (charsMod && charsMod.drawCharacter) {
-      chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
-      if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
-      // Clientes/bancos à FRENTE do balcão, mas atrás do topo da bancada:
-      // desenhar o topo por cima do quadril cria a oclusão de quem sentou
-      // ao balcão em vez de flutuar sobre a frente dele.
+      // Planos: fundo/prateleiras/garrafas -> balcão -> topo -> Matias
+      // (atrás do balcão, sem tampa por cima da cintura) -> clientes
+      // sentados/bancos (frente) -> copos. O topo NÃO é redesenhado por cima
+      // dos clientes, que devem manter cintura/tronco visíveis.
+      const barman = chars.filter(c => c.zIndex === 0);
       const clients = chars.filter(c => c.zIndex === 1);
+      if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp, { includeTop: false });
+      if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);
+      barman.forEach(c => charsMod.drawCharacter(ctx, c));
       clients.forEach(c => {
         if (scenery && scenery.drawStool) {
           const seatY = c.y + 316 * (c.scale || 1);
@@ -404,7 +406,6 @@
         }
         charsMod.drawCharacter(ctx, c);
       });
-      if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);
       clients.forEach(c => {
         if (scenery && scenery.drawCounterGlass) {
           const glassDir = c._bodyPose === 'profile_l' ? -1 : 1;

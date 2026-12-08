@@ -50,3 +50,14 @@ test('sceneInfoButtons: array vazio retorna []', () => {
   assert.equal(overlays.sceneInfoButtons([]).length, 0);
   assert.equal(overlays.sceneInfoButtons(null).length, 0);
 });
+
+test('botão de info não desenha borda circular ao abrir', () => {
+  const source = fs.readFileSync(path.join(ROOT, 'assets/js/scene/overlays.js'), 'utf8');
+  const start = source.indexOf('// Botão discreto de info');
+  const end = source.indexOf('// Ícone "i"', start);
+  assert.ok(start !== -1 && end !== -1);
+  const block = source.slice(start, end);
+  assert.ok(block.includes('ctx.arc('), 'círculo de preenchimento permanece');
+  assert.ok(block.includes('ctx.fill();'));
+  assert.ok(!block.includes('ctx.stroke();'), 'sem contorno/borda circular no botão de info');
+});

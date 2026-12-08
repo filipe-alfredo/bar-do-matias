@@ -123,9 +123,6 @@
       ctx.beginPath();
       ctx.arc(btnX + btnSize / 2, btnY + btnSize / 2, btnSize / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.9)' : 'rgba(201, 162, 74, 0.7)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
       // Ícone "i"
       ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
       const icx = btnX + btnSize / 2;

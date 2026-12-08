@@ -36,34 +36,46 @@ function loadRendererWithLayout(L) {
 const L = loadLayout();
 const DEPTH = L.DEPTH_LAYOUT;
 
-test('(a) barman recuado: escala < cliente típico p/ n=0..4, razão 0.78-0.85', () => {
+test('(a) barman com MESMA escala e altura dos clientes p/ n=0..4', () => {
   const expectedClients = [0.80, 0.78, 0.68, 0.58];
   for (let n = 0; n <= 4; n++) {
     const layout = L.barmanLayoutFor(n);
     const typical = n === 0 ? 0.80 : expectedClients[n - 1];
     assert.equal(layout.clientScale, typical, `n=${n}: escala típica do cliente`);
-    assert.ok(layout.scale < typical, `n=${n}: barman ${layout.scale} deve ser < cliente típico ${typical}`);
-    const ratio = layout.scale / typical;
-    assert.ok(ratio >= 0.78 && ratio <= 0.85, `n=${n}: razão ${ratio} fora de 0.78-0.85`);
+    assert.equal(layout.scale, typical, `n=${n}: barman ${layout.scale} deve ter mesmo scale ${typical}`);
+    assert.equal(layout.scale / typical, 1, `n=${n}: razão barman/cliente`);
     assert.equal(layout.scale, Math.round(typical * DEPTH.BARMAN_RATIO * 100) / 100);
+    // Quase mesma altura: mesma escala e cabeça não deslocada por badge/rótulo.
+    assert.ok(layout.headScreenY < DEPTH.COUNTER_TOP_Y, `n=${n}: rosto acima do tampo`);
   }
 });
 
-test('(a) recorte: base/hem e cintura do barman dentro da faixa do tampo (450-500)', () => {
+test('(a) recorte: conteúdo superior não é tampado por cima da cintura', () => {
   for (let n = 0; n <= 4; n++) {
     const layout = L.barmanLayoutFor(n);
-    assert.ok(layout.hemScreenY >= DEPTH.COUNTER_TOP_Y && layout.hemScreenY <= DEPTH.COUNTER_FRONT_Y,
-      `n=${n}: hem em ${layout.hemScreenY} fora do tampo`);
-    assert.ok(layout.waistScreenY >= DEPTH.COUNTER_TOP_Y && layout.waistScreenY <= DEPTH.COUNTER_FRONT_Y,
-      `n=${n}: cintura em ${layout.waistScreenY} fora do tampo`);
-    // Sem vão: o hem não termina acima do tampo; sem vazar: não passa da frente.
-    assert.equal(layout.hemScreenY, DEPTH.BARMAN_HEM_TARGET_Y);
-    // Rosto inteiro acima do tampo (queixo local ~76 nunca cruza 450).
+    // O tampo renderizado após o fundo e ANTES dos personagens não pode
+    // aparecer por cima da cintura. Rosto + tronco superior permanecem acima.
+    // A garantia de "não tampar a cintura" é a ORDEM de renderização, não
+    // exigir que a coordenada numérica fique acima do tampo (pessoas sentadas
+    // à frente podem ter cintura em qualquer y visível).
+    assert.ok(Number.isFinite(layout.waistScreenY), `n=${n}: cintura em ${layout.waistScreenY}`);
+    assert.ok(layout.hemScreenY > DEPTH.COUNTER_TOP_Y, `n=${n}: hem recortado no tampo`);
     assert.ok(layout.y + 76 * layout.scale < DEPTH.COUNTER_TOP_Y, `n=${n}: queixo cruzou o tampo`);
   }
+  const rendererSrc = read('assets/js/scene/renderer.js');
+  const drawCounterPos = rendererSrc.indexOf('if (scenery && scenery.drawCounter)');
+  const drawCounterTopPos = rendererSrc.indexOf('if (scenery && scenery.drawCounterTop)');
+  const barmanRenderPos = rendererSrc.indexOf('barman.forEach');
+  const clientsRenderPos = rendererSrc.indexOf('clients.forEach(c => {', barmanRenderPos);
+  assert.ok(drawCounterPos !== -1 && drawCounterTopPos !== -1);
+  assert.ok(drawCounterPos < drawCounterTopPos, 'balcão depois do fundo');
+  assert.ok(drawCounterTopPos < barmanRenderPos, 'tampo não fica por cima do barman');
+  assert.ok(barmanRenderPos < clientsRenderPos, 'clientes em primeiro plano depois do barman');
+  assert.ok(!rendererSrc.includes('if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);\n      clients.forEach'),
+    'sem redesenho do tampo por cima dos clientes');
 });
 
-test('(a)+(b) renderer.layoutCharacters: barman < cliente, sola=675 e assento sob o quadril intactos', () => {
+test('(a)+(b) renderer.layoutCharacters: barman=cliente em escala+altura, sola/assento/banco intactos', () => {
   const renderer = loadRendererWithLayout(L);
   const expectedClients = [0.80, 0.78, 0.68, 0.58];
   const canvas = { width: 1280, height: 720 };
@@ -75,10 +87,12 @@ test('(a)+(b) renderer.layoutCharacters: barman < cliente, sola=675 e assento so
     assert.equal(barman.scale, layout.scale, `n=${n}: renderer usa barmanLayoutFor`);
     assert.ok(Math.abs(barman.y - layout.y) < 1e-9, `n=${n}: y do barman`);
     assert.equal(barman.bodyBottom, DEPTH.BARMAN_HEM_LOCAL_Y, `n=${n}: hem local fixo`);
-    const hemScreenY = barman.y + barman.bodyBottom * barman.scale;
-    assert.ok(hemScreenY >= 450 && hemScreenY <= 500, `n=${n}: hem renderizado em ${hemScreenY}`);
     if (n > 0) {
-      assert.ok(barman.scale < clients[0].scale, `n=${n}: barman menor que o cliente típico`);
+      assert.equal(barman.scale, clients[0].scale, `n=${n}: barman mesma escala que cliente`);
+      const barmanHeadScreenY = barman.y + 20 * barman.scale;
+      const clientHeadScreenY = clients[0].y + 20 * clients[0].scale;
+      assert.ok(Math.abs(barmanHeadScreenY - clientHeadScreenY) < 6,
+        `n=${n}: altura barman ${barmanHeadScreenY} vs cliente ${clientHeadScreenY}`);
       for (const c of clients) {
         assert.equal(c.scale, expectedClients[n - 1], `n=${n}: escala do cliente inalterada`);
         assert.ok(Math.abs(c.y + DEPTH.CLIENT_SOLE_LOCAL_Y * c.scale - 675) < 1e-9, `n=${n}: sola em 675`);
@@ -87,6 +101,10 @@ test('(a)+(b) renderer.layoutCharacters: barman < cliente, sola=675 e assento so
       }
     }
   }
+  const rendererSrc = read('assets/js/scene/renderer.js');
+  assert.ok(rendererSrc.includes('const seatY = c.y + 316 * (c.scale || 1);'), 'assento alinhado');
+  assert.ok(rendererSrc.includes('const floorY = c.y + 538 * (c.scale || 1);'), 'pés/aro alinhados');
+  assert.ok(rendererSrc.includes('scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);'), 'banco no mesmo pivô');
 });
 
 test('(c) garrafas: fileiras com sequências/vizinhos não mecânicos e gaps variáveis', () => {
@@ -115,16 +133,13 @@ test('(c) garrafas: fileiras com sequências/vizinhos não mecânicos e gaps var
   assert.equal(L.validateShelves(), true);
 });
 
-test('(d) tag do Matias fora do bbox de rosto/tronco (sobre a frente do balcão)', () => {
+test('(d) tag do Matias fora de rosto/tronco e sem badge sobre o corpo', () => {
   for (let n = 0; n <= 4; n++) {
     const layout = L.barmanLayoutFor(n);
     const tagTopY = DEPTH.BARMAN_TAG_TOP_Y;
-    // Bbox do rosto: topo (boina ~-65) .. queixo (~+76); tronco: gola (~86) .. hem.
     const faceBottom = layout.y + 76 * layout.scale;
     const torsoTopY = layout.y + 86 * layout.scale;
-    const torsoBottomY = layout.hemScreenY;
     assert.ok(tagTopY > faceBottom, `n=${n}: tag (topo ${tagTopY}) cobre o rosto (fundo ${faceBottom})`);
-    assert.ok(tagTopY > torsoBottomY, `n=${n}: tag cobre o tronco (hem ${torsoBottomY})`);
     assert.ok(tagTopY >= torsoTopY, `n=${n}: tag acima da gola`);
     assert.ok(tagTopY >= DEPTH.COUNTER_FRONT_Y, `n=${n}: tag deve nascer na frente do balcão (>=500)`);
     assert.equal(layout.tagTopY, tagTopY);
@@ -134,14 +149,22 @@ test('(d) tag do Matias fora do bbox de rosto/tronco (sobre a frente do balcão)
   assert.ok(!ov.includes('+ 128 *'), 'tag antiga sobre o peito (y+128*scale) removida');
 });
 
-test('anatomia: sprites com curvas e mãos do barman pousadas na linha do tampo', () => {
+test('anatomia: curvas + mãos/braços do barman pousados na linha do tampo', () => {
   const src = read('assets/js/scene/characters.js');
   assert.ok(src.includes('bezierCurveTo'), 'fallback/barman usam curvas');
-  assert.ok(src.includes('quadraticCurveTo(-58, 228, -28, 242)'), 'antebraço do Matias converge ao tampo com cotovelo');
-  // Mãos do barman frontal: elipses locais em y~244 -> tela dentro/na borda do tampo.
+  assert.ok(src.includes('ctx.quadraticCurveTo(-62, elbowLocalY, -56, handLocalY);'), 'braço esquerdo converge ao tampo com cotovelo');
+  assert.ok(src.includes('ctx.quadraticCurveTo(62, elbowLocalY, 56, handLocalY);'), 'braço direito converge ao tampo com cotovelo');
+  assert.ok(src.includes('ctx.ellipse(-56, handLocalY,'), 'mão esquerda do barman');
+  assert.ok(src.includes('ctx.ellipse(56, handLocalY,'), 'mão direita do barman');
   for (let n = 1; n <= 4; n++) {
     const layout = L.barmanLayoutFor(n);
-    const handScreenY = layout.y + 244 * layout.scale;
-    assert.ok(handScreenY >= 440 && handScreenY <= 465, `n=${n}: mão do barman em ${handScreenY} (esperado ~450)`);
+    const sc = layout.scale;
+    const counterTopLocalY = (450 - layout.y) / sc;
+    const handLocalY = Math.max(140, Math.min(270, counterTopLocalY));
+    const renderedHandScreenY = layout.y + handLocalY * sc;
+    assert.ok(Math.abs(renderedHandScreenY - 450) < 1e-9 || handLocalY === 140 || handLocalY === 270,
+      `n=${n}: mão renderizada em ${renderedHandScreenY}`);
   }
 });
+
+

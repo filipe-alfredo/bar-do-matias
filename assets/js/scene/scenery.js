@@ -80,92 +80,6 @@
     return { left, top, right, bottom, width: right - left, height: bottom - top };
   }
 
-  function layoutMod() {
-    return (Boteco.scene && Boteco.scene.sceneryLayout) || null;
-  }
-
-  // Camada fina de garrafas: offscreen cacheado (2x) a partir dos slots do
-  // sceneryLayout (fonte única). O SVG de fundo mantém parede, prateleiras,
-  // luminárias e letreiro — as garrafas são desenhadas aqui por cima, na
-  // ordem parede -> prateleiras -> garrafas -> balcão -> copos -> personagens.
-  const bottleLayer = { canvas: null };
-  function bottleLayerCanvas() {
-    if (typeof document === 'undefined' || !document.createElement) return null;
-    if (bottleLayer.canvas) return bottleLayer.canvas;
-    const L = layoutMod();
-    if (!L) return null;
-    const SSR = 2;
-    const c = document.createElement('canvas');
-    c.width = W * SSR; c.height = H * SSR;
-    const g = c.getContext && c.getContext('2d');
-    if (!g) return null;
-    g.scale(SSR, SSR);
-    const drawBottle = rect => {
-      const def = L.bottleDef(rect.type);
-      const s = rect.scale;
-      g.save();
-      g.translate(rect.x, rect.shelfTopY);
-      g.scale(s, s);
-      g.fillStyle = rect.color;
-      g.beginPath();
-      if (rect.type === 'wine' || rect.type === 'tequila') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -62);
-        g.bezierCurveTo(def.maxX, -74, 27, -77, 27, -91); g.lineTo(27, def.minY + 5);
-        g.lineTo(13, def.minY + 5); g.lineTo(13, -91);
-        g.bezierCurveTo(13, -77, def.minX, -74, def.minX, -62); g.closePath();
-      } else if (rect.type === 'whiskey') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -52);
-        g.bezierCurveTo(def.maxX, -58, 32, -60, 32, -66); g.lineTo(32, def.minY + 5);
-        g.lineTo(8, def.minY + 5); g.lineTo(8, -66);
-        g.bezierCurveTo(8, -60, def.minX, -58, def.minX, -52); g.closePath();
-      } else if (rect.type === 'gin') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -66);
-        g.bezierCurveTo(def.maxX, -72, 31, -74, 31, -82); g.lineTo(31, def.minY + 5);
-        g.lineTo(9, def.minY + 5); g.lineTo(9, -82);
-        g.bezierCurveTo(9, -74, def.minX, -72, def.minX, -66); g.closePath();
-      } else if (rect.type === 'beer') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -58);
-        g.bezierCurveTo(def.maxX, -66, 28, -68, 28, -78); g.lineTo(28, def.minY + 5);
-        g.lineTo(12, def.minY + 5); g.lineTo(12, -78);
-        g.bezierCurveTo(12, -68, def.minX, -66, def.minX, -58); g.closePath();
-      } else {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0);
-        g.bezierCurveTo(def.maxX, -34, 28, -44, 27, -58); g.lineTo(27, def.minY + 12);
-        g.lineTo(13, def.minY + 12); g.lineTo(13, -58);
-        g.bezierCurveTo(12, -44, def.minX, -34, def.minX, 0); g.closePath();
-      }
-      g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.18)';
-      g.fillRect(def.minX + 4, -52, 4, 48);
-      g.fillStyle = '#f3e2c2';
-      g.globalAlpha = 0.92;
-      g.fillRect(def.minX + 5, -54, Math.max(8, def.maxX - def.minX - 12), 20);
-      g.globalAlpha = 1;
-      g.restore();
-    };
-    [...L.topShelfBottles(), ...L.bottomShelfBottles()].forEach(drawBottle);
-    bottleLayer.canvas = c;
-    return c;
-  }
-
-  function drawBottleLayer(ctx, vp) {
-    const b = boundsFor(vp);
-    const c = bottleLayerCanvas();
-    if (c) {
-      ctx.drawImage(c, 0, 0, c.width, c.height, Math.min(0, b.left), Math.min(0, b.top), W, H);
-      return;
-    }
-    // Fallback sem DOM (testes): retângulos nos mesmos slots.
-    const L = layoutMod();
-    if (!L) return;
-    ctx.save();
-    [...L.topShelfBottles(), ...L.bottomShelfBottles()].forEach(rect => {
-      ctx.fillStyle = rect.color;
-      ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
-    });
-    ctx.restore();
-  }
-
   function drawBackground(ctx, vp) {
     const b = boundsFor(vp);
     if (background.ready) {
@@ -259,33 +173,14 @@
     ctx.fillRect(b.left, frontY - 3, b.width, 3);
   }
 
-  function drawCounter(ctx, vp) {
+  function drawCounter(ctx, vp, options) {
     const b = boundsFor(vp);
-    const topY = 450;
     const frontY = 500;
     const floorY = 675;
 
-    const top = ctx.createLinearGradient(0, topY, 0, frontY);
-    top.addColorStop(0, '#7c4a2c');
-    top.addColorStop(0.16, '#5a3521');
-    top.addColorStop(0.8, '#3a2114');
-    top.addColorStop(1, '#24130c');
-    ctx.fillStyle = top;
-    ctx.fillRect(b.left, topY, b.width, frontY - topY);
-
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-    ctx.lineWidth = 1;
-    for (let x = Math.floor(b.left / 160) * 160 + 80; x < b.right; x += 160) {
-      ctx.beginPath();
-      ctx.moveTo(x, topY + 4);
-      ctx.lineTo(x, frontY);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = 'rgba(255, 214, 150, 0.2)';
-    ctx.fillRect(b.left, topY, b.width, 3);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(b.left, frontY - 3, b.width, 3);
+    // O topo pode ser renderizado separadamente no ponto correto das camadas
+    // (atrás dos personagens em vez de por cima da cintura).
+    if (!options || options.includeTop !== false) drawCounterTop(ctx, vp);
 
     const front = ctx.createLinearGradient(0, frontY, 0, floorY);
     front.addColorStop(0, '#2e190f');
@@ -641,5 +536,5 @@
   }
 
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawCounterTop, drawBottleLayer, drawLighting, drawStool, drawCounterGlass };
+  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawCounterTop, drawLighting, drawStool, drawCounterGlass };
 })(window.Boteco = window.Boteco || {});

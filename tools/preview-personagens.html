@@ -116,7 +116,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const ctx = full.getContext('2d');
     ctx.clearRect(0, 0, 1280, 720);
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, null);
-    if (scenery && scenery.drawBottleLayer) scenery.drawBottleLayer(ctx, null);
+    // Garrafas originais em SVG; slots do sceneryLayout.
     const depth = B.scene.sceneryLayout && B.scene.sceneryLayout.barmanLayoutFor ? B.scene.sceneryLayout.barmanLayoutFor(4) : { y: 338.35, scale: 0.49 };
     const matias = { x: 640, y: depth.y, scale: depth.scale, bodyBottom: 285, phase: 0.4, turn: 1, headTurn: 1, isBarman: true, visuals: { skinColor: '#c68642', shirtColor: '#1a1a1a', pantsColor: '#3b2f2f', hairColor: '#2c222b', hairStyle: 'short', beard: 'none', mustache: false, glasses: 'none', hasBeret: true }, currentMessage: null, messageTimeout: 0 };
     chars.drawCharacter(ctx, matias);

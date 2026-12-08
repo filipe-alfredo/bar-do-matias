@@ -502,6 +502,30 @@
       ctx.stroke();
     }
     if (front && char.isBarman) {
+      // Braços do Matias frontal pousados no balcão (ombros -> cotovelo ->
+      // mão à altura da linha do tampo), sem cobrir a cintura.
+      const shirtDark = color && color.darken ? color.darken(v.shirtColor, 0.24) : v.shirtColor;
+      const skinHand = color && color.darken ? color.darken(v.skinColor, 0.12) : v.skinColor;
+      const sc = char.scale || 1;
+      const counterTopLocalY = (450 - (char.y || 0)) / sc;
+      const handLocalY = Math.max(140, Math.min(270, counterTopLocalY));
+      const elbowLocalY = Math.max(110, handLocalY - 55);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = shirtDark;
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.moveTo(-42, 108);
+      ctx.quadraticCurveTo(-62, elbowLocalY, -56, handLocalY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(42, 108);
+      ctx.quadraticCurveTo(62, elbowLocalY, 56, handLocalY);
+      ctx.stroke();
+      ctx.fillStyle = skinHand;
+      ctx.beginPath();
+      ctx.ellipse(-56, handLocalY, 12, 8, -0.12, 0, Math.PI * 2);
+      ctx.ellipse(56, handLocalY, 12, 8, 0.12, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#f4e7d0';
       ctx.beginPath();
       ctx.moveTo(-44, 125);
@@ -825,9 +849,24 @@
   // Cabeça em PERFIL (olhando para a direita da tela): pose autorada, não
   // espremida. Nariz quebra a silhueta externa; um olho, uma orelha, boca
   // de perfil. Largura nuca->nariz ~86 un. locais (vs 92 da frente).
+  // Contorno externo de perfil real (não uma elipse frontal espremida):
+  // nuca/coroa/testa/nariz/lábios/queixo/mandíbula separados. O nariz
+  // adicional reforça a ponta; a silhueta externa já tem projeção própria.
+  function profileHeadPath(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(-26, -30);
+    ctx.bezierCurveTo(-14, -48, 8, -50, 22, -38);
+    ctx.bezierCurveTo(32, -30, 32, -12, 30, -3);
+    ctx.bezierCurveTo(28, 12, 35, 22, 48, 27);
+    ctx.quadraticCurveTo(36, 33, 34, 34);
+    ctx.quadraticCurveTo(32, 48, 22, 66);
+    ctx.bezierCurveTo(12, 72, -4, 72, -18, 60);
+    ctx.bezierCurveTo(-30, 48, -30, 22, -26, -30);
+    ctx.closePath();
+  }
+
   function drawHeadProfileRight(char, v, t, ph) {
     const ctx = getContext();
-    const cx = 6;
     const skinDark = color && color.darken ? color.darken(v.skinColor, 0.3) : v.skinColor;
     const blinkCycle = 2600 + (ph % 1) * 1800;
     const isBlinking = (((t * 1000) + ph * 900) % blinkCycle) < 140;
@@ -851,8 +890,7 @@
     skinGrad.addColorStop(0, v.skinColor);
     skinGrad.addColorStop(1, color && color.darken ? color.darken(v.skinColor, 0.3) : v.skinColor);
     ctx.fillStyle = skinGrad;
-    ctx.beginPath();
-    ctx.ellipse(cx, 20, 32, 54, 0, 0, Math.PI * 2);
+    profileHeadPath(ctx);
     ctx.fill();
     ctx.strokeStyle = 'rgba(40,16,8,.35)';
     ctx.lineWidth = 2.5;
@@ -860,8 +898,7 @@
 
     // Plano em sombra na parte traseira do crânio (clip na silhueta)
     ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(cx, 20, 32, 54, 0, 0, Math.PI * 2);
+    profileHeadPath(ctx);
     ctx.clip();
     ctx.fillStyle = 'rgba(58,30,14,0.20)';
     ctx.beginPath();
