@@ -559,6 +559,11 @@
     c.restore();
     c.save();
     c.scale(headX, 1);
+    const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
+    const idleLook = (lookCycle > 0.2 ? 1 : (lookCycle < -0.2 ? -1 : 0));
+    // Pequeno giro lateral de cabeça (idle) para humanizar.
+    c.translate(idleLook * 3, 0);
+    c.rotate(idleLook * 0.03);
     if ((char.headTurn || 0) >= 0.5) drawHeadFront(char, v, t, ph); else drawHeadBack(v);
     c.restore();
     c.restore();
