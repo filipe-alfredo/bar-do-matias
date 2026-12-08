@@ -258,8 +258,14 @@
     // Uma tentativa de chamada: com ou sem streaming, com retry interno de 429.
     // Retorna `{ ok, status, reply, data }` — `reply` traz o texto final (ou o
     // acumulado do stream); `data` traz o corpo do erro quando `ok` é false.
+    function metric(patch) {
+      try { if (storage && storage.recordMetric) storage.recordMetric(providerName, patch); } catch (_) {}
+    }
+
     async function runAttempt({ stream }) {
       await waitProviderSlot(providerName);
+      const startedAt = Date.now();
+      try { const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} }; const cur = (m.providers || {})[providerName] || { requests: 0, errors: 0, rateLimits: 0 }; metric({ requests: (cur.requests || 0) + 1 }); } catch (_) {}
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
       let externalListener = null;
@@ -277,10 +283,16 @@
         });
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
+          metric({ lastLatencyMs: Date.now() - startedAt, lastStatus: String(response.status) });
+          if (response.status === 429) { try { const m = storage.loadMetrics(); const cur = (m.providers||{})[providerName]||{rateLimits:0}; metric({ rateLimits:(cur.rateLimits||0)+1 }); } catch(_){} }
           return { ok: false, status: response.status, reply: null, data };
         }
         const reply = stream ? await consumeStream(response, info) : extractReply(await response.json().catch(() => ({})), info);
+        metric({ lastLatencyMs: Date.now() - startedAt, lastStatus: '200' });
         return { ok: true, status: response.status, reply, data: null };
+      } catch (e) {
+        metric({ lastLatencyMs: Date.now() - startedAt, lastStatus: 'error' });
+        throw e;
       } finally {
         clearTimeout(timer);
         if (externalListener) signal.removeEventListener('abort', externalListener);
@@ -331,6 +343,13 @@
       const maxReply = (C.AI && C.AI.MAX_REPLY_LENGTH) || 4000;
       return reply.trim().slice(0, maxReply);
     } catch (error) {
+      try {
+        if (!(signal && signal.aborted) && !(error && error.name === 'AbortError' && signal && signal.aborted)) {
+          const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} };
+          const cur = (m.providers || {})[providerName] || { errors: 0 };
+          if (storage && storage.recordMetric) storage.recordMetric(providerName, { errors: (cur.errors || 0) + 1 });
+        }
+      } catch (_) {}
       // Abort externo (ex.: usuário encerrou) preserva semântica de AbortError.
       if (signal && signal.aborted) {
         throw abortError();

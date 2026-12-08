@@ -753,6 +753,24 @@
       });
     }
 
+    const metricsSummary = document.getElementById('metrics-summary');
+    const refreshMetricsBtn = document.getElementById('btn-refresh-metrics');
+    const clearMetricsBtn = document.getElementById('btn-clear-metrics');
+    function renderMetrics() {
+      if (!metricsSummary) return;
+      const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} };
+      const entries = Object.entries(m.providers || {});
+      if (!entries.length) { metricsSummary.textContent = 'Sem métricas locais ainda.'; return; }
+      metricsSummary.textContent = entries.map(([name, v]) => `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`).join(' • ');
+    }
+    if (refreshMetricsBtn) refreshMetricsBtn.addEventListener('click', renderMetrics);
+    if (clearMetricsBtn) clearMetricsBtn.addEventListener('click', () => {
+      if (storage && storage.clearMetrics) storage.clearMetrics();
+      renderMetrics();
+      showSettingsStatus('Métricas locais limpas.', false);
+    });
+    renderMetrics();
+
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
         try {

@@ -254,6 +254,38 @@
     return saveCharacterMemory(map);
   }
 
+  function loadMetrics() {
+    const store = localStore();
+    if (!store) return { providers: {} };
+    try {
+      const raw = store.getItem(C.STORAGE_KEYS.METRICS);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed || typeof parsed !== 'object') return { providers: {} };
+      return { providers: (parsed.providers && typeof parsed.providers === 'object') ? parsed.providers : {} };
+    } catch (_) { return { providers: {} }; }
+  }
+
+  function saveMetrics(metrics) {
+    const store = localStore();
+    if (!store) return false;
+    try { store.setItem(C.STORAGE_KEYS.METRICS, JSON.stringify(metrics || { providers: {} })); return true; } catch (_) { return false; }
+  }
+
+  function recordMetric(provider, patch) {
+    if (!provider) return;
+    const m = loadMetrics();
+    m.providers = m.providers || {};
+    const cur = m.providers[provider] || { requests: 0, errors: 0, rateLimits: 0, lastLatencyMs: 0, lastStatus: '' };
+    m.providers[provider] = { ...cur, ...patch };
+    saveMetrics(m);
+  }
+
+  function clearMetrics() {
+    const store = localStore();
+    if (!store) return false;
+    try { store.removeItem(C.STORAGE_KEYS.METRICS); return true; } catch (_) { return false; }
+  }
+
   Boteco.storage = {
     loadConfig,
     saveConfig,
@@ -272,6 +304,9 @@
     saveCharacterMemory,
     getCharacterMemory,
     setCharacterMemory,
-    clearCharacterMemory
+    clearCharacterMemory,
+    loadMetrics,
+    recordMetric,
+    clearMetrics
   };
 })(window.Boteco = window.Boteco || {});
