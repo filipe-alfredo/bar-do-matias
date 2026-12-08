@@ -24,26 +24,26 @@
   const BODY_SVG = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M56 318 L84 318 L82 438 L58 438 Z" fill="__PANTS__"/>',
-    '<path d="M116 318 L144 318 L142 438 L118 438 Z" fill="__PANTS_DARK__"/>',
-    '<path d="M54 248 L96 248 L90 322 L52 322 Z" fill="__PANTS__"/>',
-    '<path d="M104 248 L146 248 L148 322 L110 322 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M58 316 C56 356 57 398 60 436 L86 436 C85 396 84 358 85 320 C76 314 66 313 58 316 Z" fill="__PANTS__"/>',
+    '<path d="M115 320 C116 358 115 396 114 436 L142 436 C144 398 144 356 142 316 C134 313 124 314 115 320 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M52 252 C56 240 66 234 76 236 L94 240 C98 268 96 296 90 322 L54 322 C50 298 49 274 52 252 Z" fill="__PANTS__"/>',
+    '<path d="M106 240 L124 236 C134 234 144 240 148 252 C151 274 150 298 146 322 L110 322 C104 296 102 268 106 240 Z" fill="__PANTS_DARK__"/>',
     '<ellipse cx="70" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.14"/>',
     '<ellipse cx="130" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.20"/>',
-    '<path d="M52 438 L88 438 L90 462 Q90 476 72 476 L56 476 Q44 470 48 456 Z" fill="__SHOE__"/>',
-    '<path d="M112 438 L148 438 L152 456 Q156 470 144 476 L128 476 Q110 476 110 462 Z" fill="__SHOE_DARK__"/>',
-    '<path d="M100 34 C 74 34 48 40 36 54 C 28 72 30 124 34 168 L 52 168 C 50 198 50 224 54 246 Q 100 260 146 246 C 150 224 150 198 148 168 L 166 168 C 170 124 172 72 164 54 C 152 40 126 34 100 34 Z" fill="__SHIRT__"/>',
-    '<path d="M54 244 Q100 258 146 244" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
-    '<path d="M86 36 Q100 48 114 36 L108 30 Q100 36 92 30 Z" fill="#000000" fill-opacity="0.16"/>',
-    '<path d="M100 48 L100 244" stroke="#000000" stroke-opacity="0.10" stroke-width="2" fill="none"/>',
-    '<path d="M44 66 C38 100 40 140 44 166" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
-    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SHIRT__"/>',
-    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SHIRT__"/>',
-    '<path d="M38 218 L52 218 L64 282 L50 288 Z" fill="__SKIN__"/>',
-    '<path d="M148 218 L162 218 L150 288 L136 282 Z" fill="__SKIN__"/>',
-    '<ellipse cx="66" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
-    '<ellipse cx="134" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
-    '<path d="M86 8 L114 8 L114 36 Q100 44 86 36 Z" fill="__SKIN__"/>',
+    '<path d="M52 436 C58 433 82 433 88 436 C92 448 92 462 88 470 C82 476 58 476 50 471 C44 462 45 446 52 436 Z" fill="__SHOE__"/>',
+    '<path d="M112 436 C118 433 142 433 148 436 C155 446 156 462 150 471 C142 476 118 476 112 470 C108 462 108 448 112 436 Z" fill="__SHOE_DARK__"/>',
+    '<path d="M100 32 C70 32 44 40 34 58 C26 76 28 120 32 164 L50 166 C48 194 50 220 54 244 Q100 260 146 244 C150 220 152 194 150 166 L168 164 C172 120 174 76 166 58 C156 40 130 32 100 32 Z" fill="__SHIRT__"/>',
+    '<path d="M54 242 Q100 258 146 242" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
+    '<path d="M84 34 Q100 48 116 34 C112 28 104 26 100 30 C96 26 88 28 84 34 Z" fill="#000000" fill-opacity="0.16"/>',
+    '<path d="M100 48 C99 120 99 180 100 242" stroke="#000000" stroke-opacity="0.10" stroke-width="2" fill="none"/>',
+    '<path d="M44 66 C38 100 40 140 44 164" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
+    '<path d="M33 162 C40 158 48 159 52 164 C50 184 49 202 50 220 L36 220 C33 200 32 180 33 162 Z" fill="__SHIRT__"/>',
+    '<path d="M167 162 C160 158 152 159 148 164 C150 184 151 202 150 220 L164 220 C167 200 168 180 167 162 Z" fill="__SHIRT__"/>',
+    '<path d="M38 216 C44 214 50 215 53 219 C56 240 61 262 66 280 L52 288 C46 264 41 240 38 216 Z" fill="__SKIN__"/>',
+    '<path d="M162 216 C156 214 150 215 147 219 C144 240 139 262 134 280 L148 288 C154 264 159 240 162 216 Z" fill="__SKIN__"/>',
+    '<ellipse cx="64" cy="288" rx="13" ry="8" transform="rotate(-14 64 288)" fill="__SKIN__"/>',
+    '<ellipse cx="136" cy="288" rx="13" ry="8" transform="rotate(14 136 288)" fill="__SKIN__"/>',
+    '<path d="M85 6 C85 20 87 30 91 38 Q100 44 109 38 C113 30 115 20 115 6 Z" fill="__SKIN__"/>',
     '</g></svg>'
   ].join('');
 
@@ -56,24 +56,24 @@
   const BODY_SVG_PROFILE = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M96 430 L124 430 L140 448 Q144 460 132 472 L98 472 Z" fill="__SHOE_DARK__"/>',
-    '<path d="M104 270 L126 274 L124 432 L102 432 Z" fill="__PANTS_DARK__"/>',
-    '<path d="M92 246 L150 258 L148 288 L94 280 Z" fill="__PANTS_DARK__"/>',
-    '<path d="M70 70 L88 74 C84 120 84 170 88 214 L74 218 C68 170 66 120 70 70 Z" fill="__SHIRT_DARK__"/>',
+    '<path d="M96 430 C104 427 120 427 126 430 C134 440 138 454 134 466 C128 472 102 472 96 468 C91 456 91 440 96 430 Z" fill="__SHOE_DARK__"/>',
+    '<path d="M104 270 C112 267 122 268 127 273 C125 324 124 380 124 430 L102 430 C101 374 102 320 104 270 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M92 246 C110 249 132 253 150 258 C155 266 153 280 147 287 C130 283 110 281 94 279 C89 268 89 256 92 246 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M70 68 C78 65 86 67 89 74 C85 120 84 170 88 212 L75 217 C68 168 66 118 70 68 Z" fill="__SHIRT_DARK__"/>',
     '<ellipse cx="84" cy="224" rx="8" ry="7" fill="__SKIN__" fill-opacity="0.85"/>',
-    '<path d="M100 8 L122 8 L122 40 L102 42 Z" fill="__SKIN__"/>',
-    '<path d="M106 34 C92 44 84 68 86 124 L90 246 Q112 258 134 246 C140 196 140 122 130 68 C124 44 118 34 106 34 Z" fill="__SHIRT__"/>',
-    '<path d="M88 70 C86 120 88 180 92 240 L102 244 C96 180 96 120 100 62 Z" fill="#000000" fill-opacity="0.18"/>',
-    '<path d="M132 80 C136 120 136 170 132 220" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
-    '<path d="M88 238 L140 238 L142 282 L92 284 Z" fill="__PANTS__"/>',
-    '<path d="M96 248 L166 260 L164 292 L98 284 Z" fill="__PANTS__"/>',
-    '<path d="M140 268 L168 272 L164 434 L138 434 Z" fill="__PANTS__"/>',
+    '<path d="M100 6 C101 18 102 30 103 40 L122 40 C122 28 122 16 122 6 Z" fill="__SKIN__"/>',
+    '<path d="M106 33 C93 43 84 67 86 123 L90 244 Q112 258 134 245 C141 194 140 121 130 67 C125 44 118 33 106 33 Z" fill="__SHIRT__"/>',
+    '<path d="M87 68 C85 118 87 178 92 238 L102 243 C96 178 96 118 100 61 C95 63 90 65 87 68 Z" fill="#000000" fill-opacity="0.18"/>',
+    '<path d="M132 80 C136 120 136 170 132 218" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
+    '<path d="M88 237 C104 233 126 234 141 239 C144 254 143 270 140 282 L93 283 C89 268 87 252 88 237 Z" fill="__PANTS__"/>',
+    '<path d="M95 246 C120 249 146 254 165 259 C172 266 170 280 163 289 C138 284 114 282 97 281 C91 269 91 257 95 246 Z" fill="__PANTS__"/>',
+    '<path d="M139 266 C149 263 161 265 168 271 C165 322 164 378 165 432 L139 432 C137 376 137 320 139 266 Z" fill="__PANTS__"/>',
     '<ellipse cx="156" cy="278" rx="10" ry="8" fill="#000000" fill-opacity="0.12"/>',
-    '<path d="M138 434 L168 434 L186 450 Q192 464 178 476 L138 476 Z" fill="__SHOE__"/>',
-    '<path d="M102 34 Q114 48 128 40 L126 54 Q112 60 102 46 Z" fill="#000000" fill-opacity="0.18"/>',
-    '<path d="M118 62 L138 72 C140 112 138 152 134 186 L114 182 C116 142 117 102 118 62 Z" fill="__SHIRT_DARK__"/>',
-    '<path d="M116 184 L134 188 C134 206 135 224 134 240 L118 238 C116 222 115 202 116 184 Z" fill="__SKIN__"/>',
-    '<ellipse cx="136" cy="248" rx="10" ry="7" fill="__SKIN__"/>',
+    '<path d="M138 432 C150 429 164 430 172 435 C182 444 188 458 178 476 L140 476 C134 462 134 444 138 432 Z" fill="__SHOE__"/>',
+    '<path d="M101 33 Q114 48 129 39 C127 47 126 52 124 56 Q111 61 103 46 C102 42 101 37 101 33 Z" fill="#000000" fill-opacity="0.18"/>',
+    '<path d="M117 60 C126 62 134 66 138 72 C141 112 139 152 134 186 L115 182 C116 142 116 100 117 60 Z" fill="__SHIRT_DARK__"/>',
+    '<path d="M116 182 C123 180 131 182 135 187 C135 205 135 222 134 239 L119 238 C116 221 115 201 116 182 Z" fill="__SKIN__"/>',
+    '<ellipse cx="133" cy="246" rx="11" ry="7" transform="rotate(10 133 246)" fill="__SKIN__"/>',
     '</g></svg>'
   ].join('');
 
@@ -266,20 +266,71 @@
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = darken(v.skinColor, 0.08);
-      if (normPose.startsWith('profile')) ctx.fillRect(4, 58, 18, 36);
-      else ctx.fillRect(-10, 58, 20, 36);
-      // Fallback sentado completo (pernas dobradas + sapatos na sola local 538),
-      // nao torso truncado: vale enquanto o sprite SVG ainda carrega.
+      if (normPose.startsWith('profile')) { roundRect(ctx, 3, 52, 19, 44, 8); ctx.fill(); }
+      else { roundRect(ctx, -11, 52, 22, 46, 8); ctx.fill(); }
+      // Fallback sentado completo (curvas: coxa horizontal -> joelho -> canela
+      // -> sapato na sola local 538), nao torso truncado nem retangulos retos.
       ctx.fillStyle = darken(v.pantsColor || v.shirtColor, 0.05);
       if (normPose.startsWith('profile')) {
-        ctx.fillRect(-6, 300, 44, 180); ctx.fillRect(10, 300, 150, 26);
+        ctx.beginPath();
+        ctx.moveTo(-6, 306);
+        ctx.bezierCurveTo(40, 298, 96, 300, 156, 306);
+        ctx.bezierCurveTo(168, 316, 166, 330, 154, 334);
+        ctx.bezierCurveTo(96, 328, 36, 326, -4, 322);
+        ctx.bezierCurveTo(-12, 316, -11, 309, -6, 306);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(124, 326);
+        ctx.bezierCurveTo(122, 380, 122, 436, 126, 486);
+        ctx.lineTo(158, 486);
+        ctx.bezierCurveTo(160, 432, 162, 378, 164, 330);
+        ctx.bezierCurveTo(152, 324, 136, 323, 124, 326);
+        ctx.closePath(); ctx.fill();
         ctx.fillStyle = darken(v.pantsColor || v.shirtColor, 0.4);
-        ctx.beginPath(); ctx.ellipse(58, 518, 28, 20, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(124, 486);
+        ctx.bezierCurveTo(144, 492, 168, 502, 176, 516);
+        ctx.bezierCurveTo(178, 530, 166, 538, 148, 538);
+        ctx.lineTo(128, 538);
+        ctx.bezierCurveTo(120, 522, 120, 500, 124, 486);
+        ctx.closePath(); ctx.fill();
       } else {
-        ctx.fillRect(-52, 300, 38, 190); ctx.fillRect(14, 300, 38, 190);
-        ctx.fillRect(-52, 290, 104, 34);
+        ctx.beginPath();
+        ctx.moveTo(-54, 296);
+        ctx.bezierCurveTo(-30, 284, 30, 284, 54, 296);
+        ctx.bezierCurveTo(58, 312, 56, 326, 50, 334);
+        ctx.lineTo(-50, 334);
+        ctx.bezierCurveTo(-56, 326, -58, 312, -54, 296);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-50, 330);
+        ctx.bezierCurveTo(-52, 384, -52, 438, -48, 488);
+        ctx.lineTo(-16, 488);
+        ctx.bezierCurveTo(-16, 436, -15, 382, -13, 332);
+        ctx.bezierCurveTo(-26, 328, -40, 327, -50, 330);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(13, 332);
+        ctx.bezierCurveTo(15, 382, 16, 436, 16, 488);
+        ctx.lineTo(48, 488);
+        ctx.bezierCurveTo(52, 438, 52, 384, 50, 330);
+        ctx.bezierCurveTo(40, 327, 26, 328, 13, 332);
+        ctx.closePath(); ctx.fill();
         ctx.fillStyle = darken(v.pantsColor || v.shirtColor, 0.4);
-        ctx.beginPath(); ctx.ellipse(-32, 518, 24, 20, 0, 0, Math.PI * 2); ctx.ellipse(32, 518, 24, 20, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-54, 488);
+        ctx.bezierCurveTo(-34, 482, -12, 482, -4, 490);
+        ctx.bezierCurveTo(2, 510, -2, 532, -18, 538);
+        ctx.lineTo(-42, 538);
+        ctx.bezierCurveTo(-56, 530, -60, 504, -54, 488);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(10, 490);
+        ctx.bezierCurveTo(30, 482, 52, 482, 60, 490);
+        ctx.bezierCurveTo(66, 510, 62, 532, 46, 538);
+        ctx.lineTo(22, 538);
+        ctx.bezierCurveTo(6, 530, 4, 504, 10, 490);
+        ctx.closePath(); ctx.fill();
       }
       if (mirroredFallback) ctx.restore();
       return;
@@ -309,13 +360,14 @@
       ctx.moveTo(-30, 124);
       ctx.quadraticCurveTo(-44, 172, -40, 228);
       ctx.stroke();
-      // Avental como faixa no plano frontal
+      // Avental como faixa no plano frontal (bordas curvas)
       ctx.fillStyle = '#f4e7d0';
       ctx.beginPath();
       ctx.moveTo(16, 128);
-      ctx.lineTo(44, 142);
-      ctx.lineTo(44, 250);
-      ctx.lineTo(16, 250);
+      ctx.quadraticCurveTo(32, 134, 44, 142);
+      ctx.bezierCurveTo(46, 180, 45, 216, 44, 248);
+      ctx.quadraticCurveTo(30, 254, 16, 250);
+      ctx.bezierCurveTo(15, 208, 15, 168, 16, 128);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#a33d2e';
@@ -342,24 +394,31 @@
       ctx.ellipse(0, -32, 9, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-      // Pescoço deslocado para o lado do perfil
+      // Pescoço deslocado para o lado do perfil (arredondado, com overlap)
       ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.2) : v.skinColor;
-      ctx.fillRect(2, 60, 20, 38);
+      roundRect(ctx, 0, 52, 22, 48, 8);
+      ctx.fill();
       return;
     }
 
     const bodyBottom = char.bodyBottom || 420;
+    // Pescoço ANTES do torso: overlap garantido sob a gola (sem retângulo solto).
+    ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.14) : v.skinColor;
+    roundRect(ctx, -18, 50, 36, 54, 12);
+    ctx.fill();
     const shirtGrad = ctx.createLinearGradient(0, 100, 0, 250);
     shirtGrad.addColorStop(0, v.shirtColor);
     shirtGrad.addColorStop(1, color && color.darken ? color.darken(v.shirtColor, 0.5) : v.shirtColor);
     ctx.fillStyle = shirtGrad;
     ctx.beginPath();
     ctx.moveTo(-90, 250);
-    ctx.bezierCurveTo(-90, 120, -50, 90, 0, 90);
-    ctx.bezierCurveTo(50, 90, 90, 120, 90, 250);
-    ctx.bezierCurveTo(96, 300, 97, 350, 96, bodyBottom);
-    ctx.lineTo(-96, bodyBottom);
-    ctx.bezierCurveTo(-97, 350, -96, 300, -90, 250);
+    ctx.bezierCurveTo(-92, 170, -74, 116, -42, 98);
+    ctx.bezierCurveTo(-26, 88, -12, 86, 0, 86);
+    ctx.bezierCurveTo(12, 86, 26, 88, 42, 98);
+    ctx.bezierCurveTo(74, 116, 92, 170, 90, 250);
+    ctx.bezierCurveTo(95, 300, 97, 350, 96, bodyBottom);
+    ctx.bezierCurveTo(40, bodyBottom + 8, -40, bodyBottom + 8, -96, bodyBottom);
+    ctx.bezierCurveTo(-97, 350, -95, 300, -90, 250);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.12)';
@@ -369,15 +428,12 @@
       ctx.fillStyle = color && color.darken ? color.darken(v.shirtColor, 0.24) : v.shirtColor;
       ctx.beginPath();
       ctx.moveTo(-25, 103);
-      ctx.lineTo(0, 132);
-      ctx.lineTo(25, 103);
-      ctx.lineTo(13, 94);
-      ctx.lineTo(-13, 94);
+      ctx.quadraticCurveTo(0, 124, 25, 103);
+      ctx.quadraticCurveTo(13, 92, 0, 100);
+      ctx.quadraticCurveTo(-13, 92, -25, 103);
       ctx.closePath();
       ctx.fill();
     }
-    ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.2) : v.skinColor;
-    ctx.fillRect(-20, 60, 40, 40);
     if (!front) {
       // Braços caídos, vistos de costas.
       ctx.strokeStyle = color && color.darken ? color.darken(v.shirtColor, 0.34) : v.shirtColor;
@@ -447,32 +503,50 @@
     }
     if (front && char.isBarman) {
       ctx.fillStyle = '#f4e7d0';
-      ctx.fillRect(-44, 125, 88, 94);
+      ctx.beginPath();
+      ctx.moveTo(-44, 125);
+      ctx.bezierCurveTo(-46, 160, -45, 190, -40, 214);
+      ctx.quadraticCurveTo(-38, 222, -28, 222);
+      ctx.lineTo(28, 222);
+      ctx.quadraticCurveTo(38, 222, 40, 214);
+      ctx.bezierCurveTo(45, 190, 46, 160, 44, 125);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#b6a28a';
       ctx.beginPath();
       ctx.moveTo(-25, 125);
-      ctx.lineTo(0, 154);
-      ctx.lineTo(25, 125);
-      ctx.lineTo(13, 119);
-      ctx.lineTo(-13, 119);
+      ctx.quadraticCurveTo(0, 148, 25, 125);
+      ctx.quadraticCurveTo(13, 117, 0, 124);
+      ctx.quadraticCurveTo(-13, 117, -25, 125);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = '#a33d2e';
-      ctx.fillRect(-5, 155, 10, 48);
+      ctx.beginPath();
+      ctx.moveTo(-5, 155);
+      ctx.bezierCurveTo(-6, 175, -6, 190, -5, 204);
+      ctx.lineTo(5, 204);
+      ctx.bezierCurveTo(6, 190, 6, 175, 5, 155);
+      ctx.closePath();
+      ctx.fill();
       ctx.fillStyle = '#ffcf8b';
       ctx.beginPath();
       ctx.arc(25, 176, 5, 0, Math.PI * 2);
       ctx.fill();
-      // Bracos pousados no balcao (Matias frontal): antebracos convergindo p/
-      // maos perto da linha do tampo (local ~182; balcao desenhado depois corta o resto).
+      // Bracos com cotovelo pousados no balcao (Matias frontal): ombro -> cotovelo
+      // lateral -> antebraco convergindo p/ maos na linha do tampo (local ~242,
+      // tela ~450-458 na escala recuada; o balcao desenhado depois recorta o resto).
       ctx.strokeStyle = color && color.darken ? color.darken(v.shirtColor, 0.18) : v.shirtColor;
-      ctx.lineWidth = 22; ctx.lineCap = 'round';
+      ctx.lineWidth = 22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.moveTo(-84, 138); ctx.quadraticCurveTo(-58, 168, -26, 182);
-      ctx.moveTo(84, 138); ctx.quadraticCurveTo(58, 168, 26, 182);
+      ctx.moveTo(-82, 130);
+      ctx.quadraticCurveTo(-92, 168, -80, 196);
+      ctx.quadraticCurveTo(-58, 228, -28, 242);
+      ctx.moveTo(82, 130);
+      ctx.quadraticCurveTo(92, 168, 80, 196);
+      ctx.quadraticCurveTo(58, 228, 28, 242);
       ctx.stroke();
       ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.08) : v.skinColor;
-      ctx.beginPath(); ctx.ellipse(-22, 184, 13, 9, -0.2, 0, Math.PI * 2); ctx.ellipse(22, 184, 13, 9, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-24, 244, 14, 9, -0.35, 0, Math.PI * 2); ctx.ellipse(24, 244, 14, 9, 0.35, 0, Math.PI * 2); ctx.fill();
     }
   }
 
@@ -812,10 +886,10 @@
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(24, -2);
-    ctx.lineTo(34, 16);
-    ctx.lineTo(48, 27);
-    ctx.lineTo(36, 33);
-    ctx.quadraticCurveTo(28, 30, 26, 24);
+    ctx.quadraticCurveTo(32, 10, 38, 19);
+    ctx.quadraticCurveTo(44, 25, 48, 27);
+    ctx.quadraticCurveTo(42, 33, 35, 33);
+    ctx.quadraticCurveTo(27, 30, 25, 22);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -1094,12 +1168,13 @@
       drawBody(char, v, bodyPose);
     }
 
-    // Pescoço por pose (largura/posição autoradas, sem scale).
+    // Pescoço por pose (largura/posição autoradas, sem scale): alto o bastante
+    // para sobrepor cabeça (fundo local ~76) e gola do torso (~86-98).
     c.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.06) : (v.skinColor || '#c68642');
     if (String(headPose).startsWith('profile')) {
-      roundRect(c, headPose === 'profile_l' ? -16 : -2, 56, 18, 26, 6);
+      roundRect(c, headPose === 'profile_l' ? -18 : 0, 52, 19, 42, 8);
     } else {
-      roundRect(c, -10, 58, 20, 22, 6);
+      roundRect(c, -11, 52, 22, 46, 9);
     }
     c.fill();
 
