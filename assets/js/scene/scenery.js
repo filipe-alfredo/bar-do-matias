@@ -460,37 +460,47 @@
     ctx.fillRect(b.left, b.top, b.width, Math.max(0, 90 - b.top));
   }
 
-  function drawStool(ctx, x, baseY, scale) {
+  // Banco ALTO de bar, no chão: assento em `seatY`, pés no piso em `floorY`
+  // (coordenadas de design da cena). Pernas longas em madeira com aro de
+  // latão para os pés — desenhado atrás do cliente sentado.
+  function drawStool(ctx, x, seatY, floorY, scale) {
     const s = scale || 1;
+    const h = Math.max(40, floorY - seatY);
     ctx.save();
-    ctx.translate(x, baseY);
+    ctx.translate(x, seatY);
     ctx.scale(s, s);
-    // sombra
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
-    ctx.beginPath(); ctx.ellipse(0, 8, 46, 8, 0, 0, Math.PI*2); ctx.fill();
-    // pernas
-    ctx.strokeStyle = '#5a3a22';
-    ctx.lineWidth = 5;
+    const legLen = h / s;
+    // sombra de contato no piso
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath(); ctx.ellipse(0, legLen, 56, 9, 0, 0, Math.PI * 2); ctx.fill();
+    // pernas traseiras (mais escuras)
+    ctx.strokeStyle = '#4a2e1a';
+    ctx.lineWidth = 6;
     ctx.lineCap = 'round';
-    [[-26, 0, -34, 58], [26, 0, 34, 58], [-18, 0, -22, 58], [18, 0, 22, 58]].forEach(([x1,y1,x2,y2]) => {
-      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    [[-22, 4, -30, legLen], [22, 4, 30, legLen]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     });
-    // aro do pé
+    // aro de apoio dos pés (latão)
     ctx.strokeStyle = '#8a643f';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, 38, 24, 6, 0, 0, Math.PI*2); ctx.stroke();
-    // assento
-    const seat = ctx.createLinearGradient(0, -16, 0, 6);
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, legLen * 0.72, 46, 8, 0, 0, Math.PI * 2); ctx.stroke();
+    // pernas dianteiras
+    ctx.strokeStyle = '#5a3a22';
+    ctx.lineWidth = 7;
+    [[-40, 2, -50, legLen], [40, 2, 50, legLen]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    });
+    // assento (topo do banco em seatY)
+    const seat = ctx.createLinearGradient(0, -14, 0, 10);
     seat.addColorStop(0, '#8a5a35');
     seat.addColorStop(1, '#4a2e1a');
     ctx.fillStyle = seat;
-    ctx.beginPath(); ctx.ellipse(0, -4, 42, 10, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0, 54, 12, 0, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = 'rgba(255,207,139,0.35)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    // topo do assento
     ctx.fillStyle = '#6b4328';
-    ctx.beginPath(); ctx.ellipse(0, -8, 38, 8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, -3, 48, 9, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
