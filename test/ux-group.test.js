@@ -23,6 +23,7 @@ function loadGroup() {
     console,
     setTimeout: (fn) => { fn(); return 0; },
     clearTimeout: () => {},
+    AbortController,
     Math,
     window: null,
     Boteco: {

@@ -798,7 +798,12 @@
       const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} };
       const entries = Object.entries(m.providers || {});
       if (!entries.length) { metricsSummary.textContent = 'Sem métricas locais ainda.'; return; }
-      metricsSummary.textContent = entries.map(([name, v]) => `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`).join(' • ');
+      metricsSummary.textContent = entries.map(([name, v]) => {
+        const rate = storage && storage.getProviderRate ? storage.getProviderRate(name) : null;
+        const cooldown = rate && rate.cooldownRemainingMs > 0 ? `, cooldown ${Math.ceil(rate.cooldownRemainingMs / 1000)}s` : '';
+        const rpmTpm = rate ? `, ${rate.rpm} rpm/${rate.tpm} tpm (60s)` : '';
+        return `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}${rpmTpm}${cooldown}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`;
+      }).join(' • ');
     }
     if (refreshMetricsBtn) refreshMetricsBtn.addEventListener('click', renderMetrics);
     if (clearMetricsBtn) clearMetricsBtn.addEventListener('click', () => {
