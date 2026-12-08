@@ -56,7 +56,8 @@
   function defaultSettings() {
     return {
       economicMode: false,
-      maxClientsActive: C.LIMITS.MAX_CLIENTS
+      maxClientsActive: C.LIMITS.MAX_CLIENTS,
+      memoryEnabled: false
     };
   }
 
@@ -68,7 +69,8 @@
       economicMode: Boolean(s.economicMode),
       maxClientsActive: Number.isFinite(maxActive)
         ? Math.max(1, Math.min(C.LIMITS.MAX_CLIENTS, Math.round(maxActive)))
-        : d.maxClientsActive
+        : d.maxClientsActive,
+      memoryEnabled: Boolean(s.memoryEnabled)
     };
   }
 

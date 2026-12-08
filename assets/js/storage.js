@@ -201,6 +201,91 @@
     return okSession || okLocal;
   }
 
+  function loadCharacterMemory() {
+    const store = localStore();
+    if (!store) return {};
+    try {
+      const raw = store.getItem(C.STORAGE_KEYS.CHARACTER_MEMORY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveCharacterMemory(map) {
+    const store = localStore();
+    if (!store) return false;
+    try {
+      store.setItem(C.STORAGE_KEYS.CHARACTER_MEMORY, JSON.stringify(map || {}));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getCharacterMemory(characterId) {
+    if (!characterId) return '';
+    const map = loadCharacterMemory();
+    const entry = map[characterId];
+    return entry && typeof entry.summary === 'string' ? entry.summary : '';
+  }
+
+  function setCharacterMemory(characterId, summary) {
+    if (!characterId) return false;
+    const map = loadCharacterMemory();
+    const text = String(summary || '').trim().slice(0, 600);
+    if (!text) {
+      delete map[characterId];
+      return saveCharacterMemory(map);
+    }
+    map[characterId] = { summary: text, updatedAt: Date.now() };
+    return saveCharacterMemory(map);
+  }
+
+  function clearCharacterMemory(characterId) {
+    const store = localStore();
+    if (!store) return false;
+    if (!characterId) {
+      try { store.removeItem(C.STORAGE_KEYS.CHARACTER_MEMORY); return true; } catch (_) { return false; }
+    }
+    const map = loadCharacterMemory();
+    delete map[characterId];
+    return saveCharacterMemory(map);
+  }
+
+  function loadMetrics() {
+    const store = localStore();
+    if (!store) return { providers: {} };
+    try {
+      const raw = store.getItem(C.STORAGE_KEYS.METRICS);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed || typeof parsed !== 'object') return { providers: {} };
+      return { providers: (parsed.providers && typeof parsed.providers === 'object') ? parsed.providers : {} };
+    } catch (_) { return { providers: {} }; }
+  }
+
+  function saveMetrics(metrics) {
+    const store = localStore();
+    if (!store) return false;
+    try { store.setItem(C.STORAGE_KEYS.METRICS, JSON.stringify(metrics || { providers: {} })); return true; } catch (_) { return false; }
+  }
+
+  function recordMetric(provider, patch) {
+    if (!provider) return;
+    const m = loadMetrics();
+    m.providers = m.providers || {};
+    const cur = m.providers[provider] || { requests: 0, errors: 0, rateLimits: 0, lastLatencyMs: 0, lastStatus: '' };
+    m.providers[provider] = { ...cur, ...patch };
+    saveMetrics(m);
+  }
+
+  function clearMetrics() {
+    const store = localStore();
+    if (!store) return false;
+    try { store.removeItem(C.STORAGE_KEYS.METRICS); return true; } catch (_) { return false; }
+  }
+
   Boteco.storage = {
     loadConfig,
     saveConfig,
@@ -214,6 +299,14 @@
     hasRememberedProviderKeys,
     shouldRememberProviderKeys,
     setRememberProviderKeys,
-    clearProviderKeys
+    clearProviderKeys,
+    loadCharacterMemory,
+    saveCharacterMemory,
+    getCharacterMemory,
+    setCharacterMemory,
+    clearCharacterMemory,
+    loadMetrics,
+    recordMetric,
+    clearMetrics
   };
 })(window.Boteco = window.Boteco || {});
