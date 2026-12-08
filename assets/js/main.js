@@ -373,4 +373,12 @@
   } else {
     init();
   }
+
+  // PWA shell (PROD-01): registra SW apenas para cache de assets estáticos.
+  // Sem offline de IA; falha silenciosa (não bloqueia o app).
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })(window.Boteco = window.Boteco || {});
