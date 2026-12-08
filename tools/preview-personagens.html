@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview de Personagens — DEV (Bar do Matias)</title>
+<style>
+  body { background:#0b1512; color:#f4e7d0; font-family: Inter, system-ui, sans-serif; margin:20px; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  h2 { font-size:15px; margin:26px 0 8px; color:#ffcf8b; }
+  p.nota { color:#cfc4ae; font-size:13px; max-width:900px; line-height:1.5; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; }
+  figure { margin:0; text-align:center; }
+  canvas { background:#10241e; border:1px solid #2c5f4d; border-radius:8px; }
+  figcaption { font-size:12px; color:#cfc4ae; margin-top:4px; }
+</style>
+</head>
+<body>
+<h1>Preview de Personagens — DEV</h1>
+<p class="nota">
+  Página de desenvolvimento (não é parte do jogo). Renderiza as poses <strong>atuais</strong>
+  (front/profile/back) em tamanho grande, como baseline da model sheet
+  (<code>docs/model-sheet-personagens.md</code>). As poses sentadas
+  (<code>seat_34</code>, <code>seat_profile_r/l</code>) entram aqui assim que os templates
+  forem autorados — nenhum tile é aprovado sem inspeção visual nesta grade.
+</p>
+<p class="nota">
+  Decisões registradas: âncora sentada y≈315/scale≈0.82 para a integração;
+  <code>seat_profile_l</code> como espelho gêmeo; copo sobre o balcão como padrão;
+  boina frontal do Matias intocada (comparação lado a lado abaixo).
+</p>
+<h2>Matias (boina)</h2>
+<div class="grid" id="grid-matias"></div>
+<h2>Clientes — variantes × poses atuais</h2>
+<div class="grid" id="grid-clientes"></div>
+
+<script src="../assets/js/utils/color.js" defer></script>
+<script src="../assets/js/config/constants.js" defer></script>
+<script src="../assets/js/config/catalog.js" defer></script>
+<script src="../assets/js/scene/characters.js" defer></script>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const B = window.Boteco;
+  const chars = B && B.scene && B.scene.characters;
+  if (!chars) return;
+
+  const POSES = [
+    { id: 'front', turn: 1 },
+    { id: 'profile (dir.)', turn: 0.5 },
+    { id: 'back', turn: 0 }
+  ];
+
+  const VARIANTS = [
+    { nome: 'V1 pele clara · short · barba full · óculos round', visuals: { skinColor: '#f1c27d', shirtColor: '#264653', hairColor: '#1c1410', hairStyle: 'short', beard: 'full', mustache: false, glasses: 'round', hasBeret: false } },
+    { nome: 'V2 pele escura · long loiro · bigode', visuals: { skinColor: '#3d2210', shirtColor: '#e9c46a', hairColor: '#e3ccb8', hairStyle: 'long', beard: 'none', mustache: true, glasses: 'none', hasBeret: false } },
+    { nome: 'V3 bald · goatee+bigode · óculos square', visuals: { skinColor: '#c68642', shirtColor: '#1d3557', hairColor: '#4a3628', hairStyle: 'bald', beard: 'goatee', mustache: true, glasses: 'square', hasBeret: false } },
+    { nome: 'V4 curly ruivo · stubble', visuals: { skinColor: '#8d5524', shirtColor: '#e76f51', hairColor: '#8f2b2b', hairStyle: 'curly', beard: 'stubble', mustache: false, glasses: 'none', hasBeret: false } },
+    { nome: 'V5 spiky prata · óculos round', visuals: { skinColor: '#ffd1aa', shirtColor: '#2a9d8f', hairColor: '#b7a69e', hairStyle: 'spiky', beard: 'none', mustache: false, glasses: 'round', hasBeret: false } }
+  ];
+
+  const tiles = [];
+
+  function makeTile(containerId, label, makeChar) {
+    const container = document.getElementById(containerId);
+    const fig = document.createElement('figure');
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 430;
+    const cap = document.createElement('figcaption');
+    cap.textContent = label;
+    fig.appendChild(canvas);
+    fig.appendChild(cap);
+    container.appendChild(fig);
+    tiles.push({ canvas, char: makeChar() });
+  }
+
+  function baseChar(visuals, turn, extra) {
+    return Object.assign({
+      x: 160, y: 52, scale: 0.68, phase: 1.3,
+      turn, headTurn: turn,
+      isBarman: false, bodyBottom: 430,
+      currentMessage: null, messageTimeout: 0,
+      visuals
+    }, extra || {});
+  }
+
+  // Matias (boina frontal = referência intocada) × poses atuais
+  POSES.forEach(p => {
+    makeTile('grid-matias', 'Matias · ' + p.id, () => baseChar(
+      { skinColor: '#c68642', shirtColor: '#1a1a1a', hairColor: '#2c222b', hairStyle: 'short', beard: 'none', mustache: false, glasses: 'none', hasBeret: true },
+      p.turn,
+      { isBarman: true }
+    ));
+  });
+
+  // Clientes: variantes × poses atuais
+  VARIANTS.forEach(v => {
+    POSES.forEach(p => {
+      makeTile('grid-clientes', v.nome + ' · ' + p.id, () => baseChar(v.visuals, p.turn));
+    });
+  });
+
+  function render() {
+    tiles.forEach(({ canvas, char }) => {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#10241e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // Guias do harness: centro vertical + linha do chão local (y≈478*scale+y)
+      ctx.strokeStyle = 'rgba(255,207,139,0.18)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(160, 0);
+      ctx.lineTo(160, canvas.height);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, 378);
+      ctx.lineTo(canvas.width, 378);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      chars.drawCharacter(ctx, char);
+    });
+  }
+
+  render();
+  // Redesenha enquanto os sprites SVG (data:) terminam de carregar.
+  let frames = 0;
+  const iv = setInterval(() => {
+    render();
+    frames += 1;
+    if (frames >= 16) clearInterval(iv);
+  }, 160);
+});
+</script>
+</body>
+</html>
