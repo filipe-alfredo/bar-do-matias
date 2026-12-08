@@ -14,7 +14,7 @@ Abandonar o turnaround 360° em pé. Personagens **sentados nos bancos do balcã
 | `seat_profile_r` / `_l` | Conversa com vizinho / balcão (perfil; `_l` = espelho gêmeo) |
 | `seat_front` | Virada completa ao usuário (raro; torso frontal atual + pernas sentadas) |
 | Matias `front` | **Boina frontal intocada** (silhueta aprovada; cor ajustada para cinza-chumbo e broche/forro removidos a pedido do usuário) |
-| Matias `34` / `profile` | Boina simplificada por autoria (não scaleX), corpo/avental atuais adaptados |
+| Matias `34` / `profile` | ~~Canceladas~~ — **o Matias nunca vira de lado** (pedido do usuário): sempre de frente; só as pupilas se movem. As poses 3/4/perfil permanecem no código só como fallback técnico. |
 
 **Não existe pose de costas** para clientes (não comunica nada e degradou a fase anterior).
 
