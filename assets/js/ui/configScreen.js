@@ -75,21 +75,24 @@
     const opts = options || {};
     const barman = Boolean(opts.barman);
     const source = agent || {};
-    const seed = hashFor((source.id || '') + (source.name || '') + (barman ? 'barman' : ''));
+    const seed = hashFor(source.id || 'cliente');
+    const ident = (!barman && defaults && defaults.resolveIdentity) ? defaults.resolveIdentity(source) : null;
+    const tones = C.SKIN_TONES || ['#c68642'];
     const skin = barman
-      ? (C.SKIN_TONES.includes(source.skinColor) ? source.skinColor : '#c68642')
-      : (C.SKIN_TONES.includes(source.skinColor) ? source.skinColor : C.SKIN_TONES[(seed >>> 3) % C.SKIN_TONES.length]);
-    const hairPool = ['short', 'short', 'long', 'curly', 'spiky', 'bald'];
+      ? (tones.includes(source.skinColor) ? source.skinColor : '#c68642')
+      : (ident ? ident.skinColor : (tones.includes(source.skinColor) ? source.skinColor : tones[(seed >>> 3) % tones.length]));
+    const hairPool = source.gender === 'homem' ? ['short', 'short', 'spiky', 'curly', 'bald'] : source.gender === 'mulher' ? ['long', 'long', 'curly', 'short'] : (C.HAIR_STYLES || ['short']);
     const hairStyle = barman
       ? 'short'
-      : (C.HAIR_STYLES.includes(source.hairStyle) ? source.hairStyle : hairPool[seed % hairPool.length]);
+      : (ident ? ident.hairStyle : ((C.HAIR_STYLES || []).includes(source.hairStyle) ? source.hairStyle : hairPool[seed % hairPool.length]));
     const hairColor = barman
       ? '#2c222b'
-      : (Object.prototype.hasOwnProperty.call(C.HAIR_NAMED, source.hairColor) ? source.hairColor : pickHairColor(seed >>> 2, skin));
-    const shirt = barman ? '#1a1a1a' : C.SHIRT_COLORS[(seed >>> 5) % C.SHIRT_COLORS.length];
-    const beard = barman ? 'none' : (C.BEARD_TYPES.includes(source.beard) ? source.beard : 'none');
-    const mustache = barman ? false : source.mustache === 'sim';
-    const glasses = barman ? 'none' : (C.GLASSES_TYPES.includes(source.glasses) ? source.glasses : 'none');
+      : (ident ? ident.hairColor : (Object.prototype.hasOwnProperty.call(C.HAIR_NAMED || {}, source.hairColor) ? source.hairColor : pickHairColor(seed >>> 2, skin)));
+    const shirtList = C.SHIRT_COLORS || ['#264653'];
+    const shirt = barman ? '#1a1a1a' : (ident ? ident.shirtColor : (shirtList.includes(source.shirtColor) ? source.shirtColor : shirtList[seed % shirtList.length]));
+    const beard = barman ? 'none' : (ident ? ident.beard : ((C.BEARD_TYPES || []).includes(source.beard) ? source.beard : 'none'));
+    const mustache = barman ? false : (ident ? ident.mustache : source.mustache === 'sim');
+    const glasses = barman ? 'none' : (ident ? ident.glasses : ((C.GLASSES_TYPES || []).includes(source.glasses) ? source.glasses : 'none'));
     const skinDark = safeDarken(skin, 0.14);
     const skinLight = safeLighten(skin, 0.12);
     const shirtDark = safeDarken(shirt, 0.28);
@@ -126,10 +129,10 @@
     }
 
     if (barman) {
-      parts.push(`<ellipse cx="40" cy="18" rx="20" ry="8" fill="#111"/>`);
-      parts.push(`<path d="M21 19c0-9 8-14 19-14s19 5 19 14c0 4-9 6-19 6s-19-2-19-6z" fill="#262626"/>`);
-      parts.push(`<path d="M21 19c0-9 8-14 19-14s19 5 19 14" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.2"/>`);
-      parts.push(`<rect x="38" y="2" width="4" height="5" rx="2" fill="#0b0b0b"/>`);
+      // Boina cinza-chumbo simplificada (mesma familia da cena; frontal intocada la).
+      parts.push(`<path d="M20 22c0-10 9-16 20-16s20 6 20 16c-6-3-13-4-20-4s-14 1-20 4z" fill="#565e64"/>`);
+      parts.push(`<path d="M20 22c6-3 13-4 20-4s14 1 20 4c0 3-8 5-20 5s-20-2-20-5z" fill="#232629"/>`);
+      parts.push(`<path d="M21 20c3-7 10-11 19-11" fill="none" stroke="rgba(215,222,230,.45)" stroke-width="1.4" stroke-linecap="round"/>`);
     }
 
     if (beard === 'stubble') {
@@ -224,37 +227,36 @@
     }
   }
 
+  function displayNameFor(agent, index) {
+    const n = agent && agent.name ? String(agent.name).trim() : '';
+    return n || ('Cliente ' + (index + 1));
+  }
+
   function renderLobbyChecklist() {
     const state = Boteco.state;
     const container = document.getElementById('lobby-readiness-checklist');
     if (!state || !container) return;
-
     const agents = state.config.agents || [];
     const barman = state.config.barman || {};
     const missing = missingProviders();
-
+    const nameCounts = {};
+    agents.forEach(a => { const k = String(a.name || '').trim().toLowerCase(); if (k) nameCounts[k] = (nameCounts[k] || 0) + 1; });
+    const provs = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : null;
+    const validModel = a => provs ? Boolean(a && provs[a.provider] && provs[a.provider].includes(a.model)) : Boolean(a && a.model);
     const items = [
-      {
-        label: 'Clientes cadastrados',
-        ready: agents.length > 0,
-        hint: agents.length > 0
-          ? `${agents.length} cliente${agents.length !== 1 ? 's' : ''} no balcão`
-          : 'Adicione ao menos um cliente.'
-      },
-      {
-        label: 'Chave para provedores em uso',
-        ready: missing.length === 0,
-        hint: missing.length === 0
-          ? 'Todos os provedores têm chave.'
-          : `Falta chave para ${missing.map(providerLabel).join(', ')}.`
-      },
-      {
-        label: 'Modelo do Matias',
-        ready: Boolean(barman.model),
-        hint: barman.model ? 'Modelo definido.' : 'Escolha um modelo para o Matias.'
-      }
+      { label: 'Clientes cadastrados', ready: agents.length > 0, hint: agents.length > 0 ? `${agents.length} cliente${agents.length !== 1 ? 's' : ''} no balcão` : 'Adicione ao menos um cliente.' },
+      { label: 'Skills do Matias', ready: Boolean(barman.skills && barman.skills.length), hint: (barman.skills && barman.skills.length) ? 'Matias tem assuntos.' : 'Matias está sem skills; adicione ao menos uma.' },
+      { label: 'Chave para provedores em uso', ready: missing.length === 0, hint: missing.length === 0 ? 'Todos os provedores têm chave.' : `Falta chave para ${missing.map(providerLabel).join(', ')}.` },
+      { label: 'Modelo do Matias', ready: validModel(barman), hint: validModel(barman) ? 'Modelo definido.' : 'Escolha um modelo válido para o Matias.' }
     ];
-
+    agents.forEach((agent, idx) => {
+      const disp = displayNameFor(agent, idx);
+      const raw = String(agent.name || '').trim();
+      const dup = raw && nameCounts[raw.toLowerCase()] > 1;
+      items.push({ label: `Nome de ${disp}`, ready: Boolean(raw) && !dup, hint: !raw ? 'Nome vazio (usará Cliente ' + (idx + 1) + ').' : dup ? 'Nome duplicado.' : 'Nome ok.' });
+      items.push({ label: `Skills de ${disp}`, ready: Boolean(agent.skills && agent.skills.length), hint: (agent.skills && agent.skills.length) ? 'Tem assuntos.' : 'Sem assunto; adicione skills.' });
+      items.push({ label: `Modelo de ${disp}`, ready: validModel(agent), hint: validModel(agent) ? 'Modelo definido.' : 'Escolha um modelo válido.' });
+    });
     container.innerHTML = items.map(item => {
       const cls = item.ready ? 'is-ready' : 'is-missing';
       return `<li class="lobby-checklist-item ${cls}" aria-ready="${item.ready}">
@@ -344,6 +346,7 @@
             <p class="cast-role">Cliente ${index + 1}</p>
             <input class="client-name-input" type="text" id="${baseId}-name" maxlength="${C.LIMITS.MAX_NAME_LENGTH}" value="${escapeValue(agent.name || '')}" data-field="name" data-index="${index}" aria-label="Nome do cliente ${index + 1}" autocomplete="off">
           </div>
+          <button type="button" class="client-duplicate" data-action="duplicate-client" data-index="${index}" aria-label="Duplicar ${escapeValue(agent.name || 'cliente')}">⧉</button>
           <button type="button" class="client-remove" data-action="remove-client" data-index="${index}" aria-label="Remover ${escapeValue(agent.name || 'cliente')}">×</button>
         </div>
 
@@ -367,6 +370,7 @@
             <select id="${baseId}-model" data-field="model" data-index="${index}">
               ${clientModelOptions(agent.provider, agent.model)}
             </select>
+            <button type="button" class="btn btn-secondary btn-small" data-action="apply-model-all" data-index="${index}">Aplicar este modelo a todos</button>
           </div>
         </div>
 
@@ -388,6 +392,10 @@
             <div class="field">
               <label for="${baseId}-mustache">Bigode</label>
               <select id="${baseId}-mustache" data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select>
+            </div>
+            <div class="field">
+              <label for="${baseId}-shirt">Camisa</label>
+              <select id="${baseId}-shirt" data-field="shirtColor" data-index="${index}">${(C.SHIRT_COLORS || []).map(c => `<option value="${escapeValue(c)}" ${agent.shirtColor === c ? 'selected' : ''}>${escapeValue(c)}</option>`).join('')}</select>
             </div>
             <div class="field field-wide">
               <label for="${baseId}-glasses">Óculos</label>
@@ -492,18 +500,18 @@
     const currentCount = state && state.config && Array.isArray(state.config.agents)
       ? state.config.agents.length
       : 0;
-    const full = currentCount >= C.LIMITS.MAX_CLIENTS;
-
     const cards = (presets || []).map(preset => {
       const agents = Array.isArray(preset.agentes) ? preset.agentes : [];
-      const chips = agents.map(a => `<span class="tag" aria-hidden="true">${escapeValue(a.name || 'Cliente')}</span>`).join('');
+      const canFit = currentCount + agents.length <= C.LIMITS.MAX_CLIENTS;
+      const chips = agents.map(a => `<span class="preset-person"><span class="avatar" aria-hidden="true">${avatarSVG(a)}</span><span class="tag">${escapeValue(a.name || 'Cliente')}</span></span>`).join('');
       return `<article class="preset-card">
         <div class="preset-card-head">
           <h4 class="preset-name">${escapeValue(preset.nome)}</h4>
           <p class="preset-desc">${escapeValue(preset.descricao)}</p>
         </div>
         <div class="preset-cast">${chips}</div>
-        <button type="button" class="btn btn-secondary" data-apply-preset="${escapeValue(preset.id)}" aria-label="Aplicar mesa '${escapeValue(preset.nome)}'" ${full ? 'disabled' : ''}>Aplicar</button>
+        ${canFit ? '' : `<p class="muted">Não cabe tudo (${C.LIMITS.MAX_CLIENTS - currentCount} vaga(s) livres).</p>`}
+        <button type="button" class="btn btn-secondary" data-apply-preset="${escapeValue(preset.id)}" aria-label="Adicionar mesa '${escapeValue(preset.nome)}' (não substitui)" ${canFit ? '' : 'disabled'}>${canFit ? 'Adicionar (não substitui)' : 'Não cabe tudo'}</button>
       </article>`;
     }).join('');
 
@@ -522,17 +530,18 @@
     if (!preset) return false;
 
     const agents = state.config.agents || [];
-    if (agents.length >= C.LIMITS.MAX_CLIENTS) {
-      showConfigStatus(`Elenco cheio (máx. ${C.LIMITS.MAX_CLIENTS}). Remova um cliente antes de aplicar uma mesa pronta.`, true);
+    const mapped = (preset.agentes || []).map(a => defaults.sanitizeAgent ? defaults.sanitizeAgent(a) : a).filter(Boolean);
+    const sanitized = defaults.uniquePresetAgents ? defaults.uniquePresetAgents(mapped, agents) : mapped;
+    const space = C.LIMITS.MAX_CLIENTS - agents.length;
+    if (sanitized.length > space) {
+      showConfigStatus(`Não cabe tudo: "${preset.nome}" precisa de ${sanitized.length} vaga(s) e há ${space}. Nada foi adicionado.`, true);
+      renderPresets();
       return false;
     }
-
-    const sanitized = (preset.agentes || []).map(a => defaults.sanitizeAgent(a)).filter(Boolean);
-    const space = C.LIMITS.MAX_CLIENTS - agents.length;
-    const toAdd = sanitized.slice(0, space);
-    agents.push(...toAdd);
-
+    agents.push(...sanitized);
+    const toAdd = sanitized;
     renderClients();
+    renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
     persistConfig();
@@ -563,7 +572,7 @@
       agents.push(defaults.createClientAgent());
     } else {
       const first = catalog && catalog.ALL_MODELS ? catalog.ALL_MODELS[0] : { provider: '', model: '' };
-      agents.push({ id: 'c' + Date.now(), name: 'Novo Cliente', gender: 'outro', skinColor: C.SKIN_TONES[3], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none', provider: first.provider, model: first.model, skills: ['beber'] });
+      agents.push({ id: 'c' + Date.now(), name: 'Novo Cliente', gender: 'outro', skinColor: C.SKIN_TONES[3], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f', provider: first.provider, model: first.model, skills: ['beber'] });
     }
     renderClients();
   }
@@ -573,6 +582,34 @@
     if (!state) return;
     state.config.agents.splice(index, 1);
     renderClients();
+    renderPresets();
+    renderLobbySummary();
+    renderLobbyChecklist();
+    persistConfig();
+  }
+
+  function duplicateClient(index) {
+    const state = Boteco.state;
+    if (!state || !state.config.agents || !state.config.agents[index]) return false;
+    if (state.config.agents.length >= C.LIMITS.MAX_CLIENTS) { showConfigStatus('Elenco cheio. Remova um cliente antes de duplicar.', true); return false; }
+    const src = state.config.agents[index];
+    const clone = JSON.parse(JSON.stringify(src));
+    let nid = String(src.id || 'cliente') + '-copia'; let k = 2;
+    while (state.config.agents.some(a => a.id === nid)) { nid = String(src.id || 'cliente') + '-copia' + k; k++; }
+    clone.id = nid;
+    clone.name = ((src.name || 'Cliente') + ' 2').slice(0, C.LIMITS.MAX_NAME_LENGTH);
+    state.config.agents.splice(index + 1, 0, clone);
+    renderClients(); renderPresets(); renderLobbySummary(); renderLobbyChecklist(); persistConfig();
+    return true;
+  }
+
+  function applyModelToAll(index) {
+    const state = Boteco.state;
+    if (!state || !state.config.agents || !state.config.agents[index]) return false;
+    const src = state.config.agents[index];
+    state.config.agents.forEach(a => { a.provider = src.provider; a.model = src.model; });
+    renderClients(); renderLobbySummary(); renderLobbyChecklist(); persistConfig(); maybeOpenKeys(src.provider);
+    return true;
   }
 
   function updateClient(index, field, value) {
@@ -580,7 +617,7 @@
     if (!state) return;
     if (state.config.agents && state.config.agents[index]) {
       state.config.agents[index][field] = value;
-      if (['skinColor', 'hairStyle', 'hairColor', 'beard', 'mustache', 'glasses', 'gender'].includes(field)) {
+      if (['skinColor', 'hairStyle', 'hairColor', 'beard', 'mustache', 'glasses', 'gender', 'shirtColor', 'pantsColor'].includes(field)) {
         refreshClientAvatar(index);
       }
       renderLobbySummary();
@@ -777,6 +814,19 @@
       });
     }
 
+    const scenarioSelect = document.getElementById('scenario-select');
+    if (scenarioSelect && Boteco.state && Boteco.state.config) {
+      const scenarios = (defaults && defaults.SCENARIOS) || [{ id: 'livre', label: 'Livre (padrão)' }];
+      scenarioSelect.innerHTML = scenarios.map(sc => `<option value="${escapeValue(sc.id)}">${escapeValue(sc.label)}</option>`).join('');
+      scenarioSelect.value = (Boteco.state.config.settings && Boteco.state.config.settings.scenario) || 'livre';
+      scenarioSelect.addEventListener('change', () => {
+        Boteco.state.config.settings = Boteco.state.config.settings || (defaults && defaults.defaultSettings ? defaults.defaultSettings() : {});
+        Boteco.state.config.settings.scenario = scenarioSelect.value;
+        persistConfig();
+        showSettingsStatus('Cenário da mesa atualizado.', false);
+      });
+    }
+
     const metricsSummary = document.getElementById('metrics-summary');
     const refreshMetricsBtn = document.getElementById('btn-refresh-metrics');
     const clearMetricsBtn = document.getElementById('btn-clear-metrics');
@@ -785,7 +835,12 @@
       const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} };
       const entries = Object.entries(m.providers || {});
       if (!entries.length) { metricsSummary.textContent = 'Sem métricas locais ainda.'; return; }
-      metricsSummary.textContent = entries.map(([name, v]) => `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`).join(' • ');
+      metricsSummary.textContent = entries.map(([name, v]) => {
+        const rate = storage && storage.getProviderRate ? storage.getProviderRate(name) : null;
+        const cooldown = rate && rate.cooldownRemainingMs > 0 ? `, cooldown ${Math.ceil(rate.cooldownRemainingMs / 1000)}s` : '';
+        const rpmTpm = rate ? `, ${rate.rpm} rpm/${rate.tpm} tpm (60s)` : '';
+        return `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}${rpmTpm}${cooldown}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`;
+      }).join(' • ');
     }
     if (refreshMetricsBtn) refreshMetricsBtn.addEventListener('click', renderMetrics);
     if (clearMetricsBtn) clearMetricsBtn.addEventListener('click', () => {
@@ -931,8 +986,22 @@
 
     if (container) {
       container.addEventListener('click', (event) => {
+        const dupBtn = event.target.closest('[data-action="duplicate-client"]');
+        if (dupBtn) { duplicateClient(Number(dupBtn.dataset.index)); return; }
+        const applyBtn = event.target.closest('[data-action="apply-model-all"]');
+        if (applyBtn) { applyModelToAll(Number(applyBtn.dataset.index)); return; }
         const removeButton = event.target.closest('[data-action="remove-client"]');
-        if (removeButton) { removeClient(Number(removeButton.dataset.index)); return; }
+        if (removeButton) {
+          if (removeButton.dataset.armed !== 'true') {
+            removeButton.dataset.armed = 'true';
+            const orig = removeButton.textContent;
+            removeButton.textContent = 'Confirmar remoção?';
+            removeButton.classList.add('is-armed');
+            setTimeout(() => { removeButton.textContent = orig; removeButton.classList.remove('is-armed'); removeButton.dataset.armed = 'false'; }, 4000);
+            return;
+          }
+          removeClient(Number(removeButton.dataset.index)); renderPresets(); return;
+        }
         const removeSkillBtn = event.target.closest('[data-remove-skill]');
         if (removeSkillBtn) { removeSkill(Number(removeSkillBtn.dataset.removeSkill), removeSkillBtn.dataset.skill); return; }
         const addChip = event.target.closest('[data-add-skill]');
@@ -1173,6 +1242,9 @@
     avatarSVG,
     addClient,
     removeClient,
+    duplicateClient,
+    applyModelToAll,
+    displayNameFor,
     updateClient,
     updateClientModel,
     addSkill,

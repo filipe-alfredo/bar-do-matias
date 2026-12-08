@@ -1072,6 +1072,15 @@ select option { background: #10201b; color: var(--cream); }
   line-height: 1;
 }
 .client-remove:hover { background: rgba(226, 96, 74, 0.16); color: #ffd0c9; }
+.client-remove.is-armed { width: auto; padding: 0 12px; border-radius: 999px; font-size: 0.72rem; }
+.client-duplicate {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--line-soft); border-radius: 50%;
+  background: rgba(255,255,255,0.04); color: var(--cream-dim); font-size: 0.9rem; line-height: 1;
+}
+.client-duplicate:hover { background: rgba(255,207,139,0.12); color: #ffe3b4; }
+.preset-person { display: inline-flex; align-items: center; gap: 6px; margin: 2px 6px 2px 0; }
+.preset-person .avatar { width: 28px; height: 28px; }
 
 .client-fields {
   display: grid;
@@ -1404,3 +1413,12 @@ details.appearance[open] > summary::before { content: '−'; }
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ===== CHECKLIST DE PRONTIDÃO (lobby) ===== */
+.lobby-readiness-checklist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.lobby-checklist-item { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed rgba(255,207,139,0.12); }
+.lobby-checklist-item:last-child { border-bottom: 0; }
+.lobby-checklist-label { font-size: 0.72rem; font-weight: 700; color: var(--cream); letter-spacing: 0.01em; }
+.lobby-checklist-hint { font-size: 0.66rem; color: var(--cream-dim); text-align: right; }
+.lobby-checklist-item.is-missing .lobby-checklist-hint { color: #f3cf91; }
+.lobby-checklist-item.is-ready .lobby-checklist-hint { color: var(--teal); }

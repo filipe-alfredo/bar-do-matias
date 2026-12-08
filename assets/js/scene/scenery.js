@@ -112,7 +112,7 @@
   function drawAmbience(ctx, canvas, time) {
     const t = (time == null ? performance.now() : time) / 1000;
 
-    [206, 1074].forEach((x, index) => {
+    [330, 950].forEach((x, index) => {
       const flicker = 0.9 + 0.1 * Math.sin(t * 5.1 + index * 2.2) * Math.sin(t * 1.7 + index);
       const glow = ctx.createRadialGradient(x, 150, 4, x, 150, 220);
       glow.addColorStop(0, `rgba(255, 214, 140, ${0.11 * flicker})`);
@@ -142,6 +142,33 @@
       ctx.arc(x, y, particle.r, 0, Math.PI * 2);
       ctx.fill();
     });
+  }
+
+  // Só o topo da bancada (450-500), redesenhado após os clientes para
+  // ocluir quadril/coxas de quem está sentado ao balcão.
+  function drawCounterTop(ctx, vp) {
+    const b = boundsFor(vp);
+    const topY = 450;
+    const frontY = 500;
+    const top = ctx.createLinearGradient(0, topY, 0, frontY);
+    top.addColorStop(0, '#7c4a2c');
+    top.addColorStop(0.16, '#5a3521');
+    top.addColorStop(0.8, '#3a2114');
+    top.addColorStop(1, '#24130c');
+    ctx.fillStyle = top;
+    ctx.fillRect(b.left, topY, b.width, frontY - topY);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.lineWidth = 1;
+    for (let x = Math.floor(b.left / 160) * 160 + 80; x < b.right; x += 160) {
+      ctx.beginPath();
+      ctx.moveTo(x, topY + 4);
+      ctx.lineTo(x, frontY);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 214, 150, 0.2)';
+    ctx.fillRect(b.left, topY, b.width, 3);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(b.left, frontY - 3, b.width, 3);
   }
 
   function drawCounter(ctx, vp) {
@@ -437,7 +464,7 @@
     ctx.fillStyle = warm;
     ctx.fillRect(b.left, b.top, b.width, b.height);
 
-    [206, 1074].forEach(x => {
+    [330, 950].forEach(x => {
       const pool = ctx.createRadialGradient(x, 470, 8, x, 470, 210);
       pool.addColorStop(0, 'rgba(255, 207, 139, 0.1)');
       pool.addColorStop(1, 'rgba(255, 159, 67, 0)');
@@ -460,6 +487,71 @@
     ctx.fillRect(b.left, b.top, b.width, Math.max(0, 90 - b.top));
   }
 
+  // Banco ALTO de bar, no chão: assento em `seatY`, pés no piso em `floorY`
+  // (coordenadas de design da cena). Pernas longas em madeira com aro de
+  // latão para os pés — desenhado atrás do cliente sentado.
+  function drawStool(ctx, x, seatY, floorY, scale) {
+    const s = scale || 1;
+    const h = Math.max(40, floorY - seatY);
+    ctx.save();
+    ctx.translate(x, seatY);
+    ctx.scale(s, s);
+    const legLen = h / s;
+    // sombra de contato: projetada sob o assento (sobre a frente do balcao) + no piso
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(0, 10, 62, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath(); ctx.ellipse(0, legLen, 56, 9, 0, 0, Math.PI * 2); ctx.fill();
+    // pernas traseiras (mais escuras)
+    ctx.strokeStyle = '#4a2e1a';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    [[-22, 4, -30, legLen], [22, 4, 30, legLen]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    });
+    // aro de apoio dos pés (latão)
+    ctx.strokeStyle = '#8a643f';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(0, legLen * 0.72, 46, 8, 0, 0, Math.PI * 2); ctx.stroke();
+    // pernas dianteiras
+    ctx.strokeStyle = '#5a3a22';
+    ctx.lineWidth = 7;
+    [[-40, 2, -50, legLen], [40, 2, 50, legLen]].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    });
+    // assento (topo do banco em seatY)
+    const seat = ctx.createLinearGradient(0, -14, 0, 10);
+    seat.addColorStop(0, '#8a5a35');
+    seat.addColorStop(1, '#4a2e1a');
+    ctx.fillStyle = seat;
+    ctx.beginPath(); ctx.ellipse(0, 0, 54, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,207,139,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#6b4328';
+    ctx.beginPath(); ctx.ellipse(0, -3, 48, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+
+  // Copo sobre o balcao em frente ao cliente (camada simples, apos o cliente).
+  function drawCounterGlass(ctx, x, baseY) {
+    ctx.save(); ctx.translate(x, baseY || 498);
+    ctx.fillStyle = 'rgba(0,0,0,0.30)';
+    ctx.beginPath(); ctx.ellipse(0, 2, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(-10, 0, 10, 0);
+    g.addColorStop(0, 'rgba(255,255,255,0.28)'); g.addColorStop(0.5, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(255,255,255,0.20)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(232,163,61,0.92)';
+    ctx.beginPath(); ctx.moveTo(-7.5, -2); ctx.lineTo(-6, -27); ctx.lineTo(6, -27); ctx.lineTo(7.5, -2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff1cf';
+    ctx.beginPath(); ctx.ellipse(0, -28, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(9, 0); ctx.stroke();
+    ctx.restore();
+  }
+
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawLighting };
+  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawCounterTop, drawLighting, drawStool, drawCounterGlass };
 })(window.Boteco = window.Boteco || {});

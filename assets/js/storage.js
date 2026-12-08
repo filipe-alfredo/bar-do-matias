@@ -280,6 +280,75 @@
     saveMetrics(m);
   }
 
+  function rateWindowMs() {
+    const rl = C.RATE_LIMIT || {};
+    return rl.WINDOW_MS || 60000;
+  }
+
+  function pruneRateEvents(events, now) {
+    const cutoff = (typeof now === 'number' ? now : Date.now()) - rateWindowMs();
+    return (Array.isArray(events) ? events : []).filter(e => e && typeof e.at === 'number' && e.at >= cutoff);
+  }
+
+  function rateSnapshot(provider, now) {
+    const at = typeof now === 'number' ? now : Date.now();
+    const m = loadMetrics();
+    const cur = (m.providers || {})[provider] || {};
+    const events = pruneRateEvents(cur.events, at);
+    const tpm = events.reduce((acc, e) => acc + (Number(e.tokens) || 0), 0);
+    const cooldownUntil = Number(cur.cooldownUntil) || 0;
+    return {
+      requests: Number(cur.requests) || 0,
+      errors: Number(cur.errors) || 0,
+      rateLimits: Number(cur.rateLimits) || 0,
+      rpm: events.length,
+      tpm,
+      cooldownUntil,
+      cooldownRemainingMs: Math.max(0, cooldownUntil - at),
+      events
+    };
+  }
+
+  function recordProviderRequest(provider, tokens, now) {
+    if (!provider) return null;
+    const at = typeof now === 'number' ? now : Date.now();
+    const m = loadMetrics();
+    m.providers = m.providers || {};
+    const cur = m.providers[provider] || { requests: 0, errors: 0, rateLimits: 0, lastLatencyMs: 0, lastStatus: '' };
+    const events = pruneRateEvents(cur.events, at);
+    events.push({ at, tokens: Math.max(0, Number(tokens) || 0) });
+    m.providers[provider] = {
+      ...cur,
+      requests: (Number(cur.requests) || 0) + 1,
+      events
+    };
+    saveMetrics(m);
+    return rateSnapshot(provider, at);
+  }
+
+  function recordProviderRateLimit(provider, options) {
+    if (!provider) return null;
+    const opts = options || {};
+    const at = typeof opts.now === 'number' ? opts.now : Date.now();
+    const rl = C.RATE_LIMIT || {};
+    const retryAfterMs = Math.max(0, Number(opts.retryAfterMs) || 0);
+    const wanted = Math.max(0, Number(opts.cooldownMs) || 0);
+    const cooldownMs = wanted || Math.max(retryAfterMs, rl.COOLDOWN_MIN_MS || 15000);
+    const capped = Math.min(rl.COOLDOWN_MAX_MS || 60000, Math.max(rl.COOLDOWN_MIN_MS || 15000, cooldownMs));
+    const m = loadMetrics();
+    m.providers = m.providers || {};
+    const cur = m.providers[provider] || { requests: 0, errors: 0, rateLimits: 0, lastLatencyMs: 0, lastStatus: '' };
+    m.providers[provider] = {
+      ...cur,
+      rateLimits: (Number(cur.rateLimits) || 0) + 1,
+      lastStatus: '429',
+      cooldownUntil: at + capped,
+      events: pruneRateEvents(cur.events, at)
+    };
+    saveMetrics(m);
+    return rateSnapshot(provider, at);
+  }
+
   function clearMetrics() {
     const store = localStore();
     if (!store) return false;
@@ -307,6 +376,9 @@
     clearCharacterMemory,
     loadMetrics,
     recordMetric,
+    recordProviderRequest,
+    recordProviderRateLimit,
+    getProviderRate: rateSnapshot,
     clearMetrics
   };
 })(window.Boteco = window.Boteco || {});

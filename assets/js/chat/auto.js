@@ -4,6 +4,10 @@
   const C = Boteco.constants;
   const random = Boteco.random;
 
+  function turnQueueMod() {
+    return (Boteco.chat && Boteco.chat.turnQueue) || null;
+  }
+
   function isEco() { return Boolean(Boteco.state && Boteco.state.config && Boteco.state.config.settings && Boteco.state.config.settings.economicMode); }
   function maxCalls() { return isEco() && C.ECONOMIC ? C.ECONOMIC.AUTO_MAX_CALLS : C.AUTO.MAX_CALLS; }
   function delays() {
@@ -18,10 +22,20 @@
     el.textContent = `${safeCount}/${max}`;
   }
 
-  function schedule() {
+  function abortCurrent() {
     const state = Boteco.state;
     const auto = state && state.auto;
     if (!auto) return;
+    clearTimeout(auto.timer);
+    auto.aborted = true;
+    try { if (auto.queue && auto.queue.abort) auto.queue.abort(); } catch (_) {}
+    try { if (auto.controller && auto.controller.abort) auto.controller.abort(); } catch (_) {}
+  }
+
+  function schedule() {
+    const state = Boteco.state;
+    const auto = state && state.auto;
+    if (!auto || auto.aborted) return;
     clearTimeout(auto.timer);
     const toggle = document.getElementById('auto-toggle');
     if (!toggle || !toggle.checked) return;
@@ -49,14 +63,84 @@
     character.messageTimeout = Date.now() + Math.max(C.AUTO.SPEECH_MIN_MS, Math.min(C.AUTO.SPEECH_MAX_MS, text.length * C.AUTO.SPEECH_MS_PER_CHAR));
   }
 
+  function makeAbortError() {
+    const tq = turnQueueMod();
+    if (tq && tq.abortError) return tq.abortError();
+    if (typeof DOMException !== 'undefined') return new DOMException('Operação interrompida.', 'AbortError');
+    const err = new Error('Operação interrompida.');
+    err.name = 'AbortError';
+    return err;
+  }
+
+  function makeLocalQueue(externalSignal) {
+    const controller = new AbortController();
+    let tail = Promise.resolve();
+    const abort = () => { if (!controller.signal.aborted) controller.abort(); };
+    if (externalSignal) {
+      if (externalSignal.aborted) abort();
+      else if (externalSignal.addEventListener) externalSignal.addEventListener('abort', abort, { once: true });
+    }
+    return {
+      signal: controller.signal,
+      get aborted() { return controller.signal.aborted; },
+      abort,
+      enqueue(task) {
+        const runTask = tail.then(async () => {
+          if (controller.signal.aborted) throw makeAbortError();
+          return task({ signal: controller.signal });
+        });
+        tail = runTask.catch(() => {});
+        return runTask;
+      }
+    };
+  }
+
+  function waitBetweenTurns(signal) {
+    const tq = turnQueueMod();
+    if (tq && tq.jitterBetweenTurns) return tq.jitterBetweenTurns({ signal });
+    const tqCfg = (C && C.TURN_QUEUE) || {};
+    const min = tqCfg.JITTER_MIN_MS != null ? tqCfg.JITTER_MIN_MS : 450;
+    const max = tqCfg.JITTER_MAX_MS != null ? tqCfg.JITTER_MAX_MS : 1200;
+    if (signal && signal.aborted) return Promise.reject(makeAbortError());
+    return new Promise(resolve => setTimeout(resolve, min + Math.random() * Math.max(0, max - min)));
+  }
+
+  function scoreFor(character, topicText) {
+    const tq = turnQueueMod();
+    if (tq && tq.scoreCharacter) return tq.scoreCharacter(character, topicText);
+    const name = String((character && character.name) || '').toLowerCase();
+    const topic = String(topicText || '').toLowerCase();
+    return name && topic.indexOf(name) !== -1 ? 4 : 0;
+  }
+
+  function pickWeighted(items, topicText, excludeIds) {
+    const tq = turnQueueMod();
+    if (tq && tq.pickWeighted) return tq.pickWeighted(items, item => scoreFor(item, topicText), { excludeIds });
+    const excluded = new Set((excludeIds || []).map(String));
+    const pool = (items || []).filter(item => item && !excluded.has(String(item.id)));
+    return pool.length ? pool[0] : null;
+  }
+
+  function is429(error) {
+    const tq = turnQueueMod();
+    if (tq && tq.isRateLimitedError) return tq.isRateLimitedError(error);
+    return Boolean(error && error.status === 429);
+  }
+
+  function recentTopic(state) {
+    const hist = Array.isArray(state && state.conversationHistory) ? state.conversationHistory : [];
+    return hist.slice(-4).map(m => `${m.name || ''}: ${m.content || ''}`).join(' ');
+  }
+
   async function run() {
     const state = Boteco.state;
     const toggle = document.getElementById('auto-toggle');
     if (!toggle || !toggle.checked) return;
     const gameScreen = document.getElementById('game-screen');
     if (gameScreen && gameScreen.style.display === 'none') return;
+    const auto = state && state.auto;
+    if (!auto || auto.aborted) return;
     if (document.hidden || (state && state.isSendingMessage) || !Array.isArray(state.activeCharacters) || state.activeCharacters.length < 2) return schedule();
-    const auto = state.auto;
     if (auto.count + 2 > maxCalls()) {
       toggle.checked = false;
       const controller = Boteco.chat && Boteco.chat.controller;
@@ -66,36 +150,85 @@
       setAutoCount(auto.count);
       return;
     }
+
+    // Seleção ponderada: quem foi mencionado ou tem afinidade com o tema
+    // recente fala primeiro; o ouvinte prioriza quem foi citado na 1ª fala.
     const pool = state.activeCharacters.filter(c => c.id !== auto.last);
-    const speaker = pool[Math.floor(Math.random() * pool.length)] || state.activeCharacters.find(c => !c.isBarman);
-    const others = state.activeCharacters.filter(c => c.id !== (speaker && speaker.id));
-    const listener = others[Math.floor(Math.random() * others.length)] || others[0];
-    if (!speaker || !listener) return schedule();
+    const speaker = pickWeighted(pool, recentTopic(state)) || pool[0] || state.activeCharacters.find(c => !c.isBarman);
+    if (!speaker) return schedule();
     auto.last = speaker.id;
+
+    const controller = new AbortController();
+    auto.controller = controller;
+    const tq = turnQueueMod();
+    const queue = tq && tq.createSerialQueue ? tq.createSerialQueue({ signal: controller.signal }) : makeLocalQueue(controller.signal);
+    auto.queue = queue;
+    const chatController = Boteco.chat && Boteco.chat.controller;
+    if (chatController && chatController.setActiveAbortController) {
+      try { chatController.setActiveAbortController(queue); } catch (_) {}
+    }
+    const aborted = () => Boolean(auto.aborted || controller.signal.aborted || queue.aborted);
+    let shouldSchedule = false;
+
     if (state) state.isSendingMessage = true;
     try {
-      auto.count++;
-      setAutoCount(auto.count);
       const api = Boteco.chat && Boteco.chat.api;
-      const first = await api.requestAgentReply(speaker, `(Papo espontâneo no bar. Puxe assunto com ${listener.name} - pode ser sobre o jogo de ontem, o calor, a cerveja, a vida, qualquer coisa. 1 ou 2 frases, chame ${listener.name} pelo nome.)`);
+      if (!api || !api.requestAgentReply) throw new Error('Cliente de IA não carregado.');
+
+      // Fila serial: a 2ª fala só dispara depois que a 1ª termina (sem fetch
+      // paralelo) e o jitter separa os turnos. Abortar a fila limpa tudo.
+      const first = await queue.enqueue(async ({ signal }) => {
+        auto.count++;
+        setAutoCount(auto.count);
+        return api.requestAgentReply(speaker, `(Papo espontâneo no bar. Puxe assunto com alguém da mesa - pode ser sobre o jogo de ontem, o calor, a cerveja, a vida, qualquer coisa. 1 ou 2 frases, chame a pessoa pelo nome.)`, { signal });
+      });
+      if (aborted()) return;
       speak(speaker, first);
-      await new Promise(r => setTimeout(r, C.AUTO.PAUSE_MS));
-      auto.count++;
-      setAutoCount(auto.count);
-      const second = await api.requestAgentReply(listener, `(${speaker.name} disse: "${first.slice(0, 400)}". Responda naturalmente - concorde, discorde, zoe, pergunte algo de volta. 1 ou 2 frases.)`);
+
+      await waitBetweenTurns(queue.signal);
+      if (aborted()) return;
+
+      const others = state.activeCharacters.filter(c => c.id !== speaker.id);
+      const listener = pickWeighted(others, `${speaker.name} ${first}`) || others[0];
+      if (!listener) return schedule();
+
+      const second = await queue.enqueue(async ({ signal }) => {
+        auto.count++;
+        setAutoCount(auto.count);
+        return api.requestAgentReply(listener, `(${speaker.name} disse: "${String(first).slice(0, 400)}". Responda naturalmente - concorde, discorde, zoe, pergunte algo de volta. 1 ou 2 frases.)`, { signal });
+      });
+      if (aborted()) return;
       speak(listener, second);
+      shouldSchedule = true;
     } catch (error) {
+      if (aborted() || (error && error.name === 'AbortError')) {
+        shouldSchedule = false;
+        return;
+      }
+      if (is429(error)) {
+        // 429 no papo espontâneo: pula silenciosamente, sem poluir a UI nem
+        // desligar a mesa — apenas reagenda a próxima rodada se houver cota.
+        shouldSchedule = true;
+        return;
+      }
       toggle.checked = false;
-      const controller = Boteco.chat && Boteco.chat.controller;
-      if (controller && controller.recordMessage) {
-        controller.recordMessage('system', C.NAMES.AI_ERROR, `Papo espontâneo desligado: ${String(error && error.message ? error.message : 'falha').slice(0, 200)}`, null);
+      const ctrl = Boteco.chat && Boteco.chat.controller;
+      if (ctrl && ctrl.recordMessage) {
+        ctrl.recordMessage('system', C.NAMES.AI_ERROR, `Papo espontâneo desligado: ${String(error && error.message ? error.message : 'falha').slice(0, 200)}`, null);
       }
       setAutoCount(auto.count);
-      return;
+      shouldSchedule = false;
     } finally {
+      const canSchedule = shouldSchedule && !aborted();
       if (state) state.isSendingMessage = false;
+      auto.controller = null;
+      auto.queue = null;
+      if (chatController && chatController.clearActiveAbortController) {
+        try { chatController.clearActiveAbortController(queue); } catch (_) {}
+      }
+      try { queue.abort(); } catch (_) {}
+      if (canSchedule) schedule();
     }
-    schedule();
   }
 
   function bindToggle() {
@@ -107,13 +240,16 @@
         clearTimeout(state.auto.timer);
         if (e.target.checked) {
           state.auto.count = 0;
+          state.auto.aborted = false;
           setAutoCount(0);
           schedule();
+        } else {
+          abortCurrent();
         }
       }
     });
   }
 
   Boteco.chat = Boteco.chat || {};
-  Boteco.chat.auto = { schedule, run, speak, bindToggle, setAutoCount };
+  Boteco.chat.auto = { schedule, run, speak, bindToggle, setAutoCount, abortCurrent, pickWeighted, scoreFor };
 })(window.Boteco = window.Boteco || {});

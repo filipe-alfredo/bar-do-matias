@@ -74,8 +74,8 @@
 
     if (barman) {
       barman.x = DESIGN_W / 2;
-      barman.y = 250;
-      barman.scale = 1.1;
+      barman.y = 255;
+      barman.scale = 0.98;
       barman.bubbleLift = 0;
       fitBody(barman);
     }
@@ -89,13 +89,16 @@
     const usable = Math.max(120, right - left);
     const spacing = n > 1 ? Math.min(230, usable / (n - 1)) : 0;
     const total = spacing * (n - 1);
-    const start = DESIGN_W / 2 - total / 2;
+    // Com 1 cliente, desloca para o lado para não cobrir o Matias/placas.
+    const start = n === 1 ? (DESIGN_W / 2 - 170) : (DESIGN_W / 2 - total / 2);
     const fitScale = Math.min(0.98, usable / (n * 190));
 
+    const SCALE_BY_N = [0.80, 0.78, 0.68, 0.58];
     clients.forEach((c, index) => {
       c.x = start + index * spacing;
-      c.y = 380;
-      c.scale = Math.max(0.72, fitScale);
+      // Ancora canonica: sola local 538 no piso de design 675; assento local 316.
+      c.scale = Math.max(0.58, Math.min(SCALE_BY_N[Math.min(n, 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
+      c.y = 675 - 538 * c.scale;
       // Com muita gente, alterna a altura das bolhas para não empilhar.
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
@@ -210,6 +213,15 @@
         setDetailCharacter(state.detailCharacterId === btnHit.id ? null : btnHit.id);
         return;
       }
+      const tb = state.talkButtonBounds;
+      if (tb && pt.x >= tb.x && pt.x <= tb.x + tb.w && pt.y >= tb.y && pt.y <= tb.y + tb.h) {
+        const sel = document.getElementById('target-select');
+        if (sel) sel.value = tb.id;
+        const inp = document.getElementById('chat-input');
+        if (inp && inp.focus) inp.focus();
+        announceScene('Conversa direcionada');
+        return;
+      }
       // Clique dentro da ficha: mantém aberta. Fora: fecha.
       if (state.detailCharacterId) {
         const b = state.detailCardBounds;
@@ -218,11 +230,16 @@
       }
     };
 
-    canvas.addEventListener('click', handlePress);
+    canvas.addEventListener('click', (event) => {
+      handlePress(event);
+      // Clique de mouse não deve deixar anel de foco de teclado preso.
+      if (document.activeElement === canvas) canvas.blur();
+    });
 
     canvas.addEventListener('pointerdown', (event) => {
       if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return;
       handlePress(event);
+      if (document.activeElement === canvas) canvas.blur();
     });
 
     window.addEventListener('keydown', (event) => {
@@ -259,6 +276,8 @@
 
     canvas.addEventListener('blur', () => {
       state.sceneFocused = false;
+      focusedIndex = -1;
+      state.focusedInfoBtnIndex = -1;
     });
 
     window.addEventListener('keydown', (event) => {
@@ -353,7 +372,25 @@
     if (charsMod && charsMod.drawCharacter) {
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
-      chars.filter(c => c.zIndex === 1).forEach(c => charsMod.drawCharacter(ctx, c));
+      // Clientes/bancos à FRENTE do balcão, mas atrás do topo da bancada:
+      // desenhar o topo por cima do quadril cria a oclusão de quem sentou
+      // ao balcão em vez de flutuar sobre a frente dele.
+      const clients = chars.filter(c => c.zIndex === 1);
+      clients.forEach(c => {
+        if (scenery && scenery.drawStool) {
+          const seatY = c.y + 316 * (c.scale || 1);
+          const floorY = c.y + 538 * (c.scale || 1);
+          scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
+        }
+        charsMod.drawCharacter(ctx, c);
+      });
+      if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);
+      clients.forEach(c => {
+        if (scenery && scenery.drawCounterGlass) {
+          const glassDir = c._bodyPose === 'profile_l' ? -1 : 1;
+          scenery.drawCounterGlass(ctx, c.x + glassDir * 62 * (c.scale || 1), 498);
+        }
+      });
     }
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));

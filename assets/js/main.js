@@ -276,7 +276,7 @@
       ...config.barman,
       provider: barmanProvider,
       model: barmanModel,
-      x: 640, y: 250, scale: 1.1, zIndex: 0, turn: 1, headTurn: 1,
+      x: 640, y: 255, scale: 0.98, zIndex: 0, turn: 1, headTurn: 1,
       drunk: 0,
       visuals: {
         skinColor: '#c68642',
@@ -293,9 +293,9 @@
     const rand = random && random.hashStr ? random.hashStr : (s => { let h=5381; const str=String(s); for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))>>>0; return h; });
     const pickHair = color && color.pickHairColor ? color.pickHairColor : () => '#4a3628';
     (config.agents || []).forEach((agent, index) => {
-      const hs = rand(agent.id + agent.name);
-      const hairPool = agent.gender === 'homem' ? ['short', 'short', 'spiky', 'curly', 'bald'] : agent.gender === 'mulher' ? ['long', 'long', 'curly', 'short'] : C.HAIR_STYLES;
-      const defaultHair = C.HAIR_STYLES.includes(agent.hairStyle) ? agent.hairStyle : hairPool[hs % hairPool.length];
+      const hs = rand(agent.id);
+      const ident = defaults && defaults.resolveIdentity ? defaults.resolveIdentity(agent) : null;
+      const defaultHair = ident ? ident.hairStyle : (C.HAIR_STYLES.includes(agent.hairStyle) ? agent.hairStyle : 'short');
       const provider = allProv[agent.provider] ? agent.provider : allModels[0].provider;
       const models = allProv[provider] || [];
       const model = models.includes(agent.model) ? agent.model : (models[0] || allModels[0].model);
@@ -304,21 +304,33 @@
         provider,
         model,
         x: startX + (index * spacing),
-        y: 380,
-        scale: 1.0 + (hs % 10) / 100,
+        y: 245,
+        scale: 0.8,
         phase: (hs % 100) / 10,
-        turn: 0,
-        headTurn: 0,
+        turn: 1,
+        headTurn: 1,
+        facingDir: 1,
         faceUntil: 0,
         drunk: 0,
         zIndex: 1,
-        visuals: {
-          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[(hs >>> 3) % C.SKIN_TONES.length],
-          hairColor: agent.hairColor in C.HAIR_NAMED ? agent.hairColor : pickHair(hs >>> 2, C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[3]),
+        visuals: ident ? {
+          skinColor: ident.skinColor,
+          hairColor: ident.hairColor,
+          beard: ident.beard,
+          mustache: ident.mustache,
+          glasses: ident.glasses,
+          shirtColor: ident.shirtColor,
+          pantsColor: ident.pantsColor,
+          hairStyle: defaultHair,
+          hasBeret: false
+        } : {
+          skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[3],
+          hairColor: agent.hairColor in C.HAIR_NAMED ? agent.hairColor : pickHair(hs >>> 2, C.SKIN_TONES[3]),
           beard: C.BEARD_TYPES.includes(agent.beard) ? agent.beard : 'none',
           mustache: agent.mustache === 'sim',
           glasses: C.GLASSES_TYPES.includes(agent.glasses) ? agent.glasses : 'none',
-          shirtColor: C.SHIRT_COLORS[(hs >>> 5) % C.SHIRT_COLORS.length],
+          shirtColor: C.SHIRT_COLORS.includes(agent.shirtColor) ? agent.shirtColor : '#264653',
+          pantsColor: '#3b2f2f',
           hairStyle: defaultHair,
           hasBeret: false
         },
@@ -329,8 +341,9 @@
     const select = document.getElementById('target-select');
     if (select) {
       let options = `<option value="todos">Todos no Bar</option><option value="matias">Matias (Barman)</option>`;
-      (config.agents || []).forEach(a => {
-        const esc = text && text.escapeHTML ? text.escapeHTML(a.name) : a.name;
+      (config.agents || []).forEach((a, ai) => {
+        const disp = (a.name && String(a.name).trim()) || ('Cliente ' + (ai + 1));
+        const esc = text && text.escapeHTML ? text.escapeHTML(disp) : disp;
         options += `<option value="${text && text.escapeHTML ? text.escapeHTML(a.id) : a.id}">${esc}</option>`;
       });
       select.innerHTML = options;

@@ -104,20 +104,22 @@ test('renderLobbyChecklist: sem clientes, sem modelo do Matias → itens is-miss
   Boteco.ui.configScreen.renderLobbyChecklist();
 
   const items = getItems(container);
-  assert.equal(items.length, 3);
+  assert.equal(items.length, 4);
 
   // Item 0: clientes cadastrados → is-missing
   assert.equal(items[0].missing, true);
   assert.equal(items[0].ready, false);
   assert.equal(items[0].ariaReady, false);
 
-  // Item 1: chave para provedores (Gemini é keyOptional, não precisa de chave) → is-ready
+  // Item 1: skills do Matias (mock tem ['ouvir']) → is-ready
   assert.equal(items[1].ready, true);
-  assert.equal(items[1].missing, false);
+  // Item 2: chave para provedores (Gemini é keyOptional, não precisa de chave) → is-ready
+  assert.equal(items[2].ready, true);
+  assert.equal(items[2].missing, false);
 
-  // Item 2: modelo do Matias vazio → is-missing
-  assert.equal(items[2].missing, true);
-  assert.equal(items[2].ariaReady, false);
+  // Item 3: modelo do Matias vazio → is-missing
+  assert.equal(items[3].missing, true);
+  assert.equal(items[3].ariaReady, false);
 });
 
 test('renderLobbyChecklist: com clientes e modelo do Matias → itens is-ready', () => {
@@ -134,12 +136,13 @@ test('renderLobbyChecklist: com clientes e modelo do Matias → itens is-ready',
   Boteco.ui.configScreen.renderLobbyChecklist();
 
   const items = getItems(container);
-  assert.equal(items.length, 3);
-
+  // 4 globais + nome/skills/modelo do unico cliente
+  assert.equal(items.length, 7);
   assert.equal(items[0].ready, true);
-  assert.equal(items[0].ariaReady, true);
-  assert.equal(items[2].ready, true);
-  assert.equal(items[2].ariaReady, true);
+  assert.equal(items[3].ready, true);
+  assert.equal(items[4].ready, true);
+  assert.equal(items[5].ready, true);
+  assert.equal(items[6].ready, true);
 });
 
 test('renderLobbyChecklist: provedor sem chave → is-missing', () => {
@@ -156,7 +159,7 @@ test('renderLobbyChecklist: provedor sem chave → is-missing', () => {
   Boteco.ui.configScreen.renderLobbyChecklist();
 
   const items = getItems(container);
-  // Item 1: chave para provedores em uso → OpenAI precisa de chave → is-missing
-  assert.equal(items[1].missing, true);
-  assert.equal(items[1].ariaReady, false);
+  // Item 2: chave para provedores em uso → OpenAI precisa de chave → is-missing
+  assert.equal(items[2].missing, true);
+  assert.equal(items[2].ariaReady, false);
 });

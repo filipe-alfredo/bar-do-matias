@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preview de Personagens — DEV (Bar do Matias)</title>
+<style>
+  body { background:#0b1512; color:#f4e7d0; font-family: Inter, system-ui, sans-serif; margin:20px; }
+  h1 { font-size:20px; margin:0 0 6px; } h2 { font-size:15px; margin:26px 0 8px; color:#ffcf8b; }
+  p.nota { color:#cfc4ae; font-size:13px; max-width:900px; line-height:1.5; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; } figure { margin:0; text-align:center; }
+  canvas { background:#10241e; border:1px solid #2c5f4d; border-radius:8px; max-width:100%; height:auto; }
+  figcaption { font-size:12px; color:#cfc4ae; margin-top:4px; max-width:320px; }
+</style>
+</head>
+<body>
+<h1>Preview de Personagens — DEV (harness v2)</h1>
+<p class="nota">
+  Tiles de CENA com <code>drawStool</code>/<code>drawCharacter</code>/<code>drawCounter</code> reais,
+  escalas reais de layout e âncoras canônicas corrigidas: sprite em
+  <code>drawImage(-100,62,200,480)</code> ⇒ assento local <strong>316</strong>, sola local
+  <strong>538</strong> (perfil ajustado de 466 para 476 no SVG), piso de design <strong>y675</strong>.
+  Gramática fechada: <code>front</code>, <code>profile_r</code>, <code>profile_l</code> (espelho),
+  <code>seat34/head34</code> (hero falando; 3/4 procedural simples — limitação documentada).
+  ZERO costas. Boina frontal do Matias intocada.
+</p>
+<h2>Cena completa (Matias + 4 clientes, escalas reais)</h2>
+<figure><canvas id="scene-full" width="1280" height="720"></canvas>
+<figcaption>Cena de design 1280×720: banco sob o quadril (316), sola no piso (675), copo no balcão.</figcaption></figure>
+<h2>Miniatura 25%</h2>
+<figure><canvas id="scene-mini" width="320" height="180"></canvas>
+<figcaption>Mesma cena a 25% (legibilidade em miniatura).</figcaption></figure>
+<h2>Matias (boina, sempre de frente)</h2>
+<div class="grid" id="grid-matias"></div>
+<h2>Clientes — variantes × poses (com banco/balcão/escala real)</h2>
+<div class="grid" id="grid-clientes"></div>
+
+<script src="../assets/js/utils/color.js" defer></script>
+<script src="../assets/js/config/constants.js" defer></script>
+<script src="../assets/js/config/catalog.js" defer></script>
+<script src="../assets/js/scene/scenery.js" defer></script>
+<script src="../assets/js/scene/characters.js" defer></script>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const B = window.Boteco;
+  const chars = B && B.scene && B.scene.characters;
+  const scenery = B && B.scene && B.scene.scenery;
+  if (!chars) return;
+  const A = chars.ANCHORS || { SEAT_LOCAL_Y: 316, SOLE_LOCAL_Y: 538, FLOOR_Y: 675 };
+
+  const VARIANTS = [
+    { nome: 'V1 short · barba full · óculos round', visuals: { skinColor: '#f1c27d', shirtColor: '#264653', pantsColor: '#3b2f2f', hairColor: '#1c1410', hairStyle: 'short', beard: 'full', mustache: false, glasses: 'round', hasBeret: false } },
+    { nome: 'V2 long · bigode', visuals: { skinColor: '#3d2210', shirtColor: '#e9c46a', pantsColor: '#3d2b4f', hairColor: '#e3ccb8', hairStyle: 'long', beard: 'none', mustache: true, glasses: 'none', hasBeret: false } },
+    { nome: 'V3 bald · goatee · óculos square', visuals: { skinColor: '#c68642', shirtColor: '#1d3557', pantsColor: '#4a3628', hairColor: '#4a3628', hairStyle: 'bald', beard: 'goatee', mustache: true, glasses: 'square', hasBeret: false } },
+    { nome: 'V4 curly · stubble', visuals: { skinColor: '#8d5524', shirtColor: '#e76f51', pantsColor: '#264653', hairColor: '#8f2b2b', hairStyle: 'curly', beard: 'stubble', mustache: false, glasses: 'none', hasBeret: false } },
+    { nome: 'V5 spiky · óculos round', visuals: { skinColor: '#ffd1aa', shirtColor: '#2a9d8f', pantsColor: '#3b2f2f', hairColor: '#b7a69e', hairStyle: 'spiky', beard: 'none', mustache: false, glasses: 'round', hasBeret: false } }
+  ];
+  const POSES = [
+    { id: 'front', turn: 1, dir: 1, speaking: false },
+    { id: 'profile_r', turn: 0.5, dir: 1, speaking: false },
+    { id: 'profile_l', turn: 0.5, dir: -1, speaking: false },
+    { id: 'seat34 (falando)', turn: 1, dir: 1, speaking: true }
+  ];
+  const tiles = [];
+  function makeTile(containerId, label, makeChar) {
+    const container = document.getElementById(containerId);
+    const fig = document.createElement('figure');
+    const canvas = document.createElement('canvas');
+    canvas.width = 320; canvas.height = 430;
+    const cap = document.createElement('figcaption'); cap.textContent = label;
+    fig.appendChild(canvas); fig.appendChild(cap); container.appendChild(fig);
+    tiles.push({ canvas, char: makeChar() });
+  }
+  function baseChar(visuals, pose, extra) {
+    const scale = 0.8;
+    return Object.assign({
+      x: 160, y: 675 - 538 * scale, scale, phase: 1.3,
+      turn: pose.turn, headTurn: pose.turn, facingDir: pose.dir,
+      isBarman: false, bodyBottom: 430,
+      currentMessage: pose.speaking ? '…' : null,
+      messageTimeout: pose.speaking ? Date.now() + 60000 : 0,
+      visuals
+    }, extra || {});
+  }
+  // Matias: sempre de frente (turn é ignorado pelo desenho).
+  POSES.forEach(p => makeTile('grid-matias', 'Matias · ' + p.id, () => baseChar(
+    { skinColor: '#c68642', shirtColor: '#1a1a1a', pantsColor: '#3b2f2f', hairColor: '#2c222b', hairStyle: 'short', beard: 'none', mustache: false, glasses: 'none', hasBeret: true },
+    p, { isBarman: true, x: 160, y: 120, scale: 0.72 })));
+  VARIANTS.forEach(v => POSES.forEach(p => makeTile('grid-clientes', v.nome + ' · ' + p.id, () => baseChar(v.visuals, p))));
+
+  function drawTile(canvas, char) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#10241e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const scale = char.scale || 1;
+    const seatY = char.y + A.SEAT_LOCAL_Y * scale;
+    const soleY = char.y + A.SOLE_LOCAL_Y * scale;
+    // Chão + faixa do balcão atrás (contexto de cena no tile).
+    ctx.fillStyle = '#2a1c14'; ctx.fillRect(0, soleY, canvas.width, canvas.height - soleY);
+    ctx.fillStyle = '#2e190f'; ctx.fillRect(0, Math.max(0, seatY - 60), canvas.width, 60);
+    if (scenery && scenery.drawStool && !char.isBarman) scenery.drawStool(ctx, char.x, seatY, soleY, scale);
+    chars.drawCharacter(ctx, char);
+    if (scenery && scenery.drawCounterGlass && !char.isBarman) scenery.drawCounterGlass(ctx, char.x + 62 * scale, Math.max(0, seatY - 18));
+    // Guias corrigidas (local real): assento 316 / sola 538.
+    ctx.strokeStyle = 'rgba(255,207,139,0.35)'; ctx.setLineDash([4, 4]);
+    [seatY, soleY].forEach(y => { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); });
+    ctx.strokeStyle = 'rgba(255,207,139,0.18)';
+    ctx.beginPath(); ctx.moveTo(char.x, 0); ctx.lineTo(char.x, canvas.height); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawScene() {
+    const full = document.getElementById('scene-full');
+    if (!full) return;
+    const ctx = full.getContext('2d');
+    ctx.clearRect(0, 0, 1280, 720);
+    if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, null);
+    const matias = { x: 640, y: 255, scale: 0.98, phase: 0.4, turn: 1, headTurn: 1, isBarman: true, visuals: { skinColor: '#c68642', shirtColor: '#1a1a1a', pantsColor: '#3b2f2f', hairColor: '#2c222b', hairStyle: 'short', beard: 'none', mustache: false, glasses: 'none', hasBeret: true }, currentMessage: null, messageTimeout: 0 };
+    chars.drawCharacter(ctx, matias);
+    if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, null);
+    const scales = [0.80, 0.78, 0.68, 0.58];
+    VARIANTS.slice(0, 4).forEach((v, i) => {
+      const sc = scales[i]; const x = 250 + i * 260; const y = A.FLOOR_Y - A.SOLE_LOCAL_Y * sc;
+      const pose = POSES[i % POSES.length];
+      const c = { x, y, scale: sc, phase: 1 + i, turn: pose.turn, headTurn: pose.turn, facingDir: x <= 640 ? 1 : -1, isBarman: false, visuals: v.visuals, currentMessage: pose.speaking ? '…' : null, messageTimeout: pose.speaking ? Date.now() + 60000 : 0 };
+      if (scenery && scenery.drawStool) scenery.drawStool(ctx, x, y + A.SEAT_LOCAL_Y * sc, A.FLOOR_Y, sc);
+      chars.drawCharacter(ctx, c);
+    });
+    if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, null);
+    VARIANTS.slice(0, 4).forEach((v, i) => {
+      const sc = [0.80, 0.78, 0.68, 0.58][i]; const x = 250 + i * 260;
+      if (scenery && scenery.drawCounterGlass) scenery.drawCounterGlass(ctx, x + 62 * sc, 498);
+    });
+    const mini = document.getElementById('scene-mini');
+    if (mini) mini.getContext('2d').drawImage(full, 0, 0, mini.width, mini.height);
+  }
+
+  function render() { tiles.forEach(t => drawTile(t.canvas, t.char)); drawScene(); }
+  render();
+  let frames = 0;
+  const iv = setInterval(() => { render(); frames += 1; if (frames >= 16) clearInterval(iv); }, 160);
+});
+</script>
+</body>
+</html>

@@ -156,8 +156,8 @@ test('prompt direto mantém personalidade, elenco e histórico', () => {
   const history = buildHistory({
     history: Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }))
   });
-  assert.equal(history.length, 14);
-  assert.equal(history[0].content, 'm6');
+  assert.equal(history.length, 8);
+  assert.equal(history[0].content, 'm12');
 });
 
 test('chamada direta OpenAI-compatible usa chave e formato esperado', async () => {

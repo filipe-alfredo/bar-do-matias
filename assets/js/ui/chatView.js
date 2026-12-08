@@ -45,6 +45,20 @@ function sameSpeaker(a, b) {
   return Boolean(an) && an === bn;
 }
 
+function speakerShirt(message) {
+  try {
+    const st = (typeof Boteco !== 'undefined' && Boteco.state) ? Boteco.state : null;
+    if (!st || !message) return null;
+    const id = message.characterId || (String(message.name || '').toLowerCase() === 'matias' ? 'matias' : null);
+    const act = (st.activeCharacters || []).find(c => c && (c.id === id || c.id === message.characterId));
+    if (act && act.visuals && /^#[0-9a-f]{6}$/i.test(act.visuals.shirtColor || '')) return act.visuals.shirtColor;
+    if (id === 'matias') return '#1a1a1a';
+    const ag = st.config && st.config.agents ? st.config.agents.find(c => c && c.id === id) : null;
+    if (ag && /^#[0-9a-f]{6}$/i.test(ag.shirtColor || '')) return ag.shirtColor;
+  } catch (_) {}
+  return null;
+}
+
 function speakerHue(message) {
   if (!message || message.role === 'user') return null;
   const key = String(message.characterId || message.name || 'x');
@@ -71,7 +85,9 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
       dot.className = 'message-avatar';
       dot.setAttribute('aria-hidden', 'true');
       dot.textContent = label.trim().charAt(0).toUpperCase() || '•';
-      if (hue !== null && dot.style && typeof dot.style.setProperty === 'function') {
+      const shirt = speakerShirt(message);
+      if (shirt && dot.style) { try { dot.style.backgroundColor = shirt; } catch (_) {} }
+      else if (hue !== null && dot.style && typeof dot.style.setProperty === 'function') {
         dot.style.setProperty('--avatar-hue', String(hue));
       }
       meta.appendChild(dot);
