@@ -715,9 +715,33 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
 
+  function encodeShareConfig(config) {
+    const safe = defaults && defaults.toStoredConfig ? defaults.toStoredConfig(config) : config;
+    const json = JSON.stringify({ type: 'boteco-matias-config', version: 1, config: safe });
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
+  function decodeShareConfig(hash) {
+    const raw = String(hash || '').replace(/^#/, '');
+    const m = raw.match(/(?:^|&)mesa=([^&]+)/);
+    if (!m) return null;
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bin = atob(pad);
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json);
+    const cfg = parsed && parsed.config ? parsed.config : parsed;
+    return defaults && defaults.sanitizeConfig ? defaults.sanitizeConfig(cfg) : null;
+  }
+
   function bindSettingsAndKeystore() {
     const eco = document.getElementById('economic-mode');
     const exportBtn = document.getElementById('btn-export-config');
+    const shareBtn = document.getElementById('btn-share-config');
     const importInput = document.getElementById('import-config-file');
     const exportKs = document.getElementById('btn-export-keystore');
     const importKs = document.getElementById('keystore-file');
@@ -779,6 +803,24 @@
           showSettingsStatus('Configuração exportada (sem chaves).', false);
         } catch (e) {
           showSettingsStatus('Falha ao exportar configuração.', true);
+        }
+      });
+    }
+
+    if (shareBtn) {
+      shareBtn.addEventListener('click', async () => {
+        try {
+          const encoded = encodeShareConfig(Boteco.state.config);
+          const url = location.origin + location.pathname + '#mesa=' + encoded;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(url);
+            showSettingsStatus('Link da mesa copiado (sem chaves).', false);
+          } else {
+            window.prompt('Copie o link da mesa (sem chaves):', url);
+            showSettingsStatus('Link da mesa gerado (sem chaves).', false);
+          }
+        } catch (e) {
+          showSettingsStatus('Falha ao gerar link da mesa.', true);
         }
       });
     }
@@ -851,6 +893,26 @@
         }
       });
     }
+  }
+
+  function maybeImportSharedConfigFromHash() {
+    try {
+      if (typeof location === 'undefined' || !location.hash || !/mesa=/.test(location.hash)) return;
+      const sanitized = decodeShareConfig(location.hash);
+      if (!sanitized) return;
+      const ok = (typeof window !== 'undefined' && window.confirm) ? window.confirm('Importar a mesa compartilhada deste link? (Suas chaves não serão alteradas.)') : false;
+      if (!ok) return;
+      Boteco.state.config = sanitized;
+      persistConfig();
+      renderProviderKeys();
+      renderBarman();
+      renderClients();
+      renderLobbySummary();
+      renderLobbyChecklist();
+      renderPresets();
+      showSettingsStatus('Mesa importada do link compartilhado (sem chaves).', false);
+      if (history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    } catch (_) { /* hash inválido: ignora */ }
   }
 
   function init() {
@@ -1096,6 +1158,7 @@
     renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
+    maybeImportSharedConfigFromHash();
   }
 
   Boteco.ui = Boteco.ui || {};
