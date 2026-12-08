@@ -533,22 +533,6 @@
       ctx.rotate(-0.07);
       ctx.translate(0, 28);
 
-      // 2) Virada de forro âmbar (visível sob a ponta caída direita)
-      ctx.save();
-      ctx.globalAlpha = 0.95;
-      const liningGrad = ctx.createLinearGradient(20, -28, 50, -6);
-      liningGrad.addColorStop(0, '#d9a960');
-      liningGrad.addColorStop(1, '#5a3521');
-      ctx.fillStyle = liningGrad;
-      ctx.beginPath();
-      ctx.moveTo(24, -20);
-      ctx.bezierCurveTo(40, -16, 52, -20, 56, -29);
-      ctx.bezierCurveTo(58, -18, 50, -8, 38, -6);
-      ctx.bezierCurveTo(26, -4, 16, -10, 24, -20);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
       // 3) Copa: silhueta única com queda à direita
       const crownPath = () => {
         ctx.beginPath();
@@ -561,18 +545,18 @@
         ctx.closePath();
       };
       const crownGrad = ctx.createRadialGradient(-16, -52, 6, 8, -34, 58);
-      crownGrad.addColorStop(0, '#336b57');
-      crownGrad.addColorStop(0.35, '#21493c');
-      crownGrad.addColorStop(0.72, '#17332b');
-      crownGrad.addColorStop(1, '#0b1512');
+      crownGrad.addColorStop(0, '#767f87');
+      crownGrad.addColorStop(0.35, '#565e64');
+      crownGrad.addColorStop(0.72, '#34393d');
+      crownGrad.addColorStop(1, '#17191b');
       crownPath();
       ctx.fillStyle = crownGrad;
       ctx.fill();
       // Sombreamento de base sobre o mesmo path
       const baseGrad = ctx.createLinearGradient(0, -62, 0, -16);
-      baseGrad.addColorStop(0, 'rgba(3,8,6,0)');
-      baseGrad.addColorStop(0.55, 'rgba(3,8,6,0)');
-      baseGrad.addColorStop(1, 'rgba(3,8,6,0.38)');
+      baseGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      baseGrad.addColorStop(0.55, 'rgba(0,0,0,0)');
+      baseGrad.addColorStop(1, 'rgba(0,0,0,0.38)');
       crownPath();
       ctx.fillStyle = baseGrad;
       ctx.fill();
@@ -590,7 +574,7 @@
       fold(4, 'rgba(4,10,8,0.50)', [6, -52, 22, -50, 36, -42, 44, -30]);
       fold(3, 'rgba(4,10,8,0.38)', [2, -53, -14, -50, -28, -42, -38, -30]);
       fold(2.5, 'rgba(4,10,8,0.28)', [14, -48, 28, -44, 40, -36, 48, -26]);
-      fold(3, 'rgba(255,207,139,0.20)', [-4, -56, -20, -54, -34, -46, -42, -34]);
+      fold(3, 'rgba(230,235,240,0.16)', [-4, -56, -20, -54, -34, -46, -42, -34]);
       fold(2, 'rgba(255,255,255,0.12)', [10, -57, 24, -54, 36, -47, 43, -37]);
 
       // 5) Banda trapezoidal (ocluindo a base da copa) + canelas + costura
@@ -601,9 +585,9 @@
       ctx.bezierCurveTo(18, -15, -18, -15, -38, -9);
       ctx.bezierCurveTo(-44, -12, -46, -18, -45, -25);
       ctx.closePath();
-      ctx.fillStyle = '#10241e';
+      ctx.fillStyle = '#222528';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,207,139,0.16)';
+      ctx.strokeStyle = 'rgba(220,226,232,0.18)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-45, -25);
@@ -619,7 +603,7 @@
         ctx.quadraticCurveTo(x + 1.5, (topo + base) / 2, x + 3, base);
       });
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,207,139,0.28)';
+      ctx.strokeStyle = 'rgba(200,208,215,0.30)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(-40, -20);
@@ -627,7 +611,7 @@
       ctx.stroke();
 
       // 6) Galo (haste) + botão
-      ctx.fillStyle = '#17332b';
+      ctx.fillStyle = '#26292c';
       ctx.beginPath();
       ctx.moveTo(2, -55);
       ctx.bezierCurveTo(2, -63, 6, -68, 12, -69);
@@ -636,31 +620,14 @@
       ctx.fill();
       ctx.beginPath();
       ctx.ellipse(4, -54, 6, 3.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#0b1512';
+      ctx.fillStyle = '#141619';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,207,139,0.25)';
+      ctx.strokeStyle = 'rgba(220,226,232,0.25)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // 7) Broche de latão (assinatura do barman)
-      const broochGrad = ctx.createRadialGradient(-31, -17, 0, -31, -17, 5.5);
-      broochGrad.addColorStop(0, '#e8c987');
-      broochGrad.addColorStop(1, '#8a6a2f');
-      ctx.beginPath();
-      ctx.arc(-31, -17, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = broochGrad;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(-31, -17, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#10241e';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(-32.5, -18.5, 1, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,246,233,0.9)';
-      ctx.fill();
-
       // 8) Luz de contorno (só arco superior esquerdo)
-      ctx.strokeStyle = 'rgba(255,207,139,0.55)';
+      ctx.strokeStyle = 'rgba(215,222,230,0.45)';
       ctx.lineWidth = 2.5;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -971,8 +938,8 @@
     // Boina em perfil (disco sobre o topo, ponta caída à frente)
     if (v.hasBeret) {
       const beretGrad = ctx.createLinearGradient(0, -54, 0, -16);
-      beretGrad.addColorStop(0, '#2c5f4d');
-      beretGrad.addColorStop(1, '#10241e');
+      beretGrad.addColorStop(0, '#565e64');
+      beretGrad.addColorStop(1, '#1c1f21');
       ctx.fillStyle = beretGrad;
       ctx.beginPath();
       ctx.moveTo(-28, -24);
@@ -982,21 +949,14 @@
       ctx.bezierCurveTo(-12, -24, -22, -22, -28, -24);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#d9a960';
-      ctx.beginPath();
-      ctx.moveTo(34, -26);
-      ctx.lineTo(42, -24);
-      ctx.lineTo(36, -17);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#0b1512';
+      ctx.strokeStyle = '#141619';
       ctx.lineWidth = 5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(-28, -24);
       ctx.quadraticCurveTo(2, -31, 40, -24);
       ctx.stroke();
-      ctx.fillStyle = '#0b1512';
+      ctx.fillStyle = '#141619';
       ctx.beginPath();
       ctx.ellipse(0, -52, 5, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1063,9 +1023,9 @@
       ctx.rotate(-0.07);
       ctx.translate(0, 28);
       const backGrad = ctx.createLinearGradient(0, -64, 0, -14);
-      backGrad.addColorStop(0, '#2c5f4d');
-      backGrad.addColorStop(0.55, '#21493c');
-      backGrad.addColorStop(1, '#10241e');
+      backGrad.addColorStop(0, '#565e64');
+      backGrad.addColorStop(0.55, '#34393d');
+      backGrad.addColorStop(1, '#1c1f21');
       ctx.beginPath();
       ctx.moveTo(-47, -22);
       ctx.bezierCurveTo(-50, -40, -34, -58, -10, -62);
@@ -1083,11 +1043,11 @@
       ctx.bezierCurveTo(18, -15, -18, -15, -38, -9);
       ctx.bezierCurveTo(-44, -12, -46, -18, -45, -25);
       ctx.closePath();
-      ctx.fillStyle = '#10241e';
+      ctx.fillStyle = '#222528';
       ctx.fill();
       ctx.beginPath();
       ctx.ellipse(4, -54, 6, 3.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#0b1512';
+      ctx.fillStyle = '#141619';
       ctx.fill();
       ctx.restore();
     }
