@@ -125,6 +125,10 @@ window.addEventListener('DOMContentLoaded', () => {
       const c = { x, y, scale: sc, phase: 1 + i, turn: pose.turn, headTurn: pose.turn, facingDir: x <= 640 ? 1 : -1, isBarman: false, visuals: v.visuals, currentMessage: pose.speaking ? '…' : null, messageTimeout: pose.speaking ? Date.now() + 60000 : 0 };
       if (scenery && scenery.drawStool) scenery.drawStool(ctx, x, y + A.SEAT_LOCAL_Y * sc, A.FLOOR_Y, sc);
       chars.drawCharacter(ctx, c);
+    });
+    if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, null);
+    VARIANTS.slice(0, 4).forEach((v, i) => {
+      const sc = [0.80, 0.78, 0.68, 0.58][i]; const x = 250 + i * 260;
       if (scenery && scenery.drawCounterGlass) scenery.drawCounterGlass(ctx, x + 62 * sc, 498);
     });
     const mini = document.getElementById('scene-mini');
