@@ -9,72 +9,95 @@
   // Sprite SVG do corpo (clientes em pé, desenhados sobre o balcão).
   // O template usa tokens de cor; cada combinação é renderizada uma vez
   // num canvas offscreen e cacheada (data: URI é permitido pela CSP).
+  // Sprite frontal SENTADO (200x480): torso frontal + pernas dobradas
+  // (coxas curtas/foreshortened sob o hem, canelas verticais, sapatos de
+  // frente no aro do banco) e mãos sobre os joelhos.
   const BODY_SVG = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M52 244 Q100 256 148 244 L146 300 L142 452 L106 452 L102 322 L98 322 L94 452 L58 452 L54 300 Z" fill="__PANTS__"/>',
-    '<path d="M100 256 L100 318" stroke="#000000" stroke-opacity="0.18" stroke-width="2" fill="none"/>',
-    '<path d="M54 448 L96 448 L98 470 Q98 476 90 476 L52 476 Q46 476 48 468 Z" fill="__SHOE__"/>',
-    '<path d="M146 448 L104 448 L102 470 Q102 476 110 476 L148 476 Q154 476 152 468 Z" fill="__SHOE__"/>',
-    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SKIN__"/>',
-    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SKIN__"/>',
-    '<ellipse cx="43" cy="226" rx="9" ry="8" fill="__SKIN__"/>',
-    '<ellipse cx="157" cy="226" rx="9" ry="8" fill="__SKIN__"/>',
+    '<path d="M56 318 L84 318 L82 438 L58 438 Z" fill="__PANTS__"/>',
+    '<path d="M116 318 L144 318 L142 438 L118 438 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M54 248 L96 248 L90 322 L52 322 Z" fill="__PANTS__"/>',
+    '<path d="M104 248 L146 248 L148 322 L110 322 Z" fill="__PANTS_DARK__"/>',
+    '<ellipse cx="70" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.14"/>',
+    '<ellipse cx="130" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.20"/>',
+    '<path d="M52 438 L88 438 L90 462 Q90 476 72 476 L56 476 Q44 470 48 456 Z" fill="__SHOE__"/>',
+    '<path d="M112 438 L148 438 L152 456 Q156 470 144 476 L128 476 Q110 476 110 462 Z" fill="__SHOE_DARK__"/>',
     '<path d="M100 34 C 74 34 48 40 36 54 C 28 72 30 124 34 168 L 52 168 C 50 198 50 224 54 246 Q 100 260 146 246 C 150 224 150 198 148 168 L 166 168 C 170 124 172 72 164 54 C 152 40 126 34 100 34 Z" fill="__SHIRT__"/>',
     '<path d="M54 244 Q100 258 146 244" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
     '<path d="M86 36 Q100 48 114 36 L108 30 Q100 36 92 30 Z" fill="#000000" fill-opacity="0.16"/>',
     '<path d="M100 48 L100 244" stroke="#000000" stroke-opacity="0.10" stroke-width="2" fill="none"/>',
     '<path d="M44 66 C38 100 40 140 44 166" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
+    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SHIRT__"/>',
+    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SHIRT__"/>',
+    '<path d="M38 218 L52 218 L64 282 L50 288 Z" fill="__SKIN__"/>',
+    '<path d="M148 218 L162 218 L150 288 L136 282 Z" fill="__SKIN__"/>',
+    '<ellipse cx="66" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
+    '<ellipse cx="134" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
     '<path d="M86 8 L114 8 L114 36 Q100 44 86 36 Z" fill="__SKIN__"/>',
     '</g></svg>'
   ].join('');
 
-
   // Pose PROFILE (cliente virado para a direita da tela): silhueta autorada
   // mais estreita (profundidade do torso), um braço próximo sobre o torso,
   // braço/perna distantes atrás e escurecidos. Mesma caixa 200x480 da frontal.
+  // Pose PROFILE SENTADA (cliente virado para a direita da tela, sentado no
+  // banco): coxa horizontal, canela vertical ao aro, pé apontando para a
+  // direita; perna/braço distantes atrás e escurecidos.
   const BODY_SVG_PROFILE = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M70 448 L98 448 L98 470 L66 470 Q62 458 70 448 Z" fill="__SHOE_DARK__"/>',
-    '<path d="M72 250 L100 250 L98 448 L74 448 Z" fill="__PANTS_DARK__"/>',
-    '<path d="M78 70 L96 74 C92 120 92 170 96 214 L82 218 C76 170 74 120 78 70 Z" fill="__SHIRT_DARK__"/>',
-    '<ellipse cx="90" cy="222" rx="8" ry="7" fill="__SKIN__" fill-opacity="0.85"/>',
-    '<path d="M100 8 L120 8 L120 38 L102 40 Z" fill="__SKIN__"/>',
-    '<path d="M104 34 C90 42 82 66 84 124 L88 246 Q110 258 134 246 C140 196 140 122 132 68 C126 44 118 34 104 34 Z" fill="__SHIRT__"/>',
+    '<path d="M96 430 L124 430 L140 448 Q144 460 132 462 L98 462 Z" fill="__SHOE_DARK__"/>',
+    '<path d="M104 270 L126 274 L124 432 L102 432 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M92 246 L150 258 L148 288 L94 280 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M70 70 L88 74 C84 120 84 170 88 214 L74 218 C68 170 66 120 70 70 Z" fill="__SHIRT_DARK__"/>',
+    '<ellipse cx="84" cy="224" rx="8" ry="7" fill="__SKIN__" fill-opacity="0.85"/>',
+    '<path d="M100 8 L122 8 L122 40 L102 42 Z" fill="__SKIN__"/>',
+    '<path d="M106 34 C92 44 84 68 86 124 L90 246 Q112 258 134 246 C140 196 140 122 130 68 C124 44 118 34 106 34 Z" fill="__SHIRT__"/>',
     '<path d="M88 70 C86 120 88 180 92 240 L102 244 C96 180 96 120 100 62 Z" fill="#000000" fill-opacity="0.18"/>',
     '<path d="M132 80 C136 120 136 170 132 220" stroke="#ffffff" stroke-opacity="0.10" stroke-width="4" fill="none"/>',
-    '<path d="M118 62 L136 70 C138 110 136 150 132 184 L112 180 C114 140 116 100 118 62 Z" fill="__SHIRT_DARK__"/>',
-    '<path d="M114 182 L132 186 C131 202 130 214 128 224 L114 222 C113 208 113 194 114 182 Z" fill="__SKIN__"/>',
-    '<ellipse cx="121" cy="230" rx="9" ry="8" fill="__SKIN__"/>',
-    '<path d="M100 34 Q112 46 126 40 L124 52 Q110 58 100 46 Z" fill="#000000" fill-opacity="0.18"/>',
-    '<path d="M104 252 L138 252 L140 448 L106 448 Z" fill="__PANTS__"/>',
-    '<path d="M122 256 L122 442" stroke="#000000" stroke-opacity="0.15" stroke-width="2" fill="none"/>',
-    '<path d="M106 448 L140 448 L156 462 Q160 476 148 476 L106 476 Z" fill="__SHOE__"/>',
+    '<path d="M88 238 L140 238 L142 282 L92 284 Z" fill="__PANTS__"/>',
+    '<path d="M96 248 L166 260 L164 292 L98 284 Z" fill="__PANTS__"/>',
+    '<path d="M140 268 L168 272 L164 434 L138 434 Z" fill="__PANTS__"/>',
+    '<ellipse cx="156" cy="278" rx="10" ry="8" fill="#000000" fill-opacity="0.12"/>',
+    '<path d="M138 434 L168 434 L186 450 Q192 464 178 466 L138 466 Z" fill="__SHOE__"/>',
+    '<path d="M102 34 Q114 48 128 40 L126 54 Q112 60 102 46 Z" fill="#000000" fill-opacity="0.18"/>',
+    '<path d="M118 62 L138 72 C140 112 138 152 134 186 L114 182 C116 142 117 102 118 62 Z" fill="__SHIRT_DARK__"/>',
+    '<path d="M116 184 L134 188 C134 206 135 224 134 240 L118 238 C116 222 115 202 116 184 Z" fill="__SKIN__"/>',
+    '<ellipse cx="136" cy="248" rx="10" ry="7" fill="__SKIN__"/>',
     '</g></svg>'
   ].join('');
 
   // Pose BACK (cliente de costas): mesma silhueta da frontal, detalhes trocados
   // (gola, junta dos ombros, costura central, bolsos traseiros, saltos).
+  // Pose BACK SENTADA (cliente de costas para a câmera, sentado): pernas
+  // dobradas como na frontal, torso de costas (gola, junta dos ombros,
+  // costura central, bolsos traseiros) e mãos sobre os joelhos.
   const BODY_SVG_BACK = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M52 244 Q100 256 148 244 L146 300 L142 452 L106 452 L102 322 L98 322 L94 452 L58 452 L54 300 Z" fill="__PANTS__"/>',
-    '<path d="M62 262 L92 262 L90 298 L64 298 Z" fill="#000000" fill-opacity="0.12"/>',
-    '<path d="M108 262 L138 262 L136 298 L110 298 Z" fill="#000000" fill-opacity="0.12"/>',
-    '<path d="M100 256 L100 318" stroke="#000000" stroke-opacity="0.18" stroke-width="2" fill="none"/>',
-    '<path d="M52 448 L96 448 L98 470 Q98 476 90 476 L52 476 Q46 476 48 468 Z" fill="__SHOE__"/>',
-    '<path d="M146 448 L104 448 L102 470 Q102 476 110 476 L148 476 Q154 476 152 468 Z" fill="__SHOE__"/>',
-    '<path d="M54 460 L94 460 L94 476 L54 476 Z" fill="#000000" fill-opacity="0.30"/>',
-    '<path d="M106 460 L146 460 L146 476 L106 476 Z" fill="#000000" fill-opacity="0.30"/>',
-    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SHIRT__"/>',
-    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SHIRT__"/>',
-    '<ellipse cx="43" cy="226" rx="9" ry="8" fill="__SKIN__"/>',
-    '<ellipse cx="157" cy="226" rx="9" ry="8" fill="__SKIN__"/>',
+    '<path d="M56 318 L84 318 L82 438 L58 438 Z" fill="__PANTS__"/>',
+    '<path d="M116 318 L144 318 L142 438 L118 438 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M54 248 L96 248 L90 322 L52 322 Z" fill="__PANTS__"/>',
+    '<path d="M104 248 L146 248 L148 322 L110 322 Z" fill="__PANTS_DARK__"/>',
+    '<ellipse cx="70" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.14"/>',
+    '<ellipse cx="130" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.20"/>',
+    '<path d="M52 438 L88 438 L90 462 Q90 476 72 476 L56 476 Q44 470 48 456 Z" fill="__SHOE__"/>',
+    '<path d="M112 438 L148 438 L152 456 Q156 470 144 476 L128 476 Q110 476 110 462 Z" fill="__SHOE_DARK__"/>',
+    '<path d="M54 460 L86 460 L86 476 L54 476 Z" fill="#000000" fill-opacity="0.30"/>',
+    '<path d="M114 460 L146 460 L146 476 L114 476 Z" fill="#000000" fill-opacity="0.30"/>',
     '<path d="M100 34 C 74 34 48 40 36 54 C 28 72 30 124 34 168 L 52 168 C 50 198 50 224 54 246 Q 100 260 146 246 C 150 224 150 198 148 168 L 166 168 C 170 124 172 72 164 54 C 152 40 126 34 100 34 Z" fill="__SHIRT__"/>',
     '<path d="M54 244 Q100 258 146 244" stroke="#000000" stroke-opacity="0.18" stroke-width="3" fill="none"/>',
     '<path d="M44 84 Q100 108 156 84" stroke="#000000" stroke-opacity="0.16" stroke-width="3" fill="none"/>',
     '<path d="M100 48 L100 244" stroke="#000000" stroke-opacity="0.14" stroke-width="2" fill="none"/>',
+    '<path d="M34 164 L50 164 C48 188 49 204 50 220 L36 220 C34 200 33 184 34 164 Z" fill="__SHIRT__"/>',
+    '<path d="M166 164 L150 164 C152 188 151 204 150 220 L164 220 C166 200 167 184 166 164 Z" fill="__SHIRT__"/>',
+    '<path d="M38 218 L52 218 L64 282 L50 288 Z" fill="__SKIN__"/>',
+    '<path d="M148 218 L162 218 L150 288 L136 282 Z" fill="__SKIN__"/>',
+    '<ellipse cx="66" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
+    '<ellipse cx="134" cy="292" rx="11" ry="8" fill="__SKIN__"/>',
+    '<path d="M62 262 L92 262 L90 298 L64 298 Z" fill="#000000" fill-opacity="0.12"/>',
+    '<path d="M108 262 L138 262 L136 298 L110 298 Z" fill="#000000" fill-opacity="0.12"/>',
     '<path d="M86 8 L114 8 L114 36 Q100 44 86 36 Z" fill="__SKIN__"/>',
     '<path d="M84 36 Q100 54 116 36 L114 52 Q100 64 86 52 Z" fill="#000000" fill-opacity="0.25"/>',
     '</g></svg>'

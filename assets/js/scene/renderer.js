@@ -95,8 +95,10 @@
 
     clients.forEach((c, index) => {
       c.x = start + index * spacing;
-      c.y = 380;
-      c.scale = Math.max(0.72, fitScale);
+      // Clientes SENTADOS em bancos altos no chão: quadril (local ~262) cai
+      // sobre o assento (~y516) e os pés (local ~476) no piso (~y675).
+      c.y = 328;
+      c.scale = Math.max(0.58, Math.min(0.80, fitScale));
       // Com muita gente, alterna a altura das bolhas para não empilhar.
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
@@ -362,7 +364,13 @@
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
       chars.filter(c => c.zIndex === 1).forEach(c => {
-        if (scenery && scenery.drawStool) scenery.drawStool(ctx, c.x, c.y + 18, (c.scale || 1) * 0.95);
+        if (scenery && scenery.drawStool) {
+          // Banco alto no chão: assento sob o quadril (local ~262) e pés no
+          // piso (local ~476) — nunca sobre o balcão.
+          const seatY = c.y + 262 * (c.scale || 1);
+          const floorY = c.y + 476 * (c.scale || 1);
+          scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
+        }
         charsMod.drawCharacter(ctx, c);
       });
     }
