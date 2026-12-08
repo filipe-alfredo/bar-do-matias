@@ -79,6 +79,7 @@ LOBBY / TELA INICIAL
         <span class="house-badge" id="lobby-readiness">Pronto</span>
       </div>
       <div id="lobby-cast" class="lobby-cast" aria-live="polite"></div>
+      <ul id="lobby-readiness-checklist" class="lobby-readiness-checklist" role="list" aria-label="Checklist de prontidão do bar"></ul>
       <div class="house-card-foot">
         <p class="house-note" id="lobby-model-note">Carregando a casa…</p>
         <button type="button" class="link-button" id="btn-open-editor-card">Editar elenco <span aria-hidden="true">→</span></button>
@@ -289,7 +290,8 @@ TELA DO JOGO / CONVERSA
 ========================================= -->
 <div id="game-screen">
   <div id="game-view">
-    <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa."></canvas>
+    <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa." tabindex="0"></canvas>
+    <p id="scene-status" class="sr-only" role="status" aria-live="polite"></p>
     <div class="scene-chip" aria-hidden="true"><span class="live-dot"></span> Ao vivo no balcão</div>
   </div>
 
