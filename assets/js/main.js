@@ -61,10 +61,64 @@
     }
     const log = document.getElementById('conversation-log');
     if (log) {
-      log.addEventListener('click', (event) => {
+      log.addEventListener('click', async (event) => {
         const retry = event.target.closest('[data-retry]');
-        if (retry && controller && controller.retryLast) controller.retryLast();
+        if (retry && controller && controller.retryLast) {
+          controller.retryLast();
+          return;
+        }
+        const row = event.target.closest('.message-row');
+        if (!row) return;
+        const index = Number(row.dataset.index);
+        const history = Array.isArray(state && state.conversationHistory) ? state.conversationHistory : [];
+        const message = history[index];
+        if (!message) return;
+
+        const copyBtn = event.target.closest('[data-copy]');
+        if (copyBtn) {
+          await copyMessage(copyBtn, message.content);
+          return;
+        }
+
+        const regen = event.target.closest('[data-regenerate]');
+        if (regen && controller && controller.regenerateMessage && message.role === 'assistant') {
+          controller.regenerateMessage(message);
+          return;
+        }
+
+        const editBtn = event.target.closest('[data-edit]');
+        if (editBtn && controller && controller.editLastMessage && message.role === 'user') {
+          controller.editLastMessage();
+          return;
+        }
+
+        const abortBtn = event.target.closest('[data-abort]');
+        if (abortBtn && controller && controller.abortCurrent) {
+          controller.abortCurrent();
+          return;
+        }
       });
+    }
+  }
+
+  async function copyMessage(btn, text) {
+    if (!navigator || !navigator.clipboard) {
+      if (chatView && chatView.setStatus) chatView.setStatus('Não foi possível copiar.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(String(text || ''));
+      const old = btn.textContent;
+      btn.textContent = 'Copiado';
+      btn.classList.add('is-copied');
+      if (chatView && chatView.setStatus) chatView.setStatus('Mensagem copiada.');
+      setTimeout(() => {
+        btn.textContent = old;
+        btn.classList.remove('is-copied');
+        if (chatView && chatView.setStatus) chatView.setStatus('');
+      }, 1500);
+    } catch (e) {
+      if (chatView && chatView.setStatus) chatView.setStatus('Não foi possível copiar.');
     }
   }
 
@@ -298,6 +352,9 @@
       }
     }
     if (configScreen && configScreen.init) configScreen.init();
+    if (chatView && state) {
+      chatView.setEconomicModeBadge(Boolean(state.config && state.config.settings && state.config.settings.economicMode));
+    }
     if (lobby && lobby.bind) lobby.bind();
     bindChat();
     bindStart();

@@ -67,6 +67,17 @@
     return catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[providerName] : null;
   }
 
+  // Erro de abort com semântica de AbortError, sem depender de DOMException estar
+  // disponível no ambiente de execução (ex.: sandbox de testes).
+  function abortError() {
+    if (typeof DOMException !== 'undefined') {
+      return new DOMException('Operação interrompida.', 'AbortError');
+    }
+    const err = new Error('Operação interrompida.');
+    err.name = 'AbortError';
+    return err;
+  }
+
   function isSupported(providerName) {
     const info = providerInfo(providerName);
     return Boolean(info && info.browser === true && info.direct);
@@ -152,7 +163,7 @@
     _lastCallByProvider[providerName] = Date.now();
   }
 
-  async function callDirect(payload) {
+  async function callDirect(payload, { signal } = {}) {
     const providerName = payload && payload.provider;
     const info = providerInfo(providerName);
     if (!info) {
@@ -175,10 +186,21 @@
     const history = buildHistory(payload);
     const timeoutMs = (C.AI && C.AI.TIMEOUT_MS) || 45000;
 
+    // Sinal já abortado antes de iniciar: rejeita imediatamente com AbortError.
+    if (signal && signal.aborted) {
+      throw abortError();
+    }
+
     async function doFetch() {
       await waitProviderSlot(providerName);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
+      let externalListener = null;
+      if (signal) {
+        externalListener = () => controller.abort();
+        signal.addEventListener('abort', externalListener, { once: true });
+        if (signal.aborted) controller.abort(); // abort ocorrido antes do listener ser registrado
+      }
       try {
         const response = await fetch(buildUrl(info, model), {
           method: 'POST',
@@ -190,6 +212,7 @@
         return { response, data };
       } finally {
         clearTimeout(timer);
+        if (externalListener) signal.removeEventListener('abort', externalListener);
       }
     }
 
@@ -223,6 +246,10 @@
       const maxReply = (C.AI && C.AI.MAX_REPLY_LENGTH) || 4000;
       return reply.trim().slice(0, maxReply);
     } catch (error) {
+      // Abort externo (ex.: usuário encerrou) preserva semântica de AbortError.
+      if (signal && signal.aborted) {
+        throw abortError();
+      }
       if (error && error.name === 'AbortError') {
         throw new Error(`Tempo esgotado (${Math.round(timeoutMs / 1000)}s) ao chamar ${info.label}.`);
       }
