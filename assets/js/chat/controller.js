@@ -37,6 +37,19 @@
       abortController.abort();
       abortController = null;
     }
+    // O botão Parar também interrompe papo espontâneo/fila de turnos em voo.
+    try {
+      const autoMod = Boteco.chat && Boteco.chat.auto;
+      if (autoMod && autoMod.abortCurrent) autoMod.abortCurrent();
+    } catch (_) {}
+  }
+
+  function setActiveAbortController(ctrl) {
+    abortController = ctrl || null;
+  }
+
+  function clearActiveAbortController(ctrl) {
+    if (!ctrl || abortController === ctrl) abortController = null;
   }
 
   function maybeUpdateCharacterMemory(role, content, agentId) {
@@ -114,7 +127,15 @@
     if (charactersMod && charactersMod.faceTargets) charactersMod.faceTargets(s.activeCharacters, targetId);
     if (targetId === C.TARGETS.ALL) {
       if (Boteco.chat && Boteco.chat.group && Boteco.chat.group.run) {
-        return await Boteco.chat.group.run(msg, { signal });
+        // Registra o controlador do grupo para o botão Parar abortar a fila.
+        const groupOwn = !signal;
+        const groupCtrl = groupOwn ? new AbortController() : null;
+        if (groupOwn) abortController = groupCtrl;
+        try {
+          return await Boteco.chat.group.run(msg, { signal: signal || (groupCtrl && groupCtrl.signal) });
+        } finally {
+          if (groupOwn) clearActiveAbortController(groupCtrl);
+        }
       }
     }
     const targets = chooseResponders(targetId);
@@ -200,7 +221,15 @@
 
   async function sendMessage() {
     const s = getState();
-    if (!s || s.isSendingMessage) return;
+    if (!s) return;
+    // Enviar uma mensagem encerra imediatamente qualquer papo espontâneo em voo.
+    try {
+      const autoState = s.auto;
+      if (autoState && autoState.controller && Boteco.chat && Boteco.chat.auto && Boteco.chat.auto.abortCurrent) {
+        Boteco.chat.auto.abortCurrent();
+      }
+    } catch (_) {}
+    if (s.isSendingMessage) return;
     const input = document.getElementById('chat-input');
     const msg = input ? input.value.trim() : '';
     const select = document.getElementById('target-select');
@@ -235,6 +264,8 @@
     retryLast,
     dispatch,
     abortCurrent,
+    setActiveAbortController,
+    clearActiveAbortController,
     regenerateMessage,
     editLastMessage,
     chooseResponders,
