@@ -274,12 +274,12 @@
       }
     }
 
-    async function executeAttempt(stream) {
+    async function executeAttempt(stream, retried = false) {
       const result = await runAttempt({ stream });
-      if (result.status === 429) {
+      if (result.status === 429 && !retried) {
         const backoff = economicMode() && C.ECONOMIC ? (C.ECONOMIC.RETRY_BACKOFF_MS || 12000) : 5000;
         await new Promise(resolve => setTimeout(resolve, backoff));
-        return executeAttempt(stream);
+        return executeAttempt(stream, true);
       }
       if (!result.ok) {
         const detail = providerErrorDetail(result.data);

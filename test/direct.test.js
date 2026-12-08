@@ -389,3 +389,24 @@ test('abort do sinal externo encerra a chamada em voo com AbortError', async () 
   assert.equal(rejectedWith.name, 'AbortError');
   assert.equal(calls.length, 1);
 });
+
+test('retry único de 429 persiste: após retry único lança erro com status 429', async () => {
+  const { Boteco, calls, sandbox } = loadClient({
+    fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
+  });
+  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+  // Evita espera real do backoff (5s) no teste.
+  sandbox.setTimeout = (fn) => { fn(); return 0; };
+
+  let rejectedWith = null;
+  try {
+    await Boteco.chat.direct.callDirect(directPayload());
+  } catch (err) {
+    rejectedWith = err;
+  }
+
+  assert.ok(rejectedWith, 'deveria rejeitar após retry único exaurir o 429');
+  assert.equal(rejectedWith.status, 429);
+  // Retry único por caminho: stream (1+retry) e fallback (1+retry) = 4 chamadas, sem loop.
+  assert.equal(calls.length, 4);
+});
