@@ -2,7 +2,7 @@
  * Cacheia apenas assets estáticos do app. NÃO intercepta chamadas de API.
  * Update: novo SW entra em espera; ativação quando o cliente envia SKIP_WAITING.
  */
-const CACHE_NAME = 'bar-matias-shell-v2';
+const CACHE_NAME = 'bar-matias-shell-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -21,6 +21,8 @@ const STATIC_ASSETS = [
   './assets/js/state.js',
   './assets/js/keystore.js',
   './assets/js/drinks.js',
+  './assets/js/scene/characterGeometry.js',
+  './assets/js/scene/sceneryLayout.js',
   './assets/js/scene/scenery.js',
   './assets/js/scene/characters.js',
   './assets/js/scene/overlays.js',

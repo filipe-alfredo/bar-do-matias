@@ -3,6 +3,21 @@
 
   const catalog = Boteco.catalog;
   const text = Boteco.text;
+  const geo = Boteco.scene && Boteco.scene.characterGeometry;
+
+  function frameFor(c) {
+    if (geo) return geo.computeCharacterFrame(c, { prevPose: c._bodyPose });
+    const s = (c && c.scale) || 1;
+    const x = (c && c.x) || 0;
+    const y = (c && c.y) || 0;
+    const isBarman = Boolean(c && c.isBarman);
+    return {
+      tagAnchor: isBarman ? { x: x, y: y + 250 * s + 14 * s } : { x: x, y: y + 538 * s + 8 },
+      bubbleAnchor: { x: x, y: y - 72 * s - ((c && c.bubbleLift) || 0) },
+      headCenter: { x: x, y: y + 20 * s },
+      base: { x: x, y: y + (isBarman ? 250 : 538) * s }
+    };
+  }
 
   function roundRect(ctx, x, y, w, h, r) {
     const radius = Math.min(r, w / 2, h / 2);
@@ -89,11 +104,10 @@
       const minY = vp.offsetY + 6;
       const maxY = vp.offsetY + vp.visH - h - 8;
       const baseX = clamp((c.x || 0) - totalW / 2, minX, maxX);
-      // Matias: centro, como antes (abaixo do peito, acima do balcão).
-      // Clientes: no chão.
-      const yBase = c.isBarman
-        ? (c.y || 0) + 128 * (c.scale || 1)
-        : (c.y || 0) + 538 * (c.scale || 1) + 8; // abaixo da sola, fora do tronco
+      // Tag ancorada no frame: Matias sobre a frente do balcão (base+14*scale,
+      // FORA do peito/rosto); clientes sob a sola (frame.tagAnchor).
+      const fr = frameFor(c);
+      const yBase = fr.tagAnchor.y;
       const y = clamp(yBase, minY, maxY);
       const x = baseX;
       const btnX = baseX + pillW + btnGap;
@@ -195,7 +209,7 @@
     const visibleText = char.currentMessage.slice(0, visibleLength);
     ctx.save();
     const bx = char.x;
-    const by = char.y - 72 * (char.scale || 1) - (char.bubbleLift || 0);
+    const by = frameFor(char).bubbleAnchor.y;
     const k = clamp(0.95 / vp.scale, 0.7, 1.1);
     const maxWidth = Math.min(340 * k, vp.visW - 24);
     const padding = 18 * k;
@@ -268,13 +282,12 @@
     const ordered = chars.slice().sort((a, b) => (b.zIndex || 0) - (a.zIndex || 0));
     for (const c of ordered) {
       const s = c.scale || 1;
-      const x = c.x || 0;
-      const y = c.y || 0;
-      // Caixa de hover: cabeça até área da tag.
-      const left = x - 78 * s;
-      const right = x + 78 * s;
-      const top = y - 115 * s;
-      const bottom = y + 580 * s;
+      const fr = frameFor(c);
+      // Caixa de hover derivada do frame: topo da cabeça até a base/tag.
+      const left = fr.base.x - 78 * s;
+      const right = fr.base.x + 78 * s;
+      const top = fr.headTop ? fr.headTop.y : (c.y || 0) - 115 * s;
+      const bottom = fr.tagAnchor.y + 20 * s;
       const inBody = sceneX >= left && sceneX <= right && sceneY >= top && sceneY <= bottom;
       const tb = c.__tagBounds;
       const inTag = tb && sceneX >= tb.x && sceneX <= tb.x + tb.w && sceneY >= tb.y && sceneY <= tb.y + tb.h;

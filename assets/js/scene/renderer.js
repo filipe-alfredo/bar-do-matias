@@ -5,6 +5,18 @@
   const scenery = Boteco.scene && Boteco.scene.scenery;
   const charsMod = Boteco.scene && Boteco.scene.characters;
   const overlays = Boteco.scene && Boteco.scene.overlays;
+  const geo = Boteco.scene && Boteco.scene.characterGeometry;
+  const GEO_ANCHORS = geo ? geo.ANCHORS : { SEAT_LOCAL_Y: 316, SOLE_LOCAL_Y: 538, FLOOR_Y: 675 };
+
+  function frameFor(c) {
+    if (geo) return geo.computeCharacterFrame(c, { prevPose: c._bodyPose });
+    const s = c.scale || 1;
+    return {
+      seat: { x: c.x || 0, y: (c.y || 0) + GEO_ANCHORS.SEAT_LOCAL_Y * s },
+      sole: { x: c.x || 0, y: (c.y || 0) + GEO_ANCHORS.SOLE_LOCAL_Y * s },
+      glassAnchor: { x: (c.x || 0) + 62 * s, y: 498 }
+    };
+  }
 
   const DESIGN_W = 1280;
   const DESIGN_H = 720;
@@ -74,8 +86,9 @@
 
     if (barman) {
       barman.x = DESIGN_W / 2;
-      barman.y = 255;
       barman.scale = 0.98;
+      // y derivado da base do balcão (500 de design) via frame de geometria.
+      barman.y = geo ? geo.barmanYForScale(barman.scale) : 255;
       barman.bubbleLift = 0;
       fitBody(barman);
     }
@@ -98,7 +111,8 @@
       c.x = start + index * spacing;
       // Ancora canonica: sola local 538 no piso de design 675; assento local 316.
       c.scale = Math.max(0.58, Math.min(SCALE_BY_N[Math.min(n, 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
-      c.y = 675 - 538 * c.scale;
+      // Sola exatamente no piso: y sai do frame (FLOOR_Y - SOLE_LOCAL_Y * scale).
+      c.y = geo ? geo.clientYForScale(c.scale) : GEO_ANCHORS.FLOOR_Y - GEO_ANCHORS.SOLE_LOCAL_Y * c.scale;
       // Com muita gente, alterna a altura das bolhas para não empilhar.
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
@@ -367,6 +381,9 @@
     );
 
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, vp);
+    // Garrafas/taças: camada fina do canvas (fonte única sceneryLayout),
+    // desenhada sempre após o fundo e antes da luz de ambiente.
+    if (scenery && scenery.drawBottleLayer) scenery.drawBottleLayer(ctx, vp);
     if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, reduced ? 0 : nowMs);
     const chars = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
     if (charsMod && charsMod.drawCharacter) {
@@ -377,18 +394,17 @@
       // ao balcão em vez de flutuar sobre a frente dele.
       const clients = chars.filter(c => c.zIndex === 1);
       clients.forEach(c => {
+        const fr = frameFor(c);
         if (scenery && scenery.drawStool) {
-          const seatY = c.y + 316 * (c.scale || 1);
-          const floorY = c.y + 538 * (c.scale || 1);
-          scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
+          scenery.drawStool(ctx, c.x, fr.seat.y, fr.sole.y, c.scale || 1);
         }
         charsMod.drawCharacter(ctx, c);
       });
       if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);
       clients.forEach(c => {
         if (scenery && scenery.drawCounterGlass) {
-          const glassDir = c._bodyPose === 'profile_l' ? -1 : 1;
-          scenery.drawCounterGlass(ctx, c.x + glassDir * 62 * (c.scale || 1), 498);
+          const fr = frameFor(c);
+          scenery.drawCounterGlass(ctx, fr.glassAnchor.x, fr.glassAnchor.y);
         }
       });
     }

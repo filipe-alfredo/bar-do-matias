@@ -21,6 +21,7 @@ function loadCharacters() {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/js/scene/characterGeometry.js'), 'utf8'), sandbox, { filename: 'characterGeometry.js' });
   vm.runInContext(
     fs.readFileSync(path.join(ROOT, 'assets/js/scene/characters.js'), 'utf8'),
     sandbox,

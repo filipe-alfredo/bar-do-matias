@@ -28,6 +28,7 @@ function loadCharacters() {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
+  vm.runInContext(read('assets/js/scene/characterGeometry.js'), sandbox);
   vm.runInContext(read('assets/js/scene/characters.js'), sandbox);
   return sandbox.Boteco;
 }
@@ -44,13 +45,19 @@ test('ancoras canonicas: sprite +62, assento 316, sola 538', () => {
 });
 
 test('renderer: layout deriva y da escala p/ sola em 675, sem ancoras antigas', () => {
+  // API de geometria mudou (characterGeometry é a fonte única): asserções
+  // equivalentes e mais fortes — y/banco/copo saem do frame, sem literais.
   const src = read('assets/js/scene/renderer.js');
-  assert.ok(src.includes('675 - 538 * c.scale'));
-  assert.ok(src.includes('+ 316 *'));
+  assert.ok(src.includes('geo.clientYForScale(c.scale)'), 'y do cliente vem de clientYForScale (675-538*scale)');
+  assert.ok(src.includes('GEO_ANCHORS.FLOOR_Y - GEO_ANCHORS.SOLE_LOCAL_Y * c.scale'), 'fallback idêntico');
+  assert.ok(src.includes('geo.barmanYForScale(barman.scale)'), 'y do Matias vem da base do balcão');
+  assert.ok(src.includes('fr.seat.y') && src.includes('fr.sole.y'), 'banco ancorado no frame (seat/sole)');
   assert.ok(src.includes('SCALE_BY_N'));
+  assert.ok(!src.includes('675 - 538 * c.scale'), 'literal duplicado removido do renderer');
   assert.ok(!src.includes('262 *'), 'ancora antiga 262 removida');
   assert.ok(!src.includes('476 *'), 'ancora antiga 476 removida');
   assert.ok(!src.includes('c.y = 328'), 'layout fixo antigo removido');
+  assert.ok(!src.includes('c.y = 255'), 'y fixo do Matias removido');
 });
 
 test('pose unica: falando=seat34, barman sempre front, perfil_l espelhado', () => {
@@ -108,7 +115,7 @@ test('main nasce de frente e usa identidade unica; overlays sem fallback Matias 
   assert.ok(main.includes('defaults.resolveIdentity'));
   const ov = read('assets/js/scene/overlays.js');
   assert.ok(ov.includes("(c.isBarman ? 'Matias' : 'Cliente')"));
-  assert.ok(ov.includes('72 * (char.scale || 1)'), 'balao ancorado a cabeca com escala');
+  assert.ok(ov.includes('frameFor(char).bubbleAnchor.y'), 'balao ancorado ao bubbleAnchor do frame (y-72*scale-lift na geometria)');
   assert.ok(ov.includes('Falar com '), 'ficha com acao Falar com');
 });
 
@@ -153,6 +160,7 @@ test('seat34: elipses de sombreamento ficam dentro da silhueta do torso', () => 
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
+  vm.runInContext(read('assets/js/scene/characterGeometry.js'), sandbox);
   vm.runInContext(read('assets/js/scene/characters.js'), sandbox);
   const char = {
     x: 0, y: 0, scale: 1, phase: 0.4, turn: 1, headTurn: 1, isBarman: false,

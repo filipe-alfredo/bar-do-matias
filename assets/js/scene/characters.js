@@ -6,14 +6,19 @@
 
   let ctxRef = null;
 
-  // Ancora canonica (unica fonte): sprite desenhado em drawImage(-100,62,200,480),
-  // logo local = SVG + 62. Hem SVG246-260 -> local 308-322 (assento/quadril ~316);
-  // sola frontal SVG476 -> 538; sola de perfil ajustada p/ SVG476 -> 538.
-  const SPRITE_OFFSET_Y = 62;
-  const SEAT_LOCAL_Y = 316;
-  const SOLE_LOCAL_Y = 538;
-  const FLOOR_Y = 675;
-  const ANCHORS = { SPRITE_OFFSET_Y, SEAT_LOCAL_Y, SOLE_LOCAL_Y, FLOOR_Y, SEAT_Y: SEAT_LOCAL_Y };
+  // Geometria pura (fonte única de âncoras/poses): carregada ANTES deste
+  // arquivo (index.html). Fallback mínimo só para harnesses que carregam
+  // characters.js isolado — em produção quem manda é characterGeometry.
+  const geo = (Boteco.scene && Boteco.scene.characterGeometry) || null;
+  const ANCHORS = geo ? geo.ANCHORS : {
+    SPRITE_OFFSET_Y: 62, SEAT_LOCAL_Y: 316, SEAT_Y: 316,
+    SOLE_LOCAL_Y: 538, FLOOR_Y: 675, BARMAN_BASE_LOCAL_Y: 250,
+    COUNTER_FRONT_Y: 500, COUNTER_TOP_Y: 498
+  };
+  const SPRITE_OFFSET_Y = ANCHORS.SPRITE_OFFSET_Y;
+  const SEAT_LOCAL_Y = ANCHORS.SEAT_LOCAL_Y;
+  const SOLE_LOCAL_Y = ANCHORS.SOLE_LOCAL_Y;
+  const FLOOR_Y = ANCHORS.FLOOR_Y;
 
   // Sprite SVG do corpo (clientes em pé, desenhados sobre o balcão).
   // O template usa tokens de cor; cada combinação é renderizada uma vez
@@ -24,12 +29,14 @@
   const BODY_SVG = [
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 480" width="200" height="480">',
     '<g stroke-linejoin="round" stroke-linecap="round">',
-    '<path d="M56 318 L84 318 L82 438 L58 438 Z" fill="__PANTS__"/>',
-    '<path d="M116 318 L144 318 L142 438 L118 438 Z" fill="__PANTS_DARK__"/>',
-    '<path d="M54 248 L96 248 L90 322 L52 322 Z" fill="__PANTS__"/>',
-    '<path d="M104 248 L146 248 L148 322 L110 322 Z" fill="__PANTS_DARK__"/>',
-    '<ellipse cx="70" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.14"/>',
-    '<ellipse cx="130" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.20"/>',
+    '<path d="M118 368 L148 368 L144 440 L120 440 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M52 368 L84 368 L82 440 L56 440 Z" fill="__PANTS__"/>',
+    '<path d="M50 248 L96 248 L100 330 Q102 366 84 368 L54 368 Q40 364 42 352 L46 300 Z" fill="__PANTS__"/>',
+    '<path d="M104 248 L150 248 L154 300 L158 352 Q160 366 146 368 L116 368 Q98 366 100 330 Z" fill="__PANTS_DARK__"/>',
+    '<path d="M48 356 Q68 366 92 356" stroke="#000000" stroke-opacity="0.22" stroke-width="3" fill="none"/>',
+    '<path d="M108 356 Q130 366 152 356" stroke="#000000" stroke-opacity="0.26" stroke-width="3" fill="none"/>',
+    '<ellipse cx="68" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.14"/>',
+    '<ellipse cx="132" cy="316" rx="14" ry="8" fill="#000000" fill-opacity="0.20"/>',
     '<path d="M52 438 L88 438 L90 462 Q90 476 72 476 L56 476 Q44 470 48 456 Z" fill="__SHOE__"/>',
     '<path d="M112 438 L148 438 L152 456 Q156 470 144 476 L128 476 Q110 476 110 462 Z" fill="__SHOE_DARK__"/>',
     '<path d="M100 34 C 74 34 48 40 36 54 C 28 72 30 124 34 168 L 52 168 C 50 198 50 224 54 246 Q 100 260 146 246 C 150 224 150 198 148 168 L 166 168 C 170 124 172 72 164 54 C 152 40 126 34 100 34 Z" fill="__SHIRT__"/>',
@@ -183,17 +190,19 @@
   }
 
   function drawCurlies(full) {
+    // Cachos colados ao crânio (massa integrada, não nuvem solta): centros
+    // dentro da silhueta da cabeça (rx46), raios sobrepostos à copa.
     const ctx = getContext();
     const a0 = full ? 0 : Math.PI;
     const a1 = Math.PI * 2;
     const n = full ? 16 : 9;
     for (let k = 0; k < n; k++) {
       const a = a0 + (a1 - a0) * (full ? k / n : k / (n - 1));
-      ctx.beginPath(); ctx.arc(Math.cos(a) * 46, 18 + Math.sin(a) * 58, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.cos(a) * 38, 14 + Math.sin(a) * 48, 15, 0, Math.PI * 2); ctx.fill();
     }
     if (!full) {
-      [[-30, -6], [-15, -15], [0, -18], [15, -15], [30, -6]].forEach(([x, y]) => {
-        ctx.beginPath(); ctx.arc(x, y - 4, 9, 0, Math.PI * 2); ctx.fill();
+      [[-26, -14], [-12, -22], [2, -24], [16, -22], [28, -14]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
       });
     }
   }
@@ -760,14 +769,17 @@
     const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
     const lookX = (lookCycle > 0.35 ? 1 : (lookCycle < -0.35 ? -1 : 0)) * 2;
 
-    // Cabelo comprido: folha única atrás da cabeça (nunca frontal em perfil)
+    // Cabelo comprido em perfil: massa ÚNICA atrás, sobreposta à nuca e ao
+    // topo (sem vão entre folha e crânio) — nunca na frente do rosto.
     if (v.hairStyle === 'long' && !v.hasBeret) {
       ctx.fillStyle = v.hairColor;
       ctx.beginPath();
-      ctx.moveTo(-34, -20);
-      ctx.bezierCurveTo(-40, 20, -38, 70, -30, 104);
-      ctx.quadraticCurveTo(0, 116, -16, 102);
-      ctx.bezierCurveTo(-24, 64, -26, 20, -24, -14);
+      ctx.moveTo(-8, -36);
+      ctx.bezierCurveTo(-30, -34, -42, -6, -40, 34);
+      ctx.bezierCurveTo(-38, 72, -32, 98, -24, 106);
+      ctx.quadraticCurveTo(2, 116, -12, 100);
+      ctx.bezierCurveTo(-20, 70, -22, 26, -18, -8);
+      ctx.bezierCurveTo(-16, -24, -12, -32, -8, -36);
       ctx.closePath();
       ctx.fill();
     }
@@ -922,10 +934,19 @@
         ctx.stroke();
       }
     } else if (v.hairStyle === 'curly') {
+      // Cachos encostados na volta do crânio (nuca->topo), base sob o topo
+      // da cabeça — volume contínuo, não bolhas flutuantes.
       ctx.fillStyle = v.hairColor;
-      [[-24, -34], [-14, -46], [0, -52], [14, -48], [24, -38], [-20, -20], [-6, -34]].forEach(([x, y]) => {
+      ctx.beginPath();
+      ctx.moveTo(-20, 6);
+      ctx.bezierCurveTo(-26, -28, -8, -52, 14, -48);
+      ctx.bezierCurveTo(28, -44, 32, -30, 28, -18);
+      ctx.bezierCurveTo(10, -28, -8, -24, -12, -6);
+      ctx.closePath();
+      ctx.fill();
+      [[-18, -26], [-8, -40], [6, -44], [18, -38], [-14, -12], [0, -26]].forEach(([x, y]) => {
         ctx.beginPath();
-        ctx.arc(x, y, 9, 0, Math.PI * 2);
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
         ctx.fill();
       });
     } else if (v.hairStyle === 'spiky') {
@@ -1006,10 +1027,183 @@
     } else drawHeadProfileRight(char, v, t, ph);
   }
 
-  // head_34 procedural simples: feicoes deslocadas (hero falando em 3/4).
-  function drawHead34(char, v, t, ph) {
+  // head_34 (hero falando): 3/4 REAL ancorado no frame de geometria —
+  // feições deslocadas por facing (near maior, far menor), nariz/boca
+  // deslocados para o lado do interlocutor. Substitui o antigo
+  // translate(6,1) da cabeça frontal. Sem scale, sem rotação de rosto.
+  function drawHead34(char, v, t, ph, frame) {
     const ctx = getContext();
-    ctx.save(); ctx.translate(6, 1); drawHeadFront(char, v, t, ph); ctx.restore();
+    const fr = frame || (geo ? geo.computeCharacterFrame(char, { speaking: true }) : null);
+    const L = fr ? fr.local : null;
+    const d = fr ? (fr.dir || 1) : ((char.facingDir || 1) < 0 ? -1 : 1);
+    const hc = L ? L.headCenter : { x: 6 * d, y: 20 };
+    const eyeN = L ? L.eyeNear : { x: 22 * d, y: 33 };
+    const eyeF = L ? L.eyeFar : { x: -11 * d, y: 33 };
+    const noseP = L ? L.nose : { x: 13 * d, y: 45 };
+    const mouthP = L ? L.mouth : { x: 9 * d, y: 58 };
+    const blinkCycle = 2600 + (ph % 1) * 1800;
+    const isBlinking = (((t * 1000) + ph * 900) % blinkCycle) < 140;
+    const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
+    const look = lookCycle > 0.2 ? 2.8 : (lookCycle < -0.2 ? -2.8 : 0);
+
+    // Cabelo comprido no 3/4: massa atrás contínua (nuca + lado far), mecha
+    // near mais curta encostada na bochecha — sem folhas separadas.
+    if (v.hairStyle === 'long' && !v.hasBeret) {
+      ctx.fillStyle = v.hairColor;
+      ctx.beginPath();
+      ctx.moveTo(hc.x - 34 * d, -18);
+      ctx.bezierCurveTo(hc.x - 44 * d, 26, hc.x - 40 * d, 72, hc.x - 30 * d, 102);
+      ctx.quadraticCurveTo(hc.x - 6 * d, 110, hc.x - 22 * d, 96);
+      ctx.bezierCurveTo(hc.x - 28 * d, 56, hc.x - 28 * d, 10, hc.x - 24 * d, -14);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const skinGrad = ctx.createRadialGradient(hc.x - 8 * d, 6, 8, hc.x, 20, 56);
+    skinGrad.addColorStop(0, v.skinColor);
+    skinGrad.addColorStop(1, color && color.darken ? color.darken(v.skinColor, 0.3) : v.skinColor);
+    ctx.fillStyle = skinGrad;
+    ctx.beginPath();
+    ctx.ellipse(hc.x, hc.y, 41, 55, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,16,8,.4)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Sombra no lado far (profundidade do 3/4), clipada na silhueta.
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(hc.x, hc.y, 41, 55, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgba(58,30,14,0.16)';
+    ctx.beginPath(); ctx.ellipse(hc.x - 26 * d, 30, 15, 40, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.06) : v.skinColor;
+    ctx.beginPath();
+    ctx.ellipse(hc.x - 40 * d, 48, 7, 12, -0.12 * d, 0, Math.PI * 2);
+    ctx.ellipse(hc.x + 38 * d, 48, 8, 13, 0.12 * d, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Barba/bigode deslocados com o centro da cabeça (não com a frontal).
+    const fh = color && color.darken ? color.darken(v.hairColor, 0.04) : v.hairColor;
+    ctx.save();
+    ctx.translate(hc.x, 0);
+    if (v.beard === 'stubble') {
+      ctx.fillStyle = 'rgba(28,20,16,.30)';
+      ctx.beginPath(); beardPath(); ctx.fill();
+    } else if (v.beard === 'full') {
+      ctx.fillStyle = fh;
+      ctx.beginPath(); beardPath(); ctx.moveTo(12, 44); ctx.ellipse(0, 44, 12, 7, 0, 0, Math.PI * 2); ctx.fill('evenodd');
+    } else if (v.beard === 'goatee') {
+      ctx.fillStyle = fh;
+      ctx.beginPath();
+      ctx.moveTo(-12, 52);
+      ctx.bezierCurveTo(-18, 64, -14, 82, 0, 90);
+      ctx.bezierCurveTo(14, 82, 18, 64, 12, 52);
+      ctx.quadraticCurveTo(0, 58, -12, 52);
+      ctx.closePath(); ctx.fill();
+    }
+    if (v.mustache) {
+      ctx.fillStyle = fh;
+      ctx.beginPath();
+      ctx.moveTo(4 * d, 51);
+      ctx.bezierCurveTo(-4 * d, 47, -18 * d, 46, -27 * d, 55);
+      ctx.bezierCurveTo(-29 * d, 60, -23 * d, 62, -18 * d, 59);
+      ctx.bezierCurveTo(-10 * d, 55, -2 * d, 57, 4 * d, 57);
+      ctx.bezierCurveTo(12 * d, 55, 20 * d, 59, 26 * d, 62);
+      ctx.bezierCurveTo(31 * d, 60, 33 * d, 55, 29 * d, 50);
+      ctx.bezierCurveTo(20 * d, 45, 10 * d, 47, 4 * d, 51);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+
+    // Cabelo por facing: copa ancorada em hc; cachos colados ao crânio.
+    ctx.fillStyle = v.hairColor;
+    if (!v.hasBeret && v.hairStyle === 'curly') {
+      [[-26, -28], [-14, -42], [0, -48], [14, -44], [26, -32], [-18, -14], [18, -16]].forEach(([x, y]) => {
+        ctx.beginPath(); ctx.arc(hc.x + x, y + 8, 11, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (!v.hasBeret && v.hairStyle === 'spiky') {
+      ctx.save(); ctx.translate(hc.x, 0); drawSpikes(); ctx.restore();
+    } else if (!v.hasBeret && v.hairStyle === 'long') {
+      ctx.save(); ctx.translate(hc.x, 0); drawHairCap(); ctx.restore();
+      // Mecha near curta, contínua da têmpora ao ombro.
+      ctx.beginPath();
+      ctx.moveTo(hc.x + 34 * d, 2);
+      ctx.bezierCurveTo(hc.x + 40 * d, 34, hc.x + 38 * d, 62, hc.x + 32 * d, 84);
+      ctx.lineTo(hc.x + 22 * d, 82);
+      ctx.bezierCurveTo(hc.x + 24 * d, 52, hc.x + 24 * d, 24, hc.x + 26 * d, 4);
+      ctx.closePath(); ctx.fill();
+    } else if (v.hairStyle !== 'bald' || v.hasBeret) {
+      ctx.save(); ctx.translate(hc.x, 0); drawHairCap(); ctx.restore();
+    }
+    if (v.hairStyle === 'bald' && !v.hasBeret) {
+      ctx.fillStyle = 'rgba(255,255,255,.14)';
+      ctx.beginPath(); ctx.ellipse(hc.x - 12 * d, -26, 11, 5, -0.5 * d, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Sobrancelhas assimétricas ancoradas nos olhos do frame.
+    ctx.strokeStyle = color && color.darken ? color.darken(v.hairColor, 0.08) : v.hairColor;
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(eyeN.x - 8 * d, 21); ctx.lineTo(eyeN.x + 8 * d, 20);
+    ctx.moveTo(eyeF.x - 6 * d, 22); ctx.lineTo(eyeF.x + 6 * d, 21);
+    ctx.stroke();
+
+    // Olhos: near maior, far menor (profundidade do 3/4). Piscar mantido.
+    if (isBlinking) {
+      ctx.strokeStyle = '#30221b'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(eyeN.x - 7, 14 + 19); ctx.lineTo(eyeN.x + 7, 14 + 19);
+      ctx.moveTo(eyeF.x - 5, 14 + 19); ctx.lineTo(eyeF.x + 5, 14 + 19);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff8ec';
+      ctx.beginPath();
+      ctx.ellipse(eyeN.x, eyeN.y, 7, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(eyeF.x, eyeF.y, 5.5, 4.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#30221b';
+      ctx.beginPath();
+      ctx.arc(eyeN.x + look * d, eyeN.y, 2.8, 0, Math.PI * 2);
+      ctx.arc(eyeF.x + look * d, eyeF.y, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(eyeN.x - 1 + look * d, eyeN.y - 1, 0.8, 0, Math.PI * 2);
+      ctx.arc(eyeF.x - 1 + look * d, eyeF.y - 1, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (v.glasses && v.glasses !== 'none') {
+      ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 3.5;
+      ctx.fillStyle = 'rgba(190,225,255,.18)';
+      ctx.beginPath();
+      ctx.ellipse(eyeN.x, eyeN.y, 13, 11, 0, 0, Math.PI * 2);
+      ctx.moveTo(eyeF.x + 11, eyeF.y);
+      ctx.ellipse(eyeF.x, eyeF.y, 10, 9, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(eyeF.x + 10 * d, eyeF.y - 1);
+      ctx.quadraticCurveTo((eyeF.x + eyeN.x) / 2, eyeF.y - 5, eyeN.x - 13 * d, eyeN.y - 1);
+      ctx.stroke();
+    }
+
+    // Nariz deslocado para o lado do interlocutor (frame.nose).
+    ctx.strokeStyle = color && color.darken ? color.darken(v.skinColor, 0.32) : v.skinColor;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(noseP.x - 3 * d, 37);
+    ctx.lineTo(noseP.x - 6 * d, 48);
+    ctx.lineTo(noseP.x - 1 * d, 50);
+    ctx.stroke();
+
+    // Boca ancorada no frame (fala = elipse pulsante, como nas demais poses).
+    if (char.currentMessage && Date.now() < char.messageTimeout) {
+      ctx.fillStyle = '#5a1f1b';
+      ctx.beginPath(); ctx.ellipse(mouthP.x, mouthP.y, 9, 3 + Math.abs(Math.sin(t * 11)) * 6, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#6f302b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(mouthP.x, mouthP.y - 2, 10, 0.18, Math.PI - 0.18); ctx.stroke();
+    }
   }
 
   // Pose discreta a partir do valor contínuo de giro (1=frente, 0=costas),
@@ -1017,7 +1211,9 @@
   // idle estaciona perto de um alvo (0.62/0.72). Sem scale-X em nenhum grupo.
   // UMA fonte de pose: turn continuo -> pose fechada, SEM costas.
   // >=0.70 frente; abaixo = perfil (dir -1 esquerda / +1 direita; default direita).
+  // Delegam ao módulo puro de geometria (única implementação das regras).
   function poseForValue(k, prev, dir) {
+    if (geo) return geo.poseForTurn(k, prev, dir);
     const val = (typeof k === 'number' && isFinite(k)) ? Math.max(0, Math.min(1, k)) : 1;
     let prof = 'profile_r';
     if (dir && dir < 0) prof = 'profile_l';
@@ -1029,6 +1225,7 @@
 
   function poseForCharacter(char) {
     if (!char || char.isBarman) return 'front';
+    if (geo) return geo.poseForCharacter(char);
     const speaking = (char.faceUntil || 0) > Date.now() || (char.currentMessage && Date.now() < (char.messageTimeout || 0));
     if (speaking) return 'seat34';
     return poseForValue(char.turn, char._bodyPose, char.facingDir);
@@ -1054,18 +1251,17 @@
       char._bodyPose = bodyPose;
     }
 
+    // Frame único de geometria: mesma base para qualquer facing (sem salto
+    // de pivô). Guardado em char._frame para renderer/overlays reusarem.
+    const frame = geo ? geo.computeCharacterFrame(char, { prevPose: char._bodyPoseFrom || char._bodyPose }) : null;
+    char._frame = frame;
+
     c.save();
     c.translate(char.x, char.y);
     const sc0 = char.scale || 1;
-    if (!char.isBarman) {
-      // Sway pivotando no assento (local 316): quadril/pes nao deslizam.
-      c.translate(0, SEAT_LOCAL_Y * sc0);
-      c.rotate(Math.sin(t * 0.7 + ph) * 0.008);
-      c.translate(0, -SEAT_LOCAL_Y * sc0);
-    } else {
-      c.translate(0, Math.sin(t * 1.6 + ph) * 1.5);
-      c.rotate(Math.sin(t * 0.7 + ph) * 0.010);
-    }
+    // Sem sway/rotação de corpo inteiro: tronco, pernas e banco ficam
+    // estáticos entre frames com a mesma pose. Animação só na cabeça
+    // (bob ±2px locais + respiração via pescoço, ver grupo da cabeça).
     c.scale(sc0, sc0);
 
     // Cabelo comprido atrás do corpo (frente/costas): folha única, sem scale.
@@ -1094,25 +1290,25 @@
       drawBody(char, v, bodyPose);
     }
 
-    // Pescoço por pose (largura/posição autoradas, sem scale).
+    // Pescoço por pose, ancorado no frame (overlap cabeça-pescoço-torso
+    // garantido: neck.y do frame fica entre headCenter e shoulder).
     c.fillStyle = color && color.darken ? color.darken(v.skinColor, 0.06) : (v.skinColor || '#c68642');
-    if (String(headPose).startsWith('profile')) {
-      roundRect(c, headPose === 'profile_l' ? -16 : -2, 56, 18, 26, 6);
-    } else {
-      roundRect(c, -10, 58, 20, 22, 6);
-    }
+    const neckL = frame ? frame.local.neck : { x: 0, y: 88 };
+    const neckW = String(headPose).startsWith('profile') ? 18 : 20;
+    roundRect(c, neckL.x - neckW / 2, 56, neckW, 36, 6);
     c.fill();
 
     c.save();
     const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
     // Matias não gira a cabeça de lado (só as pupilas se movem, dentro da
-    // cabeça frontal); clientes mantêm o giro sutil ocasional.
+    // cabeça frontal); clientes mantêm o giro sutil ocasional das pupilas.
     const idleLook = char.isBarman ? 0 : (lookCycle > 0.35 ? 1 : (lookCycle < -0.35 ? -1 : 0));
-    const nod = Math.sin(t * 0.18 + ph * 0.6);
-    c.translate(idleLook * 2, 0);
-    c.rotate(!char.isBarman && nod > 0.85 ? idleLook * 0.02 : 0);
+    // Única animação corporal: bob de cabeça ±2px locais (respiração lê-se
+    // no conjunto cabeça+pescoço; ombros/tronco/pernas não se movem).
+    const headBob = Math.sin(t * 1.6 + ph) * 2;
+    c.translate(idleLook * 2, headBob);
     if (headPose === 'front') drawHeadFront(char, v, t, ph);
-    else if (headPose === 'head34') drawHead34(char, v, t, ph);
+    else if (headPose === 'head34') drawHead34(char, v, t, ph, frame);
     else if (String(headPose).startsWith('profile')) drawHeadProfile(char, v, t, ph, headPose === 'profile_l' ? -1 : 1);
     else drawHeadFront(char, v, t, ph);
     c.restore();
@@ -1130,6 +1326,7 @@
       if (c.isBarman) {
         // Matias nunca vira de lado/costas: sempre de frente ao usuário.
         w = 1;
+        c.turn = 1; c.headTurn = 1;
       } else if (speaking) {
         w = 1;
       } else {
@@ -1157,5 +1354,11 @@
   }
 
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.characters = { drawCharacter, updateFacing, faceTargets, setContext, poseForValue, poseForCharacter, ANCHORS, SEAT_LOCAL_Y, SOLE_LOCAL_Y, SPRITE_OFFSET_Y, FLOOR_Y };
+  Boteco.scene.characters = {
+    drawCharacter, updateFacing, faceTargets, setContext, poseForValue, poseForCharacter,
+    ANCHORS, SEAT_LOCAL_Y, SOLE_LOCAL_Y, SPRITE_OFFSET_Y, FLOOR_Y,
+    geometry: geo,
+    computeCharacterFrame: geo ? geo.computeCharacterFrame : null,
+    facingForCharacter: geo ? geo.facingForCharacter : null
+  };
 })(window.Boteco = window.Boteco || {});
