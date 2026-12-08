@@ -27,16 +27,64 @@
     return message.role === 'user' ? 'user-message' : message.role === 'system' ? 'system-message' : 'assistant-message';
   }
 
-  function messageNode(message, { index = 0, isLastUser = false } = {}) {
+  function speakerLabel(message) {
+  return message.role === 'user' ? C.NAMES.USER : message.name || 'Frequentador';
+}
+
+function messageTime(message) {
+  return new Date(message.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function sameSpeaker(a, b) {
+  if (!a || !b) return false;
+  if (a.role !== b.role) return false;
+  if (a.role === 'user') return true;
+  if (a.characterId && b.characterId) return a.characterId === b.characterId;
+  return String(a.name || '') === String(b.name || '');
+}
+
+function speakerHue(message) {
+  if (!message || message.role === 'user') return null;
+  const key = String(message.characterId || message.name || 'x');
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
+  return Math.abs(hash) % 360;
+}
+
+function messageNode(message, { index = 0, isLastUser = false, grouped = false } = {}) {
     const row = document.createElement('div');
-    row.className = `message-row ${messageClass(message)}`;
+    row.className = `message-row ${messageClass(message)}${grouped ? ' is-grouped' : ''}`;
     row.dataset.index = String(index);
+    if (message && message.characterId) row.dataset.characterId = String(message.characterId);
 
     const meta = document.createElement('div');
-    meta.className = 'message-meta';
-    const label = message.role === 'user' ? C.NAMES.USER : message.name || 'Frequentador';
-    const time = new Date(message.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    meta.textContent = `${label} · ${time}`;
+    meta.className = `message-meta${grouped ? ' is-grouped' : ''}`;
+
+    const label = speakerLabel(message);
+    const time = messageTime(message);
+
+    if (message.role !== 'user') {
+      const hue = speakerHue(message);
+      const dot = document.createElement('span');
+      dot.className = 'message-avatar';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.textContent = label.trim().charAt(0).toUpperCase() || '•';
+      if (hue !== null && dot.style && typeof dot.style.setProperty === 'function') {
+        dot.style.setProperty('--avatar-hue', String(hue));
+      }
+      meta.appendChild(dot);
+    }
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'message-author';
+    nameEl.textContent = label;
+    const timeEl = document.createElement('span');
+    timeEl.className = 'message-time';
+    timeEl.textContent = time;
+
+    meta.appendChild(nameEl);
+    meta.appendChild(document.createTextNode(' · '));
+    meta.appendChild(timeEl);
 
     const bubble = document.createElement('div');
     bubble.className = 'message-bubble';
@@ -108,7 +156,10 @@
   function renderAll(log, list, lastUserIdx) {
     log.replaceChildren();
     const fragment = document.createDocumentFragment();
-    list.forEach((message, i) => fragment.appendChild(messageNode(message, { index: i, isLastUser: i === lastUserIdx })));
+    list.forEach((message, i) => {
+      const grouped = i > 0 && sameSpeaker(list[i - 1], message);
+      fragment.appendChild(messageNode(message, { index: i, isLastUser: i === lastUserIdx, grouped }));
+    });
     log.appendChild(fragment);
     log.dataset.renderedCount = String(list.length);
     scrollToBottom(log);
@@ -145,7 +196,12 @@
     } else {
       clearEmpty(log);
       const fragment = document.createDocumentFragment();
-      list.slice(rendered).forEach((message, i) => fragment.appendChild(messageNode(message, { index: rendered + i, isLastUser: (rendered + i) === lastUserIdx })));
+      list.slice(rendered).forEach((message, i) => {
+        const absoluteIndex = rendered + i;
+        const prev = absoluteIndex > 0 ? list[absoluteIndex - 1] : null;
+        const grouped = Boolean(prev && sameSpeaker(prev, message));
+        fragment.appendChild(messageNode(message, { index: absoluteIndex, isLastUser: absoluteIndex === lastUserIdx, grouped }));
+      });
       log.appendChild(fragment);
       log.dataset.renderedCount = String(list.length);
       scrollToBottom(log);

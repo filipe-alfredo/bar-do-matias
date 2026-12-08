@@ -329,6 +329,53 @@ canvas.is-hovering {
 .retry-btn:hover { background: rgba(140, 224, 206, 0.22); color: #fff; }
 
 /* =========================================
+   UX-04 — Legibilidade do chat
+   Agrupamento por turno/pessoa, avatar discreto, timestamps suaves.
+   ========================================= */
+.message-row.is-grouped {
+  margin-top: -4px;
+}
+.message-row.assistant-message.is-grouped .message-bubble {
+  border-top-left-radius: 6px;
+}
+.message-row.user-message.is-grouped .message-bubble {
+  border-top-right-radius: 6px;
+}
+.message-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.message-meta.is-grouped {
+  display: none;
+}
+.message-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.58rem;
+  font-weight: 800;
+  color: #fff6e9;
+  background: hsl(var(--avatar-hue, 30) 35% 36%);
+  border: 1px solid rgba(255, 207, 139, 0.22);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  flex: 0 0 auto;
+}
+.message-author {
+  color: var(--cream-faint);
+}
+.message-time {
+  color: rgba(238, 227, 211, 0.52);
+  font-variant-numeric: tabular-nums;
+}
+.message-bubble {
+  max-width: 100%;
+}
+
+/* =========================================
    AÇÕES DE MENSAGEM (UX-01)
    Botões secundários por mensagem (copiar, regenerar, editar, parar).
    Reaproveitam a linguagem visual de .btn / .icon-button, em tamanho compacto.
