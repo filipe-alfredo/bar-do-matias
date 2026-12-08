@@ -372,13 +372,20 @@
     if (charsMod && charsMod.drawCharacter) {
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
-      chars.filter(c => c.zIndex === 1).forEach(c => {
+      // Clientes/bancos à FRENTE do balcão, mas atrás do topo da bancada:
+      // desenhar o topo por cima do quadril cria a oclusão de quem sentou
+      // ao balcão em vez de flutuar sobre a frente dele.
+      const clients = chars.filter(c => c.zIndex === 1);
+      clients.forEach(c => {
         if (scenery && scenery.drawStool) {
           const seatY = c.y + 316 * (c.scale || 1);
           const floorY = c.y + 538 * (c.scale || 1);
           scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
         }
         charsMod.drawCharacter(ctx, c);
+      });
+      if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);
+      clients.forEach(c => {
         if (scenery && scenery.drawCounterGlass) {
           const glassDir = c._bodyPose === 'profile_l' ? -1 : 1;
           scenery.drawCounterGlass(ctx, c.x + glassDir * 62 * (c.scale || 1), 498);

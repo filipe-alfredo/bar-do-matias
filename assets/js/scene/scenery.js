@@ -144,6 +144,33 @@
     });
   }
 
+  // Só o topo da bancada (450-500), redesenhado após os clientes para
+  // ocluir quadril/coxas de quem está sentado ao balcão.
+  function drawCounterTop(ctx, vp) {
+    const b = boundsFor(vp);
+    const topY = 450;
+    const frontY = 500;
+    const top = ctx.createLinearGradient(0, topY, 0, frontY);
+    top.addColorStop(0, '#7c4a2c');
+    top.addColorStop(0.16, '#5a3521');
+    top.addColorStop(0.8, '#3a2114');
+    top.addColorStop(1, '#24130c');
+    ctx.fillStyle = top;
+    ctx.fillRect(b.left, topY, b.width, frontY - topY);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.lineWidth = 1;
+    for (let x = Math.floor(b.left / 160) * 160 + 80; x < b.right; x += 160) {
+      ctx.beginPath();
+      ctx.moveTo(x, topY + 4);
+      ctx.lineTo(x, frontY);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 214, 150, 0.2)';
+    ctx.fillRect(b.left, topY, b.width, 3);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(b.left, frontY - 3, b.width, 3);
+  }
+
   function drawCounter(ctx, vp) {
     const b = boundsFor(vp);
     const topY = 450;
@@ -526,5 +553,5 @@
   }
 
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawLighting, drawStool, drawCounterGlass };
+  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawCounterTop, drawLighting, drawStool, drawCounterGlass };
 })(window.Boteco = window.Boteco || {});
