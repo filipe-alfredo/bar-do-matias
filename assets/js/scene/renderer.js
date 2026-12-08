@@ -367,6 +367,9 @@
     );
 
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, vp);
+    // Garrafas/taças em camada própria (slots do sceneryLayout), logo após
+    // o fundo e antes da luz de ambiente — nunca por cima de personagens.
+    if (scenery && scenery.drawBottleLayer) scenery.drawBottleLayer(ctx, vp);
     if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, reduced ? 0 : nowMs);
     const chars = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
     if (charsMod && charsMod.drawCharacter) {

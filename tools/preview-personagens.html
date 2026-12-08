@@ -38,6 +38,7 @@
 <script src="../assets/js/utils/color.js" defer></script>
 <script src="../assets/js/config/constants.js" defer></script>
 <script src="../assets/js/config/catalog.js" defer></script>
+<script src="../assets/js/scene/sceneryLayout.js" defer></script>
 <script src="../assets/js/scene/scenery.js" defer></script>
 <script src="../assets/js/scene/characters.js" defer></script>
 <script>
@@ -115,6 +116,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const ctx = full.getContext('2d');
     ctx.clearRect(0, 0, 1280, 720);
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, null);
+    if (scenery && scenery.drawBottleLayer) scenery.drawBottleLayer(ctx, null);
     const matias = { x: 640, y: 255, scale: 0.98, phase: 0.4, turn: 1, headTurn: 1, isBarman: true, visuals: { skinColor: '#c68642', shirtColor: '#1a1a1a', pantsColor: '#3b2f2f', hairColor: '#2c222b', hairStyle: 'short', beard: 'none', mustache: false, glasses: 'none', hasBeret: true }, currentMessage: null, messageTimeout: 0 };
     chars.drawCharacter(ctx, matias);
     if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, null);
