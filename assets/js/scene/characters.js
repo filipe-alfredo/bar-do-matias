@@ -560,10 +560,11 @@
     c.save();
     c.scale(headX, 1);
     const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
-    const idleLook = (lookCycle > 0.2 ? 1 : (lookCycle < -0.2 ? -1 : 0));
-    // Pequeno giro lateral de cabeça (idle) para humanizar.
-    c.translate(idleLook * 3, 0);
-    c.rotate(idleLook * 0.03);
+    const idleLook = (lookCycle > 0.35 ? 1 : (lookCycle < -0.35 ? -1 : 0));
+    // Giro sutil (não tombar): pouco frequente.
+    const nod = Math.sin(t * 0.18 + ph * 0.6);
+    c.translate(idleLook * 2, 0);
+    c.rotate(nod > 0.85 ? idleLook * 0.02 : 0);
     if ((char.headTurn || 0) >= 0.5) drawHeadFront(char, v, t, ph); else drawHeadBack(v);
     c.restore();
     c.restore();
@@ -571,13 +572,28 @@
 
   function updateFacing(characters, dt) {
     const now = Date.now();
+    const t = now / 1000;
     const list = Array.isArray(characters) ? characters : [];
     list.forEach(c => {
-      const w = (c.isBarman || now < (c.faceUntil || 0)) ? 1 : 0;
+      const speaking = (!c.isBarman && now < (c.faceUntil || 0));
+      const ph = c.phase || 0;
+      let w;
+      if (c.isBarman) {
+        // Matias: quase sempre de frente, às vezes perfil leve.
+        const cycle = Math.sin(t * 0.2 + ph * 1.1);
+        w = cycle < -0.65 ? 0.72 : 1;
+      } else if (speaking) {
+        w = 1;
+      } else {
+        // Clientes em idle: viram para frente (mostrar cara), para o lado/perfil e raramente de costas.
+        const cycle = Math.sin(t * 0.24 + ph * 1.3);
+        const cycle2 = Math.sin(t * 0.09 + ph * 0.7);
+        w = (cycle > 0.1) ? 1 : (cycle2 > -0.2 ? 0.62 : 0.18);
+      }
       c.headTurn = c.headTurn ?? w;
       c.turn = c.turn ?? w;
-      c.headTurn += (w - c.headTurn) * Math.min(1, (dt || 0) * 8);
-      c.turn += (w - c.turn) * Math.min(1, (dt || 0) * 7);
+      c.headTurn += (w - c.headTurn) * Math.min(1, (dt || 0) * 2.4);
+      c.turn += (w - c.turn) * Math.min(1, (dt || 0) * 2.0);
       if (Math.abs(w - c.headTurn) < 0.01) c.headTurn = w;
       if (Math.abs(w - c.turn) < 0.01) c.turn = w;
     });
