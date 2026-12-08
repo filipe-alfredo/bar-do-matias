@@ -13,7 +13,7 @@ Abandonar o turnaround 360° em pé. Personagens **sentados nos bancos do balcã
 | `seat_34` + `head_34` | **Hero** — falando com o usuário (3/4 para a câmera) |
 | `seat_profile_r` / `_l` | Conversa com vizinho / balcão (perfil; `_l` = espelho gêmeo) |
 | `seat_front` | Virada completa ao usuário (raro; torso frontal atual + pernas sentadas) |
-| Matias `front` | **Boina frontal intocada** (redesign aprovado) |
+| Matias `front` | **Boina frontal intocada** (silhueta aprovada; cor ajustada para cinza-chumbo e broche/forro removidos a pedido do usuário) |
 | Matias `34` / `profile` | Boina simplificada por autoria (não scaleX), corpo/avental atuais adaptados |
 
 **Não existe pose de costas** para clientes (não comunica nada e degradou a fase anterior).
