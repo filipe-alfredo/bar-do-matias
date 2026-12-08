@@ -25,6 +25,7 @@ function loadController() {
     clearTimeout: () => {},
     Math,
     Date,
+    AbortController,
     document: {
       getElementById: id => elements[id] || null
     },
@@ -98,6 +99,27 @@ test('erro de IA oferece retry sem duplicar a mensagem do usuário', async () =>
   assert.equal(state.conversationHistory.filter(m => m.retry).length, 0);
   assert.equal(state.lastFailedRequest, null);
   assert.ok(state.conversationHistory.some(m => m.role === 'assistant' && m.content === 'resposta'));
+});
+
+test('abort reseta lastFailedRequest (não registra falha falsa)', async () => {
+  const { Boteco, state } = loadController();
+  const controller = Boteco.chat.controller;
+
+  // Registra uma falha prévia para garantir que o aborto a limpa.
+  state.lastFailedRequest = { message: 'msg antiga', targetId: 'todos' };
+
+  const abortCtrl = new AbortController();
+  abortCtrl.abort(); // sinal já abortado antes de dispatch
+
+  // A API rejeita (qualquer erro); o catch deve detectar effectiveSignal.aborted.
+  Boteco.chat.api.requestAgentReply = async () => {
+    throw Object.assign(new Error('Operação interrompida.'), { name: 'AbortError' });
+  };
+
+  await controller.dispatch('oi', 'todos', { signal: abortCtrl.signal });
+
+  // Aborto do usuário não deve deixar lastFailedRequest pendente.
+  assert.equal(state.lastFailedRequest, null);
 });
 
 test('retryLast sem falha pendente não chama a API', async () => {

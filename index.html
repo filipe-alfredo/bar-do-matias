@@ -9,6 +9,8 @@
   <meta name="referrer" content="no-referrer">
   <title>Bar do Matias</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1512'/%3E%3Cpath d='M17 22h24v26a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z' fill='%23ffd08a'/%3E%3Cpath d='M41 27h5a6 6 0 0 1 0 12h-5' fill='none' stroke='%23ffd08a' stroke-width='4'/%3E%3Cpath d='M15 18h28' stroke='%23fff6e9' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -79,6 +81,7 @@ LOBBY / TELA INICIAL
         <span class="house-badge" id="lobby-readiness">Pronto</span>
       </div>
       <div id="lobby-cast" class="lobby-cast" aria-live="polite"></div>
+      <ul id="lobby-readiness-checklist" class="lobby-readiness-checklist" role="list" aria-label="Checklist de prontidão do bar"></ul>
       <div class="house-card-foot">
         <p class="house-note" id="lobby-model-note">Carregando a casa…</p>
         <button type="button" class="link-button" id="btn-open-editor-card">Editar elenco <span aria-hidden="true">→</span></button>
@@ -171,6 +174,7 @@ LOBBY / TELA INICIAL
           </div>
           <div id="clients-container" class="clients-grid"></div>
           <button type="button" id="btn-add-client" class="btn btn-secondary btn-block">+ Adicionar cliente</button>
+          <div id="presets-container"></div>
         </section>
 
         <section class="editor-section" role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden>
@@ -289,7 +293,8 @@ TELA DO JOGO / CONVERSA
 ========================================= -->
 <div id="game-screen">
   <div id="game-view">
-    <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa."></canvas>
+    <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa." tabindex="0"></canvas>
+    <p id="scene-status" class="sr-only" role="status" aria-live="polite"></p>
     <div class="scene-chip" aria-hidden="true"><span class="live-dot"></span> Ao vivo no balcão</div>
   </div>
 

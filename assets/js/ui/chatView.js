@@ -6,6 +6,9 @@
 
   const EMPTY_MESSAGE = '<div class="conversation-empty">🍻 O balcão está aberto. Puxe uma cadeira e comece a conversa.</div>';
 
+  // Reflete se há uma geração de IA em voo (controlado por setSending).
+  let isGenerating = false;
+
   function getLogEl() {
     return document.getElementById('conversation-log');
   }
@@ -24,15 +27,64 @@
     return message.role === 'user' ? 'user-message' : message.role === 'system' ? 'system-message' : 'assistant-message';
   }
 
-  function messageNode(message) {
+  function speakerLabel(message) {
+  return message.role === 'user' ? C.NAMES.USER : message.name || 'Frequentador';
+}
+
+function messageTime(message) {
+  return new Date(message.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function sameSpeaker(a, b) {
+  if (!a || !b) return false;
+  if (a.role !== b.role) return false;
+  if (a.role === 'user') return true;
+  if (a.characterId && b.characterId) return a.characterId === b.characterId;
+  return String(a.name || '') === String(b.name || '');
+}
+
+function speakerHue(message) {
+  if (!message || message.role === 'user') return null;
+  const key = String(message.characterId || message.name || 'x');
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
+  return Math.abs(hash) % 360;
+}
+
+function messageNode(message, { index = 0, isLastUser = false, grouped = false } = {}) {
     const row = document.createElement('div');
-    row.className = `message-row ${messageClass(message)}`;
+    row.className = `message-row ${messageClass(message)}${grouped ? ' is-grouped' : ''}`;
+    row.dataset.index = String(index);
+    if (message && message.characterId) row.dataset.characterId = String(message.characterId);
 
     const meta = document.createElement('div');
-    meta.className = 'message-meta';
-    const label = message.role === 'user' ? C.NAMES.USER : message.name || 'Frequentador';
-    const time = new Date(message.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    meta.textContent = `${label} · ${time}`;
+    meta.className = `message-meta${grouped ? ' is-grouped' : ''}`;
+
+    const label = speakerLabel(message);
+    const time = messageTime(message);
+
+    if (message.role !== 'user') {
+      const hue = speakerHue(message);
+      const dot = document.createElement('span');
+      dot.className = 'message-avatar';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.textContent = label.trim().charAt(0).toUpperCase() || '•';
+      if (hue !== null && dot.style && typeof dot.style.setProperty === 'function') {
+        dot.style.setProperty('--avatar-hue', String(hue));
+      }
+      meta.appendChild(dot);
+    }
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'message-author';
+    nameEl.textContent = label;
+    const timeEl = document.createElement('span');
+    timeEl.className = 'message-time';
+    timeEl.textContent = time;
+
+    meta.appendChild(nameEl);
+    meta.appendChild(document.createTextNode(' · '));
+    meta.appendChild(timeEl);
 
     const bubble = document.createElement('div');
     bubble.className = 'message-bubble';
@@ -47,8 +99,41 @@
       bubble.appendChild(retry);
     }
 
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+
+    const hasContent = Boolean(message && String(message.content || '').trim());
+
+    const ARIA_LABELS = {
+      copy: 'Copiar mensagem',
+      regenerate: 'Regenerar resposta',
+      edit: 'Editar última mensagem',
+      abort: 'Parar geração'
+    };
+
+    function action(kind, label) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `msg-action msg-action--${kind}`;
+      btn.dataset[kind] = '';
+      btn.textContent = label;
+      const aria = ARIA_LABELS[kind];
+      if (aria) btn.setAttribute('aria-label', aria);
+      return btn;
+    }
+
+    // Cópia disponível em toda mensagem com conteúdo.
+    if (hasContent) actions.appendChild(action('copy', 'Copiar'));
+    // Regenerar só em mensagens do assistente.
+    if (message && message.role === 'assistant') actions.appendChild(action('regenerate', 'Regenerar'));
+    // Editar só na última mensagem do usuário.
+    if (isLastUser && message && message.role === 'user' && hasContent) actions.appendChild(action('edit', 'Editar'));
+    // Abortar só enquanto há geração em voo.
+    if (isGenerating && message && message.role === 'assistant') actions.appendChild(action('abort', 'Parar'));
+
     row.appendChild(meta);
     row.appendChild(bubble);
+    if (actions.children.length > 0) row.appendChild(actions);
     return row;
   }
 
@@ -68,19 +153,30 @@
     if (empty) empty.remove();
   }
 
-  function renderAll(log, list) {
+  function renderAll(log, list, lastUserIdx) {
     log.replaceChildren();
     const fragment = document.createDocumentFragment();
-    list.forEach(message => fragment.appendChild(messageNode(message)));
+    list.forEach((message, i) => {
+      const grouped = i > 0 && sameSpeaker(list[i - 1], message);
+      fragment.appendChild(messageNode(message, { index: i, isLastUser: i === lastUserIdx, grouped }));
+    });
     log.appendChild(fragment);
     log.dataset.renderedCount = String(list.length);
     scrollToBottom(log);
+  }
+
+  function lastUserIndex(list) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i] && list[i].role === 'user') return i;
+    }
+    return -1;
   }
 
   function renderConversation(history) {
     const log = getLogEl();
     if (!log) return;
     const list = Array.isArray(history) ? history : [];
+    const lastUserIdx = lastUserIndex(list);
 
     if (list.length === 0) {
       log.innerHTML = EMPTY_MESSAGE;
@@ -96,11 +192,16 @@
     // `renderConversation` recebe histórico completo; só adicionamos mensagens novas
     // para não reanunciar tudo no `aria-live`. Se a lista encolher, reconstruímos.
     if (list.length < rendered || hasEmpty) {
-      renderAll(log, list);
+      renderAll(log, list, lastUserIdx);
     } else {
       clearEmpty(log);
       const fragment = document.createDocumentFragment();
-      list.slice(rendered).forEach(message => fragment.appendChild(messageNode(message)));
+      list.slice(rendered).forEach((message, i) => {
+        const absoluteIndex = rendered + i;
+        const prev = absoluteIndex > 0 ? list[absoluteIndex - 1] : null;
+        const grouped = Boolean(prev && sameSpeaker(prev, message));
+        fragment.appendChild(messageNode(message, { index: absoluteIndex, isLastUser: absoluteIndex === lastUserIdx, grouped }));
+      });
       log.appendChild(fragment);
       log.dataset.renderedCount = String(list.length);
       scrollToBottom(log);
@@ -109,6 +210,24 @@
     const latest = list[list.length - 1];
     if (list.length > rendered) {
       setStatus(`${latest.role === 'user' ? C.NAMES.USER : latest.name || 'Frequentador'}: ${latest.content}`);
+    }
+  }
+
+  // Mostra/esconde o badge de modo econômico ao lado do título do chat.
+  function setEconomicModeBadge(active) {
+    const header = document.querySelector('.chat-header');
+    if (!header) return;
+    const target = header.querySelector('.chat-heading') || header;
+    const existing = target.querySelector('.chat-badge');
+    if (active) {
+      if (existing) return;
+      const badge = document.createElement('span');
+      badge.className = 'chat-badge';
+      badge.textContent = 'ECONÔMICO';
+      badge.setAttribute('aria-label', 'Modo econômico ativo');
+      target.appendChild(badge);
+    } else {
+      if (existing) existing.remove();
     }
   }
 
@@ -121,6 +240,15 @@
     row.id = id;
     row.setAttribute('aria-hidden', 'true');
     row.innerHTML = `<div class="message-meta">${escapeHTML(character && character.name ? character.name : '')} está pensando…</div><div class="message-bubble">Deixa eu pensar aqui…</div>`;
+    if (isGenerating) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'msg-action msg-action--abort';
+      btn.dataset.abort = '';
+      btn.textContent = 'Parar';
+      btn.setAttribute('aria-label', 'Parar geração');
+      row.appendChild(btn);
+    }
     log.appendChild(row);
     log.setAttribute('aria-busy', 'true');
     setStatus(`${character && character.name ? character.name : 'Frequentador'} está pensando…`);
@@ -136,6 +264,7 @@
   }
 
   function setSending(active) {
+    isGenerating = !!active;
     const btn = document.getElementById('btn-send');
     if (btn) {
       btn.disabled = !!active;
@@ -152,5 +281,14 @@
   }
 
   Boteco.ui = Boteco.ui || {};
-  Boteco.ui.chatView = { renderConversation, showTyping, removeTyping, setSending, focusInput, clearEmpty, setStatus };
+  Boteco.ui.chatView = {
+    renderConversation,
+    showTyping,
+    removeTyping,
+    setSending,
+    focusInput,
+    clearEmpty,
+    setStatus,
+    setEconomicModeBadge
+  };
 })(window.Boteco = window.Boteco || {});

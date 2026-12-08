@@ -1,0 +1,19 @@
+{
+  "name": "Bar do Matias",
+  "short_name": "Bar do Matias",
+  "description": "Bar virtual com IA BYOK. Cada frequentador conversa com a IA que você escolher.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10201b",
+  "theme_color": "#10201b",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

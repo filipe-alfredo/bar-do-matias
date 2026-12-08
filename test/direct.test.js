@@ -41,6 +41,7 @@ function loadClient(options = {}) {
     setTimeout,
     clearTimeout,
     AbortController,
+    TextDecoder,
     URLSearchParams,
     location,
     sessionStorage: session,
@@ -59,6 +60,22 @@ function loadClient(options = {}) {
   }
 
   return { Boteco: sandbox.Boteco, calls, session, local, sandbox };
+}
+
+function sseBody(chunks) {
+  const encoder = new TextEncoder();
+  let i = 0;
+  return {
+    getReader() {
+      return {
+        async read() {
+          if (i >= chunks.length) return { done: true, value: undefined };
+          const text = chunks[i++];
+          return { done: false, value: encoder.encode(text) };
+        }
+      };
+    }
+  };
 }
 
 function directPayload(overrides = {}) {
@@ -94,6 +111,19 @@ test('catálogo contém apenas provedores chamáveis pelo navegador', () => {
   for (const removed of ['Cloudflare', 'SambaNova', 'Cerebras', 'ZAI', 'Ollama']) {
     assert.equal(Boteco.catalog.PROVIDER_CATALOG[removed], undefined, removed);
   }
+});
+
+test('catálogo expõe capability de streaming por provedor', () => {
+  const { Boteco } = loadClient();
+  const { supportsStreaming } = Boteco.catalog;
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.Gemini), true);
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.Groq), true);
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.OpenAI), true);
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.OVHcloud), true);
+  assert.equal(supportsStreaming({ direct: { format: 'openai', url: 'https://exemplo.com/v1/chat/completions' } }), false);
+  assert.equal(supportsStreaming({ direct: { format: 'openai', url: 'https://exemplo.com/v1/chat/completions', streaming: false } }), false);
+  assert.equal(supportsStreaming({ direct: { format: 'gemini', base: 'https://exemplo.com/' } }), false);
+  assert.equal(supportsStreaming(null), false);
 });
 
 test('cada provedor direto declara formato, endpoint e variável de chave', () => {
@@ -135,7 +165,10 @@ test('chamada direta OpenAI-compatible usa chave e formato esperado', async () =
     fetchImpl: async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ choices: [{ message: { content: '  olá  ' } }] })
+      body: sseBody([
+        'data: {"choices":[{"delta":{"content":"olá"}}]}\n\n',
+        'data: [DONE]\n\n'
+      ])
     })
   });
   assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
@@ -153,7 +186,26 @@ test('chamada direta OpenAI-compatible usa chave e formato esperado', async () =
   assert.equal(body.model, 'openai/gpt-oss-20b');
   assert.equal(body.messages[0].role, 'system');
   assert.equal(body.messages[body.messages.length - 1].content, 'oi');
-  assert.equal(body.stream, false);
+  assert.equal(body.stream, true);
+});
+
+test('falha no stream cai em non-stream', async () => {
+  const { Boteco, calls } = loadClient({
+    fetchImpl: async (url, init) => {
+      if (calls.length === 0) {
+        return { ok: false, status: 500, json: async () => ({}) };
+      }
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'resposta via fallback' } }] }) };
+    }
+  });
+  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+
+  const reply = await Boteco.chat.direct.callDirect(directPayload());
+
+  assert.equal(reply, 'resposta via fallback');
+  assert.equal(calls.length, 2);
+  assert.equal(JSON.parse(calls[0].init.body).stream, true);
+  assert.equal(JSON.parse(calls[1].init.body).stream, false);
 });
 
 test('chamada direta Gemini monta URL, header e contents', async () => {
@@ -161,7 +213,10 @@ test('chamada direta Gemini monta URL, header e contents', async () => {
     fetchImpl: async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ candidates: [{ content: { parts: [{ text: 'oi' }, { text: '!' }] } }] })
+      body: sseBody([
+        'data: {"candidates":[{"content":{"parts":[{"text":"oi"},{"text":"!"}]}}]}\n\n',
+        'data: [DONE]\n\n'
+      ])
     })
   });
   assert.equal(Boteco.storage.saveProviderKey('Gemini', 'gemini-teste'), true);
@@ -175,7 +230,7 @@ test('chamada direta Gemini monta URL, header e contents', async () => {
   }));
 
   assert.equal(reply, 'oi!');
-  assert.match(calls[0].url, /gemini-2\.5-flash:generateContent$/);
+  assert.match(calls[0].url, /gemini-2\.5-flash:streamGenerateContent\?alt=sse$/);
   assert.equal(calls[0].init.headers['x-goog-api-key'], 'gemini-teste');
 
   const body = JSON.parse(calls[0].init.body);
@@ -184,7 +239,16 @@ test('chamada direta Gemini monta URL, header e contents', async () => {
 });
 
 test('OVHcloud funciona sem chave e sem header Authorization', async () => {
-  const { Boteco, calls } = loadClient();
+  const { Boteco, calls } = loadClient({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      body: sseBody([
+        'data: {"choices":[{"delta":{"content":"resposta"}}]}\n\n',
+        'data: [DONE]\n\n'
+      ])
+    })
+  });
   const reply = await Boteco.chat.direct.callDirect(directPayload({
     provider: 'OVHcloud',
     model: 'gpt-oss-20b',
@@ -279,4 +343,70 @@ test('chave antiga no localStorage continua sendo lida', () => {
   assert.equal(Boteco.storage.getProviderKey('Groq'), 'antiga');
   assert.equal(Boteco.storage.providerKeySource('Groq'), 'local');
   assert.equal(Boteco.storage.shouldRememberProviderKeys(), true);
+});
+
+test('sinal pré-abortado é rejeitado com AbortError sem chamar o fetch', async () => {
+  const { Boteco, calls } = loadClient();
+  await Boteco.storage.saveProviderKey('Groq', 'chave-teste');
+  const controller = new AbortController();
+  controller.abort();
+
+  let rejectedWith = null;
+  try {
+    await Boteco.chat.direct.callDirect(directPayload(), { signal: controller.signal });
+  } catch (err) {
+    rejectedWith = err;
+  }
+  assert.ok(rejectedWith, 'deveria rejeitar');
+  assert.equal(rejectedWith.name, 'AbortError');
+  assert.equal(calls.length, 0);
+});
+
+test('abort do sinal externo encerra a chamada em voo com AbortError', async () => {
+  const { Boteco, calls } = loadClient({
+    fetchImpl: async (url, init) => {
+      return new Promise((resolve, reject) => {
+        const onAbort = () => reject(new Error('aborted'));
+        if (init.signal) {
+          if (init.signal.aborted) { onAbort(); return; }
+          init.signal.addEventListener('abort', onAbort, { once: true });
+        }
+      });
+    }
+  });
+  await Boteco.storage.saveProviderKey('Groq', 'chave-teste');
+  const controller = new AbortController();
+  const promise = Boteco.chat.direct.callDirect(directPayload(), { signal: controller.signal });
+  controller.abort();
+
+  let rejectedWith = null;
+  try {
+    await promise;
+  } catch (err) {
+    rejectedWith = err;
+  }
+  assert.ok(rejectedWith, 'deveria rejeitar');
+  assert.equal(rejectedWith.name, 'AbortError');
+  assert.equal(calls.length, 1);
+});
+
+test('retry único de 429 persiste: após retry único lança erro com status 429 (sem fallback não-stream)', async () => {
+  const { Boteco, calls, sandbox } = loadClient({
+    fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
+  });
+  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+  // Evita espera real do backoff (5s) no teste.
+  sandbox.setTimeout = (fn) => { fn(); return 0; };
+
+  let rejectedWith = null;
+  try {
+    await Boteco.chat.direct.callDirect(directPayload());
+  } catch (err) {
+    rejectedWith = err;
+  }
+
+  assert.ok(rejectedWith, 'deveria rejeitar após retry único exaurir o 429');
+  assert.equal(rejectedWith.status, 429);
+  // 429 = rate limit (não erro de formato de stream): retry único no stream e SEM fallback não-stream.
+  assert.equal(calls.length, 2);
 });

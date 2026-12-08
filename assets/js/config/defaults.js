@@ -88,6 +88,48 @@
     ];
   }
 
+  function createPresets() {
+    const firstModel = Cat.ALL_MODELS[0];
+    return [
+      {
+        id: 'mesa-boteco-clasico',
+        nome: 'Boteco clássico',
+        descricao: 'João e Ana: futebol, fiado, trabalho e fofoca no balcão.',
+        agentes: [
+          { id: 'c-p1', name: 'João', gender: 'homem', skinColor: '#c68642', provider: firstModel.provider, model: firstModel.model, skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' },
+          { id: 'c-p2', name: 'Ana', gender: 'mulher', skinColor: '#f1c27d', provider: firstModel.provider, model: firstModel.model, skills: ['reclamar do trabalho', 'fofocar'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' }
+        ]
+      },
+      {
+        id: 'mesa-debate-leve',
+        nome: 'Debate leve',
+        descricao: 'Carlos e Beatriz trocando ideias sobre o dia a dia.',
+        agentes: [
+          { id: 'c-p3', name: 'Carlos', gender: 'homem', skinColor: '#8d5524', provider: firstModel.provider, model: firstModel.model, skills: ['discutir filmes', 'recomendar livro'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' },
+          { id: 'c-p4', name: 'Beatriz', gender: 'mulher', skinColor: '#5c3a21', provider: firstModel.provider, model: firstModel.model, skills: ['falar de viagens', 'cozinhar'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' }
+        ]
+      },
+      {
+        id: 'mesa-estudo',
+        nome: 'Estudo',
+        descricao: 'Diana e Eduardo focados em aprendizado e dúvidas.',
+        agentes: [
+          { id: 'c-p5', name: 'Diana', gender: 'mulher', skinColor: '#e0ac69', provider: firstModel.provider, model: firstModel.model, skills: ['tirar dúvida', 'explicar conceito'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' },
+          { id: 'c-p6', name: 'Eduardo', gender: 'homem', skinColor: '#c68642', provider: firstModel.provider, model: firstModel.model, skills: ['estratégia', 'organizar estudos'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' }
+        ]
+      },
+      {
+        id: 'mesa-zoeira',
+        nome: 'Zoeira',
+        descricao: 'Fernanda e Gustavo com piadas, causos e boa conversa.',
+        agentes: [
+          { id: 'c-p7', name: 'Fernanda', gender: 'mulher', skinColor: '#f1c27d', provider: firstModel.provider, model: firstModel.model, skills: ['contar piada', 'causo de boteco'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' },
+          { id: 'c-p8', name: 'Gustavo', gender: 'homem', skinColor: '#8d5524', provider: firstModel.provider, model: firstModel.model, skills: ['falar de futebol', 'pedir cerveja'], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none' }
+        ]
+      }
+    ];
+  }
+
   function resolveProviderModel(provider, model) {
     const allProviders = Cat.PROVIDERS || {};
     const defaultModel = Cat.ALL_MODELS[0];
@@ -187,6 +229,7 @@
     createDefaultBarman,
     createDefaultConfig,
     createSampleAgents,
+    createPresets,
     defaultSettings,
     sanitizeSettings,
     resolveProviderModel,

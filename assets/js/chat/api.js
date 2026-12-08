@@ -29,12 +29,12 @@
     };
   }
 
-  async function requestAgentReply(character, userMessage) {
+  async function requestAgentReply(character, userMessage, { signal } = {}) {
     if (!character) throw new Error('Personagem inválido');
     if (!Boteco.chat || !Boteco.chat.direct || !Boteco.chat.direct.callDirect) {
       throw new Error('Cliente direto de IA não carregado. Recarregue a página.');
     }
-    return Boteco.chat.direct.callDirect(buildPayload(character, userMessage));
+    return Boteco.chat.direct.callDirect(buildPayload(character, userMessage), { signal });
   }
 
   Boteco.chat = Boteco.chat || {};
