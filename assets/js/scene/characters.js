@@ -547,8 +547,8 @@
       const crownGrad = ctx.createRadialGradient(-16, -52, 6, 8, -34, 58);
       crownGrad.addColorStop(0, '#767f87');
       crownGrad.addColorStop(0.35, '#565e64');
-      crownGrad.addColorStop(0.72, '#34393d');
-      crownGrad.addColorStop(1, '#17191b');
+      crownGrad.addColorStop(0.72, '#3f4448');
+      crownGrad.addColorStop(1, '#232629');
       crownPath();
       ctx.fillStyle = crownGrad;
       ctx.fill();
@@ -610,21 +610,8 @@
       ctx.bezierCurveTo(-20, -26, 20, -26, 40, -20);
       ctx.stroke();
 
-      // 6) Galo (haste) + botão
-      ctx.fillStyle = '#26292c';
-      ctx.beginPath();
-      ctx.moveTo(2, -55);
-      ctx.bezierCurveTo(2, -63, 6, -68, 12, -69);
-      ctx.bezierCurveTo(13, -62, 10, -56, 6, -53);
-      ctx.closePath();
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(4, -54, 6, 3.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#141619';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(220,226,232,0.25)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      // 6) (Sem haste/botão: o oval escuro sobre a copa lia-se como uma
+      //    "bola preta" saindo da boina — removido a pedido do usuário.)
 
       // 8) Luz de contorno (só arco superior esquerdo)
       ctx.strokeStyle = 'rgba(215,222,230,0.45)';
@@ -939,7 +926,7 @@
     if (v.hasBeret) {
       const beretGrad = ctx.createLinearGradient(0, -54, 0, -16);
       beretGrad.addColorStop(0, '#565e64');
-      beretGrad.addColorStop(1, '#1c1f21');
+      beretGrad.addColorStop(1, '#232629');
       ctx.fillStyle = beretGrad;
       ctx.beginPath();
       ctx.moveTo(-28, -24);
@@ -956,10 +943,7 @@
       ctx.moveTo(-28, -24);
       ctx.quadraticCurveTo(2, -31, 40, -24);
       ctx.stroke();
-      ctx.fillStyle = '#141619';
-      ctx.beginPath();
-      ctx.ellipse(0, -52, 5, 2.4, 0, 0, Math.PI * 2);
-      ctx.fill();
+      // (sem botão/miolo em perfil — mesma remoção da vista frontal)
     }
 
     // Óculos em perfil: uma lente + haste até a orelha
@@ -1025,7 +1009,7 @@
       const backGrad = ctx.createLinearGradient(0, -64, 0, -14);
       backGrad.addColorStop(0, '#565e64');
       backGrad.addColorStop(0.55, '#34393d');
-      backGrad.addColorStop(1, '#1c1f21');
+      backGrad.addColorStop(1, '#232629');
       ctx.beginPath();
       ctx.moveTo(-47, -22);
       ctx.bezierCurveTo(-50, -40, -34, -58, -10, -62);
@@ -1044,10 +1028,6 @@
       ctx.bezierCurveTo(-44, -12, -46, -18, -45, -25);
       ctx.closePath();
       ctx.fillStyle = '#222528';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(4, -54, 6, 3.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#141619';
       ctx.fill();
       ctx.restore();
     }
@@ -1072,9 +1052,11 @@
     const t = performance.now() / 1000;
     const ph = char.phase || 0;
 
-    const headPose = poseForValue(char.headTurn || 0, char._headPose);
+    // Matias nunca vira de lado/costas — sempre de frente, independentemente
+    // de valores antigos de turn/headTurn ou de reduced-motion.
+    const headPose = char.isBarman ? 'front' : poseForValue(char.headTurn || 0, char._headPose);
     char._headPose = headPose;
-    const bodyPose = poseForValue(char.turn || 0, char._bodyPose);
+    const bodyPose = char.isBarman ? 'front' : poseForValue(char.turn || 0, char._bodyPose);
     if (bodyPose !== char._bodyPose) {
       char._bodyPoseFrom = char._bodyPose;
       char._bodyPoseTo = bodyPose;
@@ -1125,11 +1107,12 @@
 
     c.save();
     const lookCycle = Math.sin(t * 0.45 + ph * 1.7);
-    const idleLook = (lookCycle > 0.35 ? 1 : (lookCycle < -0.35 ? -1 : 0));
-    // Giro sutil (não tombar): pouco frequente.
+    // Matias não gira a cabeça de lado (só as pupilas se movem, dentro da
+    // cabeça frontal); clientes mantêm o giro sutil ocasional.
+    const idleLook = char.isBarman ? 0 : (lookCycle > 0.35 ? 1 : (lookCycle < -0.35 ? -1 : 0));
     const nod = Math.sin(t * 0.18 + ph * 0.6);
     c.translate(idleLook * 2, 0);
-    c.rotate(nod > 0.85 ? idleLook * 0.02 : 0);
+    c.rotate(!char.isBarman && nod > 0.85 ? idleLook * 0.02 : 0);
     if (headPose === 'front') drawHeadFront(char, v, t, ph);
     else if (headPose === 'profile') drawHeadProfile(char, v, t, ph);
     else drawHeadBack(v);
@@ -1146,9 +1129,8 @@
       const ph = c.phase || 0;
       let w;
       if (c.isBarman) {
-        // Matias: quase sempre de frente, às vezes perfil para o lado.
-        const cycle = Math.sin(t * 0.2 + ph * 1.1);
-        w = cycle < -0.65 ? 0.62 : 1;
+        // Matias nunca vira de lado/costas: sempre de frente ao usuário.
+        w = 1;
       } else if (speaking) {
         w = 1;
       } else {
