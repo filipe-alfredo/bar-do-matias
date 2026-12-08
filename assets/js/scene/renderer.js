@@ -291,7 +291,12 @@
     ctx.save();
     ctx.strokeStyle = '#ffd08a';
     ctx.lineWidth = Math.max(2, 3 / (vp.scale || 1));
-    ctx.strokeRect(bounds.x - 2, bounds.y - 2, bounds.w + 4, bounds.h + 4);
+    const w = bounds.w + 4;
+    const h = bounds.h + 4;
+    const radius = Math.min(w, h) / 2;
+    ctx.beginPath();
+    ctx.arc(bounds.x - 2 + w / 2, bounds.y - 2 + h / 2, radius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
