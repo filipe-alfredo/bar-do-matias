@@ -1,68 +1,24 @@
 # Roadmap de Produto — Bar do Matias
 
-> Documento vivo de produto/UX. Itens são hipóteses baseadas no estado atual do repositório (evidência de código) e devem ser validados com uso real/feedback antes de implementação.
+**Status:** `ATUALIZADO` (pós-PR #67). Somente pendências reais; fases Ollama já entregues no PR #67 (OLLAMA-1..6) não são relistadas como backlog aberto.
+**Branch/base verificada:** `develop` @ `b33b470` (`Merge PR #67`).
 
-## Base observada (evidências)
+**Registro de execução:** [`ollama-local-only-execution-plan.md`](ollama-local-only-execution-plan.md). O plano contém contexto/evidências; este roadmap lista apenas pendências priorizadas (sem duplicação), conforme `docs/README.md`.
 
-- **Produto:** bar virtual estático (HTML/CSS/Canvas + JS vanilla) com IA BYOK (`index.html`, `assets/js/*`).
-- **Proposta:** cada frequentador conversa com IA real escolhida por personagem; sem backend; chave vai direto do navegador ao provedor.
-- **Estado atual (v1.3.2):** lobby + editor (elenco/chaves/avançado), 9 provedores (`config/catalog.js`), chat direto/grupo/papo espontâneo, retry de erro, embriaguez/drinks, histórico local, cena canvas com personagens/balões/ficha, modo econômico, export/import de configuração (sem chaves), keystore criptografado (PBKDF2-SHA-256/AES-256-GCM) + “Bloquear sessão”, confirmação inline para ações destrutivas, CSP restrita + `referrer=no-referrer`, testes `node:test` (19), CI/Pages/CodeQL/dependency review/npm audit.
-- **Lacunas observadas:** sem PWA/manifest/SW, sem streaming (`chat/direct.js`), sem teste de conexão por provedor, sem copiar/regenerar/parar geração, acessibilidade de teclado limitada na cena canvas, sem indicadores visuais de modo econômico/custo na sessão, sem i18n.
+**Contexto verificado (resumo):** PR #67 entregou Ollama local-only (provider único Ollama; modelos via `GET /api/tags`; escopo A por cliente + Matias, reversível; `callDirect` com allowlist de provider/modelo/URL local, sem chave/fallback remoto; UI/lobby sem remotos; migração remoto -> Ollama com modelo vazio, sem remapeamento silencioso; painéis de chave/keystore removidos da UI com APIs preservadas e chaves antigas não apagadas; CSP `connect-src 'self' http://127.0.0.1:11434 http://localhost:11434` aprovada no contexto do PR; readiness/erros honestos; `startGame`/`init` com `catch`; SW v4). Evidência: `npm test` 104/104 local/CI; checks do PR verdes; smoke real com `llama3.1:8b` (CORS + chat 200 + rejeições remoto/modelo ausente + fallback 0). **Não verificados:** validação visual em navegador; aprovação formal A/B/C; revisão QA/a11y/responsivo independente pós-#67; release/tag/promoção para `main`; recuperação do PR #66 (cena).
 
-## Restrições
+**Regras:** não inventar donos/aprovações. `blocked` = depende de decisão/revisão externa; `proposed` = triável/executável quando destravado.
 
-- **Estático/BYOK:** sem backend para segredos; preservar CSP restrita e BYOK.
-- **Privacidade:** chaves em `sessionStorage` por padrão; localStorage/keystore só opt-in; sem telemetria por padrão.
-- **Compatibilidade:** GitHub Pages, navegador moderno, sem build obrigatório.
-- **Segurança:** não expor/logar chaves; tratar conteúdo externo/IA como dado não confiável.
-
-## Status rápido (já entregue)
-
-| Status | Item | Evidência |
-|---|---|---|
-| ✅ | Exportar/importar configuração do bar (JSON, sem chaves) | `index.html` (Avançado), `ui/configScreen.js` |
-| ✅ | Modo econômico (preset local) | `config/defaults.js`, `ui/configScreen.js` |
-| ✅ | Anti-rate-limit/backoff 429 + controle de custo básico | `chat/direct.js`, `config/constants.js` |
-| ✅ | Guia/indicadores locais de limite/custo (parcial) | `README.md`/UI de configuração (texto), contadores locais |
-| ✅ | Keystore criptografado + bloquear sessão | `keystore.js`, `storage.js`, `ui/configScreen.js` |
-| ✅ | Limpar conversa com confirmação inline | `main.js` / UI chat |
-| ✅ | Hardening de segurança (DOM/CSP/referrer/npm audit) | PR #26 / v1.3.1 |
-| ✅ | UX do modal (scrollbar estável + respiro do elenco) | PR #29 / v1.3.2 |
-
-## Backlog priorizado (produto + UX + técnico)
-
-Legenda: **Ganho** = impacto para usuário/negócio percebido (Alto/Médio/Baixo). **Esforço** = P/M/G.
-
-| Prio | ID | Oportunidade | Ganho | Esforço | Evidência / dor | Direção recomendada |
-|---|---|---|---|---|---|---|
-| **P0** | UX-01 | **Controles de conversa** (copiar, regenerar, parar/abort, editar última msg) | Alto | M | Só “Limpar conversa” e retry em erro (`chatView.js`, `chat/controller.js`) | `AbortController` por request; ações por mensagem; manter sem duplicar histórico |
-| **P0** | UX-02 | **Estado “pronto para conversar” mais claro (BYOK/onboarding)** | Alto | P | Usuário pode abrir bar sem entender chave/provedor; OVHcloud sem chave é pouco destacado (`index.html`, `lobby.js`) | Checklist curto no lobby: “1) escolha mesa 2) chave opcional (OVHcloud) 3) abrir”; CTA contextual |
-| **P0** | A11Y-01 | **Acessibilidade da cena/ficha (teclado/leitor)** | Alto | M | Cena é canvas; interações por clique (`scene/renderer.js`, `scene/overlays.js`) | Tornar botões/ficha navegáveis por teclado, foco visível, `aria-live` para status/ficha, Esc fecha |
-| **P0** | CONF-01 | **Feedback de modo econômico e limites ativos** | Médio-Alto | P | Modo econômico existe mas efeito é invisível durante o chat | Badge discreto “Modo econômico” + tooltip com o que muda (clientes/histórico/respostas) |
-| **P1** | REL-01 | **Teste de conexão/chave por provedor** | Alto | M | Falha de CORS/401/429 só aparece ao tentar conversar (`chat/direct.js`) | Botão “Testar” com chamada mínima, timeout, mensagem acionável; sem logar chave |
-| **P1** | UX-03 | **Biblioteca de presets de elenco (“Mesas prontas”)** | Médio-Alto | M | Setup manual do elenco ainda é a principal fricção | 3–5 presets locais (boteco, debate leve, estudo, zoeira) + “restaurar exemplo” já existente |
-| **P1** | UX-04 | **Melhorias de legibilidade do chat** | Médio | P-M | Mensagens sem agrupamento/ações; balões longos | Avatar/cores por personagem, agrupamento por turno, “copiar”, timestamps discretos, estado digitando melhor |
-| **P1** | REL-02 | **Streaming de respostas (com fallback)** | Médio-Alto | G | `stream:false`; percepção de lentidão em respostas longas | Streaming por provedor compatível; fallback automático; “Parar” integrado |
-| **P1** | UX-05 | **Memória de sessão por personagem (opt-in, local)** | Médio | M | Conversa longa perde contexto quando histórico é limitado | Resumo local por personagem com limite de tamanho + botão “esquecer” |
-| **P1** | PROD-01 | **PWA shell (manifest + SW)** | Médio | M | Sem manifest/SW (`index.html`) | Cache só de assets estáticos; update explícito; sem offline de IA |
-| **P2** | UX-06 | **Compartilhar mesa por link/arquivo (sem segredos)** | Médio | M | Export JSON existe, mas compartilhamento rápido não | Link com estado compactado no hash (sem chaves) ou arquivo; validação/sanitização no import |
-| **P2** | UX-07 | **Cenários/modos de mesa** | Médio | M | Rejogabilidade depende do usuário inventar contexto | Templates: happy hour, debate, aconselhamento, RPG leve (só prompt/regras) |
-| **P2** | A11Y-02 | **Passes de acessibilidade e UX mobile** | Médio-Alto | M | Modal denso, canvas/foco, alvos pequenos em alguns pontos | Auditoria WCAG AA: foco, contraste, landmarks, zoom 200%, toque 44px, reduced-motion |
-| **P2** | OBS-01 | **Observabilidade local de uso BYOK** | Médio | M | Usuário não vê consumo estimado por sessão | Contador local de req/erros/429/latência por provedor/modelo; estimativa aproximada (sem telemetria) |
-| **P2** | VIS-01 | **Personalização visual avançada** | Médio | G | Avatares simples, poucas opções | Acessórios/poses/expressões opcionais; manter performance e identidade visual |
-| **P3** | TECH-01 | **Provider local (Ollama/LM Studio) configurável** | Médio | M | Dependência de CORS/provedores externos | Endpoint OpenAI-compatible custom + teste de CORS; disclaimer local |
-| **P3** | I18N-01 | **Internacionalização (pt-BR/en)** | Baixo-Médio | M | Strings hardcoded em PT-BR | Externalizar UI strings; manter pt-BR padrão |
-| **P3** | SAFE-01 | **Guardrails/moderação configuráveis (local)** | Baixo-Médio | G | BYOK limita controle central | Políticas locais de prompt/filtro opcional; sem promessa de cobertura total |
-
-## Sequência sugerida (próximas 3 entregas)
-
-1. **UX-01 + CONF-01** — controle e confiança na conversa (alto ganho, baixo risco).
-2. **UX-02 + A11Y-01** — onboarding e acessibilidade básica (qualidade percebida).
-3. **REL-01 + UX-03** — setup BYOK mais confiável e mesa pronta para começar rápido.
-
-## Critérios de priorização
-
-- **Valor:** reduz fricção (setup/conversa) e aumenta confiança/retorno.
-- **Viabilidade:** compatível com estático/BYOK/CSP.
-- **Risco:** segurança, privacidade, custo de manutenção.
-- **Evidência:** promover P2/P3 só com feedback/uso real.
+| Prio | ID | pendência | status | owner | dep | aceite | validação |
+|---|---|---|---|---|---|---|---|
+| **P1** | `SCOPE-A-CONFIRM` | Confirmação pós-hoc do escopo de modelo: aceitar formalmente **A** (modelo local por cliente + Matias, já implementado de forma reversível) ou decidir migração para **B** (modelo global) / **C** (`name:tag` fixo). Não reabrir fallback remoto. | `blocked` | Produto + Engenharia | Decisão humana; evidência do PR #67 | Decisão A/B/C registrada; se B/C, plano de migração/reversibilidade aprovado; sem remapear modelo silenciosamente; sem fallback remoto | Revisão de decisão + `npm test`; testes de migração/sanitização se houver mudança |
+| **P1** | `RELEASE-GATE-OLLAMA` | Release gate pós-#67: revisão QA/a11y/responsivo independente, validação visual em navegador, checagem de segurança/CSP/local-only, e decisão de release/tag/promoção para `main`. Não declarar release concluído sem essas evidências. | `blocked` | Produto + QA + Segurança + Engenharia + revisão humana | `SCOPE-A-CONFIRM` (ou decisão explícita de seguir com A); validação visual; aprovação de release | Critérios de QA/a11y/responsivo/visual registrados; sem regressão de local-only/CSP/sem chaves; decisão de tag/promoção para `main` explícita | `npm test`; checklist QA/a11y/responsivo; smoke visual/manual em navegador; revisão de diff/release; não executar tag/push sem autorização |
+| **P1** | `PR66-RECOVERY` | Recuperar PR #66 (cena) separadamente da trilha Ollama: retomar achados P0/P1 reprovados por QA e reconciliar estado local/remoto conforme evidência atual. Não misturar com release Ollama. | `blocked` | Cena + QA + revisão humana | Evidência atual do PR #66; reprovação QA P0/P1; decisão humana | Achados P0/P1 de cena fechados com evidência; sem regressão visual/cena; sem mudanças não relacionadas | `npm test`; rerun do checklist/QA de cena; `git diff --check`; revisão humana |
+| **P1** | `VISUAL-VALIDATION` | Validação visual em navegador do estado pós-#67 (lobby/chat/configuração, estados Ollama, responsivo) para confirmar ausência de regressão perceptível. | `proposed` | QA + Engenharia | Build/ambiente local estático; Ollama local disponível para smoke manual quando aplicável | Evidência visual registrada (pass/fail) para fluxos principais e estados de erro/offline/modelo ausente; issues abertas se houver regressão | Smoke manual em navegador; `npm test` (já verde) como suporte; sem claim de QA completa sem execução |
+| **P2** | `RSG-001` | Pendência original preservada (escopo não revalidado neste checkpoint). Re-triar escopo/critério antes de implementar. | `proposed` | Produto + Engenharia + QA | Re-triagem com produto; checar sobreposição com PR66/VISUAL-VALIDATION | Escopo atual verificado, critério de aceite escrito e dependências confirmadas; sem assumir entrega | Critério funcional definido pelo dono do produto; validação manual/automação conforme escopo |
+| **P2** | `VIS-01` | Personalização visual avançada (avatares/acessórios/poses/expressões opcionais) preservada como pendência original; não implementada. | `proposed` | Cena + Produto + QA | `PR66-RECOVERY`; `VISUAL-VALIDATION`; decisão de escopo | Escopo visual aprovado; performance/identidade preservadas; sem impacto na trilha local-only | `npm test`; QA visual/responsivo; revisão humana de cena |
+| **P2** | `VISUAL-REFINEMENTS-P2` | Refinamentos visuais P2 preservados (não verificados como entregues). | `proposed` | Cena + QA | `PR66-RECOVERY`; `VISUAL-VALIDATION`; triagem humana | Lista de refinamentos com aceite objetivo e evidência antes/depois | QA visual; `npm test`; `git diff --check` quando houver implementação |
+| **P3** | `TECH-01` | Decidir tratamento de “Provider local (Ollama/LM Studio) configurável” (pendência original). O estado atual é Ollama local-only; LM Studio exigiria nova decisão, allowlist/CSP/testes e aprovação. | `proposed` | Produto + Engenharia + Segurança | `SCOPE-A-CONFIRM`; revisão de segurança | Decisão registrada: manter Ollama-only ou abrir LM Studio com escopo controlado; sem ampliar superfície sem aprovação | Revisão técnica + atualização de testes/allowlist/CSP só com aprovação humana |
+| **P3** | `PR63` | PR #63 fechado sem merge: re-triar se ainda há pendência válida separada de cena; não tratar fechamento como entrega nem como pendência automática. | `proposed` | Cena + QA + revisão humana | `PR66-RECOVERY`; triagem humana | Decisão explícita: recuperar, substituir ou descartar com justificativa | Revisão de histórico/issue/PR; sem merge/push sem aprovação |
+| **P3** | `I18N-01` | Internacionalização pt-BR/en (pendência original). UI atual permanece pt-BR; não assumir suporte en. | `proposed` | Produto + Engenharia + QA | Estabilização de copy pós-Ollama; decisão de escopo/idiomas | Escopo i18n aprovado; strings externalizadas; pt-BR padrão preservado | `npm test`; revisão de UI pt-BR/en; checklist de regressão |
+| **P3** | `SAFE-01` | Guardrails/moderação local configurável (pendência original). Não confundir com allowlist/restrições locais já entregues no #67. | `proposed` | Segurança + Produto + Engenharia + QA | Definição de política local; revisão de UX | Política/controles aprovados; limites e mensagens claros; sem promessa de cobertura total | Testes de prompt/política propostos; `npm test`; revisão de segurança |
