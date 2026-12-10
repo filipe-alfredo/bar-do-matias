@@ -99,7 +99,7 @@
 
     let targets = [];
     if (drinkToAll) {
-      targets = people.slice();
+      targets = list.slice();
     } else {
       targets = findPeopleByExactName(people, normalizedText);
       if (!targets.length && !matiasTarget && !allTarget) {

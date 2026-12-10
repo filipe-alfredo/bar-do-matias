@@ -86,10 +86,11 @@ test('pedido direto incrementa a embriaguez do cliente citado', () => {
   assert.equal(chars[1].drunk, 5);
 });
 
-test('rodada para todos incrementa os clientes', () => {
+test('rodada para todos incrementa todo mundo, inclusive o Matias', () => {
   const chars = createCharacters();
   const event = drinks.applyDrinkOrder('uma rodada para todos', 'todos', chars);
   assert.ok(event);
+  assert.equal(chars[0].drunk, 5);
   assert.equal(chars[1].drunk, 5);
 });
 
