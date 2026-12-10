@@ -65,11 +65,11 @@ test('editor modal: backdrop não fecha o editor (sem data-close-editor)', () =>
   assert.equal(closeCount, 2, 'apenas X e "Fechar" devem fechar o editor');
 });
 
-test('saveConfiguration: fecha o editor quando a persistência tem sucesso', () => {
+test('saveConfiguration: mantém o editor aberto quando a persistência tem sucesso', () => {
   const { Boteco, calls } = loadConfigScreen(true);
   const result = Boteco.ui.configScreen.saveConfiguration();
   assert.equal(result, true);
-  assert.equal(calls.closeEditor, 1);
+  assert.equal(calls.closeEditor, 0, 'Salvar não deve fechar o editor');
 });
 
 test('saveConfiguration: mantém o editor aberto quando a persistência falha', () => {
