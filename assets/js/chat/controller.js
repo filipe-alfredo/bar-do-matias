@@ -198,6 +198,7 @@
       if (ownController) abortController = null;
     }
     if (!failed) s.lastFailedRequest = null;
+    await drainPending();
   }
 
   // Regenera qualquer mensagem do assistente: reenvia a última mensagem do usuário
@@ -235,6 +236,28 @@
     if (input) input.focus();
   }
 
+  function clearPending() {
+    const s = getState();
+    if (s) s.pendingUserMessage = null;
+    if (view && view.setPendingMessage) view.setPendingMessage(false);
+  }
+
+  async function drainPending() {
+    const s = getState();
+    const pending = s && s.pendingUserMessage;
+    if (!pending || !pending.message) return;
+    if (s.isSendingMessage) return;
+    s.pendingUserMessage = null;
+    if (view && view.setPendingMessage) view.setPendingMessage(false);
+    s.lastFailedRequest = null;
+    recordMessage('user', C.NAMES.USER, pending.message, null);
+    if (drinks && drinks.applyDrinkOrder) {
+      const event = drinks.applyDrinkOrder(pending.message, pending.targetId, s.activeCharacters);
+      if (event && event.message) recordMessage('system', C.NAMES.BOTECO, event.message, null);
+    }
+    return dispatch(pending.message, pending.targetId);
+  }
+
   async function sendMessage() {
     const s = getState();
     if (!s) return;
@@ -251,7 +274,6 @@
         if (Boteco.chat.auto.setAutoCount) Boteco.chat.auto.setAutoCount(autoState.count || 0);
       }
     } catch (_) {}
-    if (s.isSendingMessage) return;
     const input = document.getElementById('chat-input');
     const msg = input ? input.value.trim() : '';
     if (!msg) return;
@@ -259,6 +281,18 @@
     const chars = Array.isArray(s.activeCharacters) ? s.activeCharacters : [];
     const mentioned = mentions && mentions.parseTargets ? mentions.parseTargets(msg, chars) : [];
     const targetId = mentioned.length ? mentioned : C.TARGETS.ALL;
+    if (s.isSendingMessage) {
+      // Já existe envio em andamento: aceita 1 mensagem pendente em fila.
+      if (s.pendingUserMessage) return;
+      s.pendingUserMessage = { message: msg, targetId: targetId };
+      if (input) {
+        input.value = '';
+        if (input.__mentionAutocomplete && input.__mentionAutocomplete.refresh) input.__mentionAutocomplete.refresh();
+        else if (typeof Event === 'function') input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (view && view.setPendingMessage) view.setPendingMessage(true);
+      return;
+    }
     if (input) {
       input.value = '';
       if (input.__mentionAutocomplete && input.__mentionAutocomplete.refresh) input.__mentionAutocomplete.refresh();

@@ -287,14 +287,29 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     isGenerating = !!active;
     const btn = document.getElementById('btn-send');
     if (btn) {
-      // O botão é só ícone: nunca troca o conteúdo, apenas estado/ARIA.
-      btn.disabled = !!active;
+      // Permite enfileirar 1 mensagem enquanto gera; bloqueio total só quando já há pendente.
+      const pending = Boolean(Boteco.state && Boteco.state.pendingUserMessage);
+      btn.disabled = !!active && pending;
       btn.classList.toggle('is-sending', !!active);
       btn.setAttribute('aria-busy', active ? 'true' : 'false');
-      btn.setAttribute('aria-label', active ? 'Enviando mensagem' : 'Enviar mensagem');
+      btn.setAttribute('aria-label', active ? (pending ? 'Mensagem na fila' : 'Enviar mensagem (vai para a fila)') : 'Enviar mensagem');
     }
     const log = getLogEl();
     if (log) log.setAttribute('aria-busy', active ? 'true' : 'false');
+  }
+
+  function setPendingMessage(active) {
+    const btn = document.getElementById('btn-send');
+    const input = document.getElementById('chat-input');
+    const pending = !!active;
+    if (btn) {
+      btn.disabled = pending;
+      btn.setAttribute('aria-label', pending ? 'Mensagem na fila' : (isGenerating ? 'Enviar mensagem (vai para a fila)' : 'Enviar mensagem'));
+    }
+    if (input) {
+      input.disabled = pending;
+      input.placeholder = pending ? 'Mensagem na fila — aguarde a resposta atual…' : 'Digite sua mensagem… Ex: @Matias, me desce uma gelada!';
+    }
   }
 
   function focusInput() {
@@ -308,6 +323,7 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     showTyping,
     removeTyping,
     setSending,
+    setPendingMessage,
     focusInput,
     clearEmpty,
     setStatus,

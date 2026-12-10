@@ -58,6 +58,8 @@
           return;
         }
         resetClear();
+        if (state) state.pendingUserMessage = null;
+        if (chatView && chatView.setPendingMessage) chatView.setPendingMessage(false);
         if (history && history.clear) history.clear(); else if (state) { state.conversationHistory = []; if (storage && storage.clearHistory) storage.clearHistory(); if (chatView && chatView.renderConversation) chatView.renderConversation([]); }
         if (Array.isArray(state && state.activeCharacters)) {
           state.activeCharacters.forEach(c => { c.currentMessage = null; c.messageTimeout = 0; });
