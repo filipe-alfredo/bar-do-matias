@@ -744,6 +744,9 @@
       button.textContent = '✓ Salvo';
       setTimeout(() => { button.textContent = oldText; }, C.TIMING.SAVE_FEEDBACK_MS);
     }
+    if (Boteco.ui && Boteco.ui.lobby && Boteco.ui.lobby.closeEditor) {
+      Boteco.ui.lobby.closeEditor();
+    }
     return true;
   }
 
