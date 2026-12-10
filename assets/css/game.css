@@ -189,17 +189,6 @@ canvas.is-hovering {
   gap: 6px;
   flex: 0 0 auto;
 }
-.chat-controls > label {
-  color: var(--cream-dim);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-#target-select {
-  min-height: 40px;
-  font-size: 0.86rem;
-  background-color: rgba(0, 0, 0, 0.24);
-}
 .chat-actions {
   display: flex;
   align-items: center;
@@ -533,7 +522,19 @@ canvas.is-hovering {
   }
 }
 
+.mention-hint {
+  flex: 0 0 auto;
+  margin: 0;
+  padding-left: 2px;
+  color: var(--cream-faint);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  min-height: 1em;
+}
+
 .chat-input-area {
+  position: relative;
   display: flex;
   align-items: stretch;
   gap: 9px;
@@ -542,8 +543,8 @@ canvas.is-hovering {
 #chat-input {
   flex: 1;
   min-width: 0;
-  min-height: 58px;
-  max-height: 130px;
+  min-height: 88px;
+  max-height: 200px;
   padding: 10px 12px;
   resize: none;
   border: 1px solid rgba(255, 207, 139, 0.18);
@@ -564,22 +565,61 @@ canvas.is-hovering {
 }
 #btn-send {
   flex: 0 0 auto;
-  min-width: 92px;
-  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
   border: 1px solid rgba(255, 230, 190, 0.5);
   border-radius: 14px;
   background: linear-gradient(135deg, #ffe0ad, #e79b4d);
   color: #241307;
-  font-family: var(--font-ui);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   box-shadow: 0 8px 22px rgba(255, 159, 67, 0.16);
   transition: transform 150ms ease, filter 150ms ease;
 }
+#btn-send svg { display: block; }
 #btn-send:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+#btn-send:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(140, 224, 206, 0.45);
+}
+#btn-send.is-sending { cursor: progress; }
 #btn-send:disabled { opacity: 0.55; cursor: wait; transform: none; }
+
+.mention-popup {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 25;
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  border: 1px solid rgba(255, 207, 139, 0.35);
+  border-radius: 12px;
+  background: rgba(10, 24, 19, 0.98);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+}
+.mention-popup[hidden] { display: none; }
+.mention-option {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--cream);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mention-option.is-active,
+.mention-option:hover {
+  background: rgba(140, 224, 206, 0.16);
+  color: #ffe3b4;
+}
 
 @keyframes message-in {
   from { opacity: 0; transform: translateY(5px); }
@@ -647,8 +687,8 @@ canvas.is-hovering {
   #game-screen.chat-collapsed .chat-title { font-size: 1.15rem; }
   .conversation-log { min-height: 80px; }
   .message-row { max-width: 94%; }
-  #chat-input { min-height: 56px; }
-  #btn-send { min-width: 78px; padding: 0 12px; font-size: 0.68rem; }
+  #btn-send { width: 40px; min-width: 40px; height: 40px; }
+  .mention-option { min-height: 40px; }
   /* A placa ocupa o topo da cena; o chip sairia por cima dela. */
   .scene-chip { display: none; }
 }
@@ -657,7 +697,7 @@ canvas.is-hovering {
   #chat-interface { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); }
   .chat-header-actions .btn { min-height: 36px; padding: 7px 10px; font-size: 0.7rem; }
   .chat-title { font-size: 1.25rem; }
-  #btn-send { min-width: 70px; }
+  #chat-input { min-height: 84px; }
   .scene-chip { top: 10px; left: 10px; font-size: 0.6rem; }
 }
 

@@ -16,8 +16,7 @@ function loadController() {
   const renders = [];
   let calls = 0;
   const input = { value: 'oi' };
-  const select = { value: 'c1' };
-  const elements = { 'chat-input': input, 'target-select': select };
+  const elements = { 'chat-input': input };
 
   const sandbox = {
     console,
@@ -76,6 +75,7 @@ function loadController() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/js/chat/history.js'), 'utf8'), sandbox, { filename: 'history.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/js/chat/mentions.js'), 'utf8'), sandbox, { filename: 'mentions.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/js/chat/controller.js'), 'utf8'), sandbox, { filename: 'controller.js' });
   return { Boteco: sandbox.Boteco, state, renders };
 }
@@ -91,7 +91,8 @@ test('erro de IA oferece retry sem duplicar a mensagem do usuário', async () =>
   assert.equal(users.length, 1);
   assert.equal(failures.length, 1);
   assert.equal(state.lastFailedRequest.message, 'oi');
-  assert.equal(state.lastFailedRequest.targetId, 'c1');
+  // Sem menção o alvo é "todos" (o antigo #target-select saiu do DOM).
+  assert.equal(state.lastFailedRequest.targetId, 'todos');
 
   await controller.retryLast();
 

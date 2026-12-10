@@ -285,9 +285,11 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     isGenerating = !!active;
     const btn = document.getElementById('btn-send');
     if (btn) {
+      // O botão é só ícone: nunca troca o conteúdo, apenas estado/ARIA.
       btn.disabled = !!active;
-      btn.textContent = active ? 'CONVERSANDO…' : 'ENVIAR';
+      btn.classList.toggle('is-sending', !!active);
       btn.setAttribute('aria-busy', active ? 'true' : 'false');
+      btn.setAttribute('aria-label', active ? 'Enviando mensagem' : 'Enviar mensagem');
     }
     const log = getLogEl();
     if (log) log.setAttribute('aria-busy', active ? 'true' : 'false');

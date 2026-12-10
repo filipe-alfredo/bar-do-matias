@@ -16,7 +16,7 @@
   const catalog = Boteco.catalog;
   const random = Boteco.random;
   const color = Boteco.color;
-  const text = Boteco.text;
+  const mentions = Boteco.chat && Boteco.chat.mentions;
 
   function bindChat() {
     const btnSend = document.getElementById('btn-send');
@@ -24,7 +24,13 @@
     const clear = document.getElementById('btn-clear-chat');
     if (btnSend && controller && controller.sendMessage) btnSend.addEventListener('click', controller.sendMessage);
     if (input) {
+      // Registra o autocomplete antes do Enter para que o listbox possa
+      // consumir a tecla (defaultPrevented) e o Enter não envie a mensagem.
+      if (mentions && mentions.bindAutocomplete) {
+        mentions.bindAutocomplete(input, () => (state && Array.isArray(state.activeCharacters) ? state.activeCharacters : []));
+      }
       input.addEventListener('keydown', (e) => {
+        if (e.defaultPrevented) return;
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
           if (controller && controller.sendMessage) controller.sendMessage();
@@ -377,16 +383,9 @@
         messageTimeout: 0
       });
     });
-    const select = document.getElementById('target-select');
-    if (select) {
-      let options = `<option value="todos">Todos no Bar</option><option value="matias">Matias (Barman)</option>`;
-      (config.agents || []).forEach((a, ai) => {
-        const disp = (a.name && String(a.name).trim()) || ('Cliente ' + (ai + 1));
-        const esc = text && text.escapeHTML ? text.escapeHTML(disp) : disp;
-        options += `<option value="${text && text.escapeHTML ? text.escapeHTML(a.id) : a.id}">${esc}</option>`;
-      });
-      select.innerHTML = options;
-    }
+    // Recalcula o indicador de alvo quando o elenco fica ativo.
+    const chatInput = document.getElementById('chat-input');
+    if (chatInput && chatInput.__mentionAutocomplete) chatInput.__mentionAutocomplete.refresh();
     if (auto && auto.schedule) await auto.schedule();
     if (renderer && renderer.start) await renderer.start();
     return true;
