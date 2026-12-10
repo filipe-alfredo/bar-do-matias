@@ -198,7 +198,7 @@ test('grupo: fila serial (sem fetch paralelo) e teto de 2 falas espontâneas', a
 
   await Boteco.chat.group.run('oi gente');
 
-  const spontaneous = prompts.filter(p => /Conversa no bar/.test(p.prompt));
+  const spontaneous = prompts.filter(p => /Tópico da mesa:|Conversa no bar/.test(p.prompt));
   assert.equal(stats().maxActive, 1);
   assert.equal(spontaneous.length, 2);
   assert.ok(messages.filter(m => m.role === 'assistant').length >= 4);
@@ -207,7 +207,7 @@ test('grupo: fila serial (sem fetch paralelo) e teto de 2 falas espontâneas', a
 test('grupo: 429 em fala espontânea é silencioso (sem erro na UI)', async () => {
   const { Boteco, messages } = loadGroupAuto({
     apiImpl: async (character, prompt) => {
-      if (/Conversa no bar/.test(prompt)) {
+      if (/Tópico da mesa:|Conversa no bar/.test(prompt)) {
         const err = new Error('rate limited');
         err.status = 429;
         throw err;

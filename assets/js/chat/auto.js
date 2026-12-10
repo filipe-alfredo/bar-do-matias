@@ -125,7 +125,7 @@
       'ELENCO (use apenas ids deste elenco):\n' + rosterText + '\n\n' +
       'CONTEXTO RECENTE (do mais antigo ao mais recente):\n' + last + '\n\n' +
       'DECIDA o próximo turno da conversa. Regras:\n' +
-      '- Escolha quem fala agora (speaker_id) e escreva a fala dele(a) (text), em português brasileiro, 1 a 3 frases, natural de boteco.\n' +
+      '- Escolha quem fala agora (speaker_id) e escreva a fala dele(a) (text), em português brasileiro, 1 a 3 frases.\n' +
       '- A decisão de quem fala, o conteúdo, a opinião e o rumo são seus (da IA). Não repita falas.\n' +
       '- action="fala" para continuar/reagir; action="encerra_assunto" para encerrar o assunto atual com naturalidade; action="propoe_novo_assunto" para puxar um assunto novo de forma orgânica.\n' +
       '- Se o assunto anterior parece ter encerrado naturalmente, proponha um novo assunto em text (action "propoe_novo_assunto").\n' +

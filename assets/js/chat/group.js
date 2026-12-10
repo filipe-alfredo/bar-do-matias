@@ -221,7 +221,7 @@
         spontaneousAttempts += 1;
 
         const otherNames = participants.filter(p => p.id !== nextSpeaker.id).map(p => p.name).join(', ');
-        const contextPrompt = `Conversa no bar. Tópico inicial: "${s.group.topic}".\nPessoas na conversa: ${otherNames || "outros clientes"}.\nÚltimas falas: ${recentDialogue || "ninguém falou ainda"}.\nVocê é ${nextSpeaker.name}. Reaja naturalmente ao que foi dito: concorde, discorde, pergunte algo, conte um causo ou faça um comentário. Chame alguém pelo nome se fizer sentido. Responda em 1 a 3 frases curtas, em português brasileiro, com jeito de conversa de bar.`;
+        const contextPrompt = `Tópico da mesa: "${s.group.topic}".\nPessoas na conversa: ${otherNames || "outros clientes"}.\nÚltimas falas: ${recentDialogue || "ninguém falou ainda"}.\nVocê é ${nextSpeaker.name}. Responda ao que acabou de acontecer na conversa, em 1 a 3 frases curtas, em português brasileiro.`;
 
         let spoke = false;
         try {
