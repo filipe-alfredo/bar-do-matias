@@ -42,6 +42,7 @@ function loadClient(options = {}) {
     clearTimeout,
     AbortController,
     TextDecoder,
+    URL,
     URLSearchParams,
     location,
     sessionStorage: session,
@@ -80,8 +81,8 @@ function sseBody(chunks) {
 
 function directPayload(overrides = {}) {
   return {
-    provider: 'Groq',
-    model: 'openai/gpt-oss-20b',
+    provider: 'Ollama',
+    model: 'llama3.1:8b',
     message: 'oi',
     agent: { id: 'c1', personality: 'Você é João.' },
     history: [],
@@ -90,54 +91,51 @@ function directPayload(overrides = {}) {
   };
 }
 
-test('catálogo contém apenas provedores chamáveis pelo navegador', () => {
+function setOllamaModelsOn(Boteco, models = ['llama3.1:8b']) {
+  Boteco.catalog.PROVIDERS.Ollama = models.slice();
+  Boteco.catalog.ALL_MODELS.length = 0;
+  models.forEach(model => Boteco.catalog.ALL_MODELS.push({ provider: 'Ollama', model, label: `Ollama: ${model}`, shortLabel: model }));
+  Boteco.catalog.MODEL_SHORT_NAMES.clear();
+  models.forEach(model => Boteco.catalog.MODEL_SHORT_NAMES.set(model, model));
+}
+
+test('catálogo renderiza somente Ollama; definições remotas legadas ficam inertes', () => {
   const { Boteco } = loadClient();
-  const names = Object.keys(Boteco.catalog.PROVIDER_CATALOG).sort();
-  const supported = Array.from(Boteco.catalog.browserProviders(), ([name]) => name).sort();
-
-  assert.deepEqual(names, [
-    'Cohere',
-    'Gemini',
-    'Groq',
-    'HuggingFace',
-    'Mistral',
-    'OVHcloud',
-    'OpenAI',
-    'OpenRouter',
-    'Requesty'
-  ]);
-  assert.deepEqual(supported, names);
-
-  for (const removed of ['Cloudflare', 'SambaNova', 'Cerebras', 'ZAI', 'Ollama']) {
-    assert.equal(Boteco.catalog.PROVIDER_CATALOG[removed], undefined, removed);
-  }
+  const supported = Array.from(Boteco.catalog.browserProviders(), ([name]) => name);
+  assert.deepEqual(supported, ['Ollama']);
+  assert.deepEqual(Object.keys(Boteco.catalog.PROVIDERS), ['Ollama']);
+  assert.equal(Boteco.catalog.PROVIDER_CATALOG.Ollama.direct.url, Boteco.catalog.OLLAMA_CHAT_URL);
+  // Remote definitions may remain in source for reversibility, but are not renderable/callable.
+  assert.ok(Boteco.catalog.PROVIDER_CATALOG.Gemini, 'legacy remote source retained inert');
+  assert.ok(Boteco.catalog.PROVIDER_CATALOG.OpenAI, 'legacy remote source retained inert');
+  assert.equal(Boteco.catalog.PROVIDER_CATALOG.OpenAI.models.some(m => m.id === 'gpt-4o'), true);
 });
 
-test('catálogo expõe capability de streaming por provedor', () => {
+test('catálogo expõe somente Ollama local com streaming', () => {
   const { Boteco } = loadClient();
   const { supportsStreaming } = Boteco.catalog;
-  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.Gemini), true);
-  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.Groq), true);
-  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.OpenAI), true);
-  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.OVHcloud), true);
-  assert.equal(supportsStreaming({ direct: { format: 'openai', url: 'https://exemplo.com/v1/chat/completions' } }), false);
-  assert.equal(supportsStreaming({ direct: { format: 'openai', url: 'https://exemplo.com/v1/chat/completions', streaming: false } }), false);
-  assert.equal(supportsStreaming({ direct: { format: 'gemini', base: 'https://exemplo.com/' } }), false);
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.Ollama), true);
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.Gemini), false);
+  assert.equal(supportsStreaming(Boteco.catalog.PROVIDER_CATALOG.OpenAI), false);
+  assert.equal(supportsStreaming({ direct: { format: 'openai', url: 'https://exemplo.com/v1/chat/completions', streaming: true } }), false);
+  assert.equal(supportsStreaming({ direct: { format: 'openai', url: Boteco.catalog.OLLAMA_CHAT_URL, streaming: false } }), false);
   assert.equal(supportsStreaming(null), false);
 });
 
-test('cada provedor direto declara formato, endpoint e variável de chave', () => {
+test('Ollama local declara endpoint exato sem chave remota', () => {
   const { Boteco } = loadClient();
-  for (const [name, info] of Boteco.catalog.browserProviders()) {
-    assert.ok(info.direct, `${name} sem direct`);
-    assert.ok(['openai', 'gemini'].includes(info.direct.format), `${name} format`);
-    assert.ok(info.direct.keyEnv, `${name} keyEnv`);
-    if (info.direct.format === 'gemini') {
-      assert.match(info.direct.base, /^https:\/\//, name);
-    } else {
-      assert.match(info.direct.url, /^https:\/\//, name);
-    }
-  }
+  const [[name, info]] = Boteco.catalog.browserProviders();
+  assert.equal(name, 'Ollama');
+  assert.equal(info.direct.format, 'openai');
+  assert.equal(info.direct.url, Boteco.catalog.OLLAMA_CHAT_URL);
+  assert.equal(info.direct.keyEnv, undefined);
+  assert.equal(info.direct.keyOptional, undefined);
+  assert.equal(info.direct.base, undefined);
+  assert.equal(Boteco.catalog.OLLAMA_PROVIDER, 'Ollama');
+  assert.equal(Boteco.catalog.OLLAMA_URL, 'http://127.0.0.1:11434');
+  assert.equal(Boteco.catalog.OLLAMA_CHAT_URL, 'http://127.0.0.1:11434/v1/chat/completions');
+  assert.equal(Boteco.catalog.OLLAMA_TAGS_URL, 'http://127.0.0.1:11434/api/tags');
+  assert.equal(typeof Boteco.catalog.refreshOllamaModels, 'function');
 });
 
 test('prompt direto mantém personalidade, elenco e histórico', () => {
@@ -160,8 +158,8 @@ test('prompt direto mantém personalidade, elenco e histórico', () => {
   assert.equal(history[0].content, 'm12');
 });
 
-test('chamada direta OpenAI-compatible usa chave e formato esperado', async () => {
-  const { Boteco, calls } = loadClient({
+test('chamada direta Ollama local monta URL, Content-Type, max_tokens, stream e messages', async () => {
+  const { Boteco, calls, session, local } = loadClient({
     fetchImpl: async () => ({
       ok: true,
       status: 200,
@@ -171,34 +169,50 @@ test('chamada direta OpenAI-compatible usa chave e formato esperado', async () =
       ])
     })
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+  setOllamaModelsOn(Boteco);
+  // Chaves remotas salvas não podem influenciar nem ser lidas.
+  session.setItem('botecoMatiasProviderKeys', JSON.stringify({ Gemini: 'remote-secret-sentinel', Ollama: 'must-not-be-read' }));
+  local.setItem('botecoMatiasProviderKeys', JSON.stringify({ OpenAI: 'remote-local-sentinel' }));
 
   const reply = await Boteco.chat.direct.callDirect(directPayload({
-    history: [{ role: 'user', content: 'antes', name: 'Você' }]
+    history: [{ role: 'user', content: 'antes', name: 'Você' }],
+    fallbackProviders: [{ provider: 'OpenAI', model: 'gpt-4o' }],
+    apiKey: 'must-not-leak',
+    baseURL: 'https://example.invalid'
   }));
 
   assert.equal(reply, 'olá');
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].url, 'https://api.groq.com/openai/v1/chat/completions');
-  assert.equal(calls[0].init.headers.Authorization, 'Bearer chave-teste');
+  assert.equal(calls[0].url, Boteco.catalog.OLLAMA_CHAT_URL);
+  assert.equal(calls[0].url, 'http://127.0.0.1:11434/v1/chat/completions');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0].init.headers)), { 'Content-Type': 'application/json' });
+  assert.equal(calls[0].init.headers.Authorization, undefined);
+  assert.equal(calls[0].init.headers['x-goog-api-key'], undefined);
+  assert.equal(calls[0].init.headers.apiKey, undefined);
 
   const body = JSON.parse(calls[0].init.body);
-  assert.equal(body.model, 'openai/gpt-oss-20b');
+  assert.equal(body.model, 'llama3.1:8b');
+  assert.equal(body.max_tokens, 140);
+  assert.equal(body.stream, true);
+  assert.ok(Array.isArray(body.messages));
   assert.equal(body.messages[0].role, 'system');
   assert.equal(body.messages[body.messages.length - 1].content, 'oi');
-  assert.equal(body.stream, true);
+  assert.equal(body.tools, undefined);
+  assert.equal(body.tool_choice, undefined);
+  assert.equal(body.apiKey, undefined);
+  assert.equal(body.baseURL, undefined);
 });
 
-test('falha no stream cai em non-stream', async () => {
+test('falha no stream cai em non-stream somente no Ollama local', async () => {
   const { Boteco, calls } = loadClient({
-    fetchImpl: async (url, init) => {
-      if (calls.length === 0) {
+    fetchImpl: async () => {
+      if (calls.length === 1) {
         return { ok: false, status: 500, json: async () => ({}) };
       }
       return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'resposta via fallback' } }] }) };
     }
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+  setOllamaModelsOn(Boteco);
 
   const reply = await Boteco.chat.direct.callDirect(directPayload());
 
@@ -208,82 +222,52 @@ test('falha no stream cai em non-stream', async () => {
   assert.equal(JSON.parse(calls[1].init.body).stream, false);
 });
 
-test('chamada direta Gemini monta URL, header e contents', async () => {
-  const { Boteco, calls } = loadClient({
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      body: sseBody([
-        'data: {"candidates":[{"content":{"parts":[{"text":"oi"},{"text":"!"}]}}]}\n\n',
-        'data: [DONE]\n\n'
-      ])
-    })
-  });
-  assert.equal(Boteco.storage.saveProviderKey('Gemini', 'gemini-teste'), true);
-
-  const reply = await Boteco.chat.direct.callDirect(directPayload({
-    provider: 'Gemini',
-    model: 'gemini-2.5-flash',
-    message: 'e aí',
-    agent: { id: 'm', personality: 'Você é Matias.' },
-    cast: []
-  }));
-
-  assert.equal(reply, 'oi!');
-  assert.match(calls[0].url, /gemini-2\.5-flash:streamGenerateContent\?alt=sse$/);
-  assert.equal(calls[0].init.headers['x-goog-api-key'], 'gemini-teste');
-
-  const body = JSON.parse(calls[0].init.body);
-  assert.match(body.systemInstruction.parts[0].text, /Você é Matias/);
-  assert.equal(body.contents[body.contents.length - 1].role, 'user');
-});
-
-test('OVHcloud funciona sem chave e sem header Authorization', async () => {
-  const { Boteco, calls } = loadClient({
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      body: sseBody([
-        'data: {"choices":[{"delta":{"content":"resposta"}}]}\n\n',
-        'data: [DONE]\n\n'
-      ])
-    })
-  });
-  const reply = await Boteco.chat.direct.callDirect(directPayload({
-    provider: 'OVHcloud',
-    model: 'gpt-oss-20b',
-    agent: { id: 'c1', personality: 'Você é João.' }
-  }));
-
-  assert.equal(reply, 'resposta');
-  assert.equal(calls[0].init.headers.Authorization, undefined);
-});
-
-test('falha com mensagem clara sem chave ou com provedor fora do catálogo', async () => {
-  const { Boteco, calls } = loadClient();
+test('provedor remoto + modelo remoto são rejeitados antes de fetch e leitura de chave', async () => {
+  const { Boteco, calls, session, local } = loadClient();
+  const keyReads = [];
+  session.setItem('botecoMatiasProviderKeys', JSON.stringify({ Gemini: 'remote-secret-sentinel' }));
+  local.setItem('botecoMatiasProviderKeys', JSON.stringify({ OpenAI: 'remote-local-sentinel' }));
+  const originalGetProviderKey = Boteco.storage.getProviderKey;
+  const originalLoadProviderKeys = Boteco.storage.loadProviderKeys;
+  Boteco.storage.getProviderKey = provider => { keyReads.push(provider); return 'must-not-read'; };
+  Boteco.storage.loadProviderKeys = () => { keyReads.push('*'); return { Gemini: 'must-not-read' }; };
 
   await assert.rejects(
-    () => Boteco.chat.direct.callDirect(directPayload({
-      provider: 'Gemini',
-      model: 'gemini-2.5-flash',
-      agent: { id: 'm', personality: '' }
-    })),
-    /Sem chave para Google Gemini/
+    () => Boteco.chat.direct.callDirect(directPayload({ provider: 'Gemini', model: 'gemini-2.5-flash' })),
+    /somente Ollama local/
   );
-
   await assert.rejects(
-    () => Boteco.chat.direct.callDirect(directPayload({
-      provider: 'Cloudflare',
-      model: '@cf/openai/gpt-oss-120b',
-      agent: { id: 'm', personality: '' }
-    })),
-    /não existe no catálogo/
+    () => Boteco.chat.direct.callDirect(directPayload({ provider: 'OpenAI', model: 'gpt-4o', apiKey: 'must-not-leak' })),
+    /somente Ollama local/
+  );
+  await assert.rejects(
+    () => Boteco.chat.direct.callDirect(directPayload({ provider: 'Cloudflare', model: '@cf/openai/gpt-oss-120b' })),
+    /somente Ollama local/
   );
 
+  Boteco.storage.getProviderKey = originalGetProviderKey;
+  Boteco.storage.loadProviderKeys = originalLoadProviderKeys;
   assert.equal(calls.length, 0);
+  assert.deepEqual(keyReads, []);
+  assert.equal(session.getItem('botecoMatiasProviderKeys').includes('remote-secret-sentinel'), true);
+  assert.equal(local.getItem('botecoMatiasProviderKeys').includes('remote-local-sentinel'), true);
 });
 
-test('erro de rede ou CORS vira mensagem acionável', async () => {
+test('Ollama + modelo local não instalado é rejeitado sem fetch nem troca silenciosa', async () => {
+  const { Boteco, calls } = loadClient();
+  setOllamaModelsOn(Boteco, ['llama3.1:8b']);
+  // refresh deve confirmar /api/tags e não inventar modelo; aqui recusa remota acontece antes de fetch remoto.
+  await assert.rejects(
+    () => Boteco.chat.direct.callDirect(directPayload({ provider: 'Ollama', model: 'not-installed:latest' })),
+    /não está instalado|não respondeu|nenhum modelo|malformada/i
+  );
+  // Se o cache não contém o modelo, callDirect só pode chamar /api/tags local para atualizar;
+  // nenhum POST /v1/chat/completions pode ocorrer.
+  assert.equal(calls.some(call => String(call.url).includes('/v1/chat/completions')), false);
+  assert.equal(calls.some(call => !String(call.url).startsWith(Boteco.catalog.OLLAMA_URL)), false);
+});
+
+test('erro de rede ou CORS local vira mensagem acionável', async () => {
   const { Boteco } = loadClient({
     fetchImpl: async () => {
       const error = new Error('Failed to fetch');
@@ -291,11 +275,11 @@ test('erro de rede ou CORS vira mensagem acionável', async () => {
       throw error;
     }
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+  setOllamaModelsOn(Boteco);
 
   await assert.rejects(
     () => Boteco.chat.direct.callDirect(directPayload()),
-    /bloqueio de CORS/
+    /Ollama local.*OLLAMA_ORIGINS.*CORS|OLLAMA_ORIGINS\/CORS/
   );
 });
 
@@ -347,7 +331,7 @@ test('chave antiga no localStorage continua sendo lida', () => {
 
 test('sinal pré-abortado é rejeitado com AbortError sem chamar o fetch', async () => {
   const { Boteco, calls } = loadClient();
-  await Boteco.storage.saveProviderKey('Groq', 'chave-teste');
+  setOllamaModelsOn(Boteco);
   const controller = new AbortController();
   controller.abort();
 
@@ -374,9 +358,10 @@ test('abort do sinal externo encerra a chamada em voo com AbortError', async () 
       });
     }
   });
-  await Boteco.storage.saveProviderKey('Groq', 'chave-teste');
+  setOllamaModelsOn(Boteco);
   const controller = new AbortController();
   const promise = Boteco.chat.direct.callDirect(directPayload(), { signal: controller.signal });
+  for (let i = 0; i < 50 && calls.length < 1; i++) await new Promise(resolve => setImmediate(resolve));
   controller.abort();
 
   let rejectedWith = null;
@@ -394,7 +379,7 @@ test('retry único de 429 persiste: após retry único lança erro com status 42
   const { Boteco, calls, sandbox } = loadClient({
     fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-teste'), true);
+  setOllamaModelsOn(Boteco);
   // Evita espera real do backoff (5s) no teste.
   sandbox.setTimeout = (fn) => { fn(); return 0; };
 

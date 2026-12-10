@@ -16,7 +16,7 @@ function mockElement() {
       remove: (c) => classes.delete(c),
       contains: (c) => classes.has(c)
     },
-    getAttribute: (name) => name === 'aria-ready' ? (classes.has('is-ready') ? 'true' : classes.has('is-missing') ? 'false' : null) : null,
+    getAttribute: (name) => name === 'aria-label' ? (classes.has('is-ready') ? 'true' : classes.has('is-missing') ? 'false' : null) : null,
     setAttribute: (name, value) => {},
     querySelectorAll: () => [],
     innerHTML: '',
@@ -28,7 +28,7 @@ function mockElement() {
       for (const li of liMatches) {
         const ready = li.includes('is-ready');
         const missing = li.includes('is-missing');
-        children.push({ ready, missing, ariaReady: li.includes('aria-ready="true"') });
+        children.push({ ready, missing, ariaLabel: li.includes('aria-label="') });
       }
     },
     get _children() { return children; },
@@ -43,7 +43,7 @@ function loadConfigScreen() {
   const state = {
     config: {
       agents: [],
-      barman: { provider: 'Gemini', model: '', skills: ['ouvir'] }
+      barman: { provider: 'Ollama', model: '', skills: ['ouvir'] }
     },
     activeCharacters: []
   };
@@ -65,10 +65,9 @@ function loadConfigScreen() {
       constants: { LIMITS: { MAX_CLIENTS: 4 } },
       catalog: {
         PROVIDER_CATALOG: {
-          Gemini: { label: 'Gemini', direct: { keyOptional: true } },
-          'OpenAI': { label: 'OpenAI', direct: { keyOptional: false } }
+          Ollama: { label: 'Ollama', direct: { keyOptional: true } }
         },
-        PROVIDERS: { Gemini: ['gemini-2.5'], OpenAI: ['gpt-4o-mini'] }
+        PROVIDERS: { Ollama: ['llama3.1:8b'] }
       },
       text: { escapeHTML: (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) },
       storage: { loadProviderKeys: () => ({}) },
@@ -109,17 +108,17 @@ test('renderLobbyChecklist: sem clientes, sem modelo do Matias → itens is-miss
   // Item 0: clientes cadastrados → is-missing
   assert.equal(items[0].missing, true);
   assert.equal(items[0].ready, false);
-  assert.equal(items[0].ariaReady, false);
+  assert.equal(items[0].ariaLabel, true);
 
   // Item 1: skills do Matias (mock tem ['ouvir']) → is-ready
   assert.equal(items[1].ready, true);
-  // Item 2: chave para provedores (Gemini é keyOptional, não precisa de chave) → is-ready
+  // Item 2: chave para provedores (Ollama é keyOptional, não precisa de chave) → is-ready
   assert.equal(items[2].ready, true);
   assert.equal(items[2].missing, false);
 
   // Item 3: modelo do Matias vazio → is-missing
   assert.equal(items[3].missing, true);
-  assert.equal(items[3].ariaReady, false);
+  assert.equal(items[3].ariaLabel, true);
 });
 
 test('renderLobbyChecklist: com clientes e modelo do Matias → itens is-ready', () => {
@@ -129,9 +128,9 @@ test('renderLobbyChecklist: com clientes e modelo do Matias → itens is-ready',
   elements['lobby-readiness-checklist'] = container;
 
   state.config.agents = [
-    { id: 'a1', name: 'João', skills: ['beber'], provider: 'Gemini', model: 'gemini-2.5' }
+    { id: 'a1', name: 'João', skills: ['beber'], provider: 'Ollama', model: 'llama3.1:8b' }
   ];
-  state.config.barman.model = 'gemini-2.5';
+  state.config.barman.model = 'llama3.1:8b';
 
   Boteco.ui.configScreen.renderLobbyChecklist();
 
@@ -145,21 +144,23 @@ test('renderLobbyChecklist: com clientes e modelo do Matias → itens is-ready',
   assert.equal(items[6].ready, true);
 });
 
-test('renderLobbyChecklist: provedor sem chave → is-missing', () => {
+test('renderLobbyChecklist: Ollama local no-models/model-missing → is-missing', () => {
   const { Boteco, document, elements, state } = loadConfigScreen();
   const container = document.createElement('ul');
   container.id = 'lobby-readiness-checklist';
   elements['lobby-readiness-checklist'] = container;
 
-  // OpenAI requer chave (keyOptional: false) e não tem chave salva
+  Boteco.catalog.PROVIDERS.Ollama = [];
+  Boteco.catalog.getOllamaStatus = () => 'no-models';
   state.config.agents = [
-    { id: 'a1', name: 'João', skills: ['beber'], provider: 'OpenAI', model: 'gpt-4o-mini' }
+    { id: 'a1', name: 'João', skills: ['beber'], provider: 'Ollama', model: '' }
   ];
 
   Boteco.ui.configScreen.renderLobbyChecklist();
 
   const items = getItems(container);
-  // Item 2: chave para provedores em uso → OpenAI precisa de chave → is-missing
   assert.equal(items[2].missing, true);
-  assert.equal(items[2].ariaReady, false);
+  assert.equal(items[2].ariaLabel, true);
+  assert.equal(items[3].missing, true);
+  assert.equal(items[3].ariaLabel, true);
 });

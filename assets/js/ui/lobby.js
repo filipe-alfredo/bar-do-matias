@@ -90,11 +90,28 @@
     const state = Boteco.state;
     const defaults = Boteco.defaults;
     if (!state || !defaults) return;
-    state.config.agents = defaults.createSampleAgents ? defaults.createSampleAgents() : [];
+    const rawAgents = defaults.createSampleAgents ? defaults.createSampleAgents() : [];
+    state.config.agents = defaults.sanitizeAgent
+      ? rawAgents.map((a, i) => defaults.sanitizeAgent(a, i)).filter(Boolean)
+      : rawAgents;
+    if (defaults.sanitizeBarman) {
+      state.config.barman = defaults.sanitizeBarman(state.config.barman || {});
+    } else if (state.config.barman) {
+      const barman = state.config.barman;
+      if (barman.provider === 'Ollama') {
+        barman.model = typeof barman.model === 'string' ? barman.model : '';
+      } else {
+        barman.provider = 'Ollama';
+        barman.model = '';
+      }
+    }
     const configScreen = Boteco.ui && Boteco.ui.configScreen;
     if (configScreen) {
       configScreen.renderClients();
       configScreen.renderBarman();
+      if (configScreen.renderPresets) configScreen.renderPresets();
+      if (configScreen.renderLobbySummary) configScreen.renderLobbySummary();
+      if (configScreen.renderLobbyChecklist) configScreen.renderLobbyChecklist();
       if (configScreen.persistConfig) configScreen.persistConfig();
     }
   }
@@ -163,5 +180,5 @@
   }
 
   Boteco.ui = Boteco.ui || {};
-  Boteco.ui.lobby = { bind, openEditor, closeEditor, activateTab };
+  Boteco.ui.lobby = { bind, openEditor, closeEditor, activateTab, resetCast };
 })(window.Boteco = window.Boteco || {});

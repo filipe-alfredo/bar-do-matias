@@ -187,7 +187,7 @@
     return buildContext(payload).history;
   }
 
-  // Extrai a mensagem de erro dos formatos Gemini/OpenAI-compatible.
+  // Extrai a mensagem de erro do formato OpenAI-compatible local.
   function providerErrorDetail(data) {
     if (!data) return '';
     if (typeof data.detail === 'string') return data.detail;
@@ -208,26 +208,17 @@
     return '';
   }
 
-  function extractReply(data, info) {
-    const format = info && info.direct ? info.direct.format : 'openai';
-    const content = format === 'gemini'
-      ? (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
-      : (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content);
+  function extractReply(data, _info) {
+    const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
     return replyText(content);
   }
 
-  // Extrai o texto de um chunk SSE (resposta final ou parcial), no formato do
-  // provedor: Gemini (candidates/content/parts) ou OpenAI-compatible (choices/delta).
-  function streamChunkText(data, info) {
-    const format = info && info.direct ? info.direct.format : 'openai';
-    const content = format === 'gemini'
-      ? (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
-      : (data && data.choices && data.choices[0] && data.choices[0].delta && data.choices[0].delta.content);
+  function streamChunkText(data, _info) {
+    const content = data && data.choices && data.choices[0] && data.choices[0].delta && data.choices[0].delta.content;
     return replyText(content);
   }
 
-  // Consome um corpo de resposta em streaming (SSE) via ReadableStream e devolve
-  // o texto acumulado até o fim do evento `[DONE]` (OpenAI) ou do EOF (Gemini).
+  // Consome um corpo de resposta em streaming SSE OpenAI-compatible do Ollama.
   async function consumeStream(response, info) {
     const body = response && response.body;
     if (!body || typeof body.getReader !== 'function') {
@@ -260,7 +251,8 @@
   }
 
   function providerInfo(providerName) {
-    return catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[providerName] : null;
+    if (providerName !== 'Ollama') return null;
+    return catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG.Ollama : null;
   }
 
   // Erro de abort com semântica de AbortError, sem depender de DOMException estar
@@ -276,33 +268,27 @@
 
   function isSupported(providerName) {
     const info = providerInfo(providerName);
-    return Boolean(info && info.browser === true && info.direct);
+    return Boolean(providerName === 'Ollama' && info && info.browser === true && info.direct);
   }
 
-  function buildUrl(info, model, { stream } = {}) {
-    if (info.direct.format === 'gemini') {
-      const action = stream ? ':streamGenerateContent?alt=sse' : ':generateContent';
-      return info.direct.base + encodeURIComponent(model) + action;
-    }
-    return info.direct.url;
+  function assertLocalOllamaChatUrl(rawUrl) {
+    let url;
+    try { url = new URL(String(rawUrl || '')); } catch (_) { throw new Error('URL do Ollama local inválida.'); }
+    if (url.protocol !== 'http:') throw new Error('Ollama local deve usar scheme http.');
+    if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') throw new Error('Ollama local deve usar host 127.0.0.1 ou localhost.');
+    if (url.port !== '11434') throw new Error('Ollama local deve usar porta 11434.');
+    if (url.pathname !== '/v1/chat/completions') throw new Error('Endpoint Ollama deve ser exatamente /v1/chat/completions.');
+    if (url.search || url.hash) throw new Error('Endpoint Ollama não aceita query nem fragment.');
+    if (url.username || url.password) throw new Error('Endpoint Ollama não aceita userinfo.');
+    return url.href;
   }
 
-  function buildHeaders(providerName, info, key) {
-    const headers = { 'Content-Type': 'application/json' };
-    if (info.direct.format === 'gemini') {
-      if (key) headers['x-goog-api-key'] = key;
-    } else if (key) {
-      headers.Authorization = 'Bearer ' + key;
-    }
-    if (providerName === 'OpenRouter') {
-      try {
-        if (location && location.origin && location.origin !== 'null') {
-          headers['HTTP-Referer'] = location.origin;
-        }
-      } catch (_) {}
-      headers['X-Title'] = 'Bar do Matias';
-    }
-    return headers;
+  function buildUrl(info, _model, _options) {
+    return assertLocalOllamaChatUrl(info && info.direct ? info.direct.url : '');
+  }
+
+  function buildHeaders(_providerName, _info, _key) {
+    return { 'Content-Type': 'application/json' };
   }
 
   function buildBody(info, model, system, history, message, { stream } = {}) {
@@ -310,19 +296,6 @@
     // Formato compacto "Nome: mensagem" (janela deslizante já aplicada).
     const contentLimit = economicMode() ? 300 : 600;
     const compact = m => `${messageSpeaker(m)}: ${String(m.content).replace(/\s+/g, ' ').trim().slice(0, contentLimit)}`;
-    if (info.direct.format === 'gemini') {
-      const contents = history.map(m => ({
-        role: m.role === 'user' ? 'user' : 'model',
-        parts: [{ text: compact(m) }]
-      }));
-      contents.push({ role: 'user', parts: [{ text: message }] });
-      return {
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-        generationConfig: { temperature: 0.85, maxOutputTokens: tokenLimit }
-      };
-    }
-
     const messages = [{ role: 'system', content: system }];
     history.forEach(m => {
       messages.push({
@@ -342,10 +315,10 @@
   }
 
   function statusHint(status, info, model) {
-    if (status === 401 || status === 403) return ' Chave inválida ou sem permissão para este provedor.';
-    if (status === 429) return ' Cota/rate limit atingido; aguarde alguns segundos ou troque de provedor/modelo.';
-    if (status === 404) return ` Modelo "${model}" não encontrado; ajuste o catálogo.`;
-    if (status >= 500) return ` ${info.label} está com problema ou fora do ar.`;
+    if (status === 401 || status === 403) return ' Ollama local rejeitou a requisição; verifique permissões locais.';
+    if (status === 429) return ' Ollama local em rate limit; aguarde; nenhum provedor remoto será usado.';
+    if (status === 404) return ` Modelo "${model}" não encontrado no Ollama; nada será baixado nem trocado.`;
+    if (status >= 500) return ` ${info.label} local está com problema ou fora do ar.`;
     return '';
   }
 
@@ -529,61 +502,8 @@
     });
   }
 
-  function providerKeyFor(providerName, info) {
-    try {
-      return storage && storage.getProviderKey ? String(storage.getProviderKey(providerName) || '') : '';
-    } catch (_) {
-      return info && info.direct && info.direct.keyOptional ? '' : '';
-    }
-  }
-
-  function candidateModelFor(info, preferred) {
-    if (preferred && Array.isArray(info.models) && info.models.some(m => m.id === preferred)) return preferred;
-    if (preferred) return String(preferred).slice(0, 160);
-    return info.models && info.models[0] ? info.models[0].id : '';
-  }
-
-  // Cadeia de fallback consciente: provedores explicitamente indicados,
-  // provedores do elenco configurado e provedores com chave salva neste
-  // navegador (nunca provedor sem chave/opcional não configurado).
-  function fallbackCandidateList(payload, primaryName) {
-    const out = [];
-    const seen = new Set();
-    const add = (providerName, preferredModel) => {
-      const name = String(providerName || '');
-      if (!name || name === primaryName || seen.has(name)) return;
-      const info = providerInfo(name);
-      if (!info || info.browser !== true || !info.direct) return;
-      const key = providerKeyFor(name, info);
-      if (!key && !info.direct.keyOptional) return;
-      const model = candidateModelFor(info, preferredModel);
-      if (!model) return;
-      seen.add(name);
-      out.push({ provider: name, model, info, key });
-    };
-
-    const explicit = Array.isArray(payload && payload.fallbackProviders) ? payload.fallbackProviders : [];
-    explicit.forEach(entry => {
-      if (typeof entry === 'string') add(entry, '');
-      else if (entry && typeof entry === 'object') add(entry.provider || entry.name, entry.model);
-    });
-
-    const cast = Array.isArray(payload && payload.cast) ? payload.cast : [];
-    cast.forEach(member => {
-      if (member && member.provider) add(member.provider, member.model);
-    });
-
-    try {
-      if (storage && storage.loadProviderKeys && catalog && catalog.browserProviders) {
-        const keys = storage.loadProviderKeys() || {};
-        catalog.browserProviders().forEach(([name, info]) => {
-          if (keys[name]) add(name, info.models && info.models[0] ? info.models[0].id : '');
-        });
-      }
-    } catch (_) {}
-
-    return out;
-  }
+  // Nenhum fallback remoto, explícito, implícito, por elenco ou por chave.
+  function fallbackCandidateList(_payload, _primaryName) { return []; }
 
   const _lastCallByProvider = Object.create(null);
 
@@ -600,22 +520,35 @@
 
   async function callDirect(payload, { signal, timeoutMs } = {}) {
     const providerName = payload && payload.provider;
-    const info = providerInfo(providerName);
-    if (!info) {
-      throw new Error(`Provedor ${providerName || 'desconhecido'} não existe no catálogo.`);
-    }
-    if (info.browser !== true || !info.direct) {
-      throw new Error(`${info.label} não declara um endpoint acessível pelo navegador. Escolha outro provedor no catálogo.`);
+    if (providerName !== 'Ollama') {
+      throw new Error('Provedor remoto rejeitado: somente Ollama local é permitido.');
     }
 
-    const key = storage && storage.getProviderKey ? storage.getProviderKey(providerName) : '';
-    if (!key && !info.direct.keyOptional) {
-      const envName = info.direct.keyEnv || 'chave';
-      throw new Error(`Sem chave para ${info.label} neste navegador. Abra "Configurações" → "Chaves de IA" e salve ${envName}.`);
+    // Sinal já abortado antes de iniciar: rejeita imediatamente com AbortError.
+    if (signal && signal.aborted) throw abortError();
+
+    const info = providerInfo('Ollama');
+    if (!info || info.browser !== true || !info.direct || info.direct.format !== 'openai') {
+      throw new Error('Ollama local não declara um endpoint OpenAI-compatible acessível.');
     }
 
-    const model = String(payload.model || '').slice(0, 160);
-    if (!model) throw new Error(`Modelo não informado para ${info.label}.`);
+    const rawModel = payload && payload.model;
+    if (typeof rawModel !== 'string' || !rawModel) throw new Error('Modelo Ollama não informado.');
+    const model = rawModel; // Nome local exato; nunca trunca, normaliza ou substitui.
+    let installedModels = catalog && catalog.PROVIDERS && Array.isArray(catalog.PROVIDERS.Ollama)
+      ? catalog.PROVIDERS.Ollama
+      : [];
+    if (!installedModels.includes(model) && catalog && catalog.refreshOllamaModels) {
+      await catalog.refreshOllamaModels(); // Atualiza /api/tags local; nunca escolhe outro modelo.
+      if (signal && signal.aborted) throw abortError();
+      installedModels = catalog && catalog.PROVIDERS && Array.isArray(catalog.PROVIDERS.Ollama)
+        ? catalog.PROVIDERS.Ollama
+        : [];
+    }
+    if (!installedModels.includes(model)) {
+      throw new Error(`Modelo Ollama "${model}" não está instalado; nada será baixado nem trocado.`);
+    }
+
     const message = String(payload.message || '').slice(0, 2500);
     const system = buildSystemPrompt(payload);
     const history = buildHistory(payload);
@@ -624,20 +557,8 @@
       system + '\n' + history.map(m => compactMessage(m, 600)).join('\n') + '\n' + message
     );
 
-    // Sinal já abortado antes de iniciar: rejeita imediatamente com AbortError.
-    if (signal && signal.aborted) {
-      throw abortError();
-    }
-
-    const primary = { provider: providerName, model, info, key };
-    const healthyFallbacks = fallbackCandidateList(payload, providerName)
-      .filter(cand => isProviderHealthy(cand.provider));
-    // Desvio proativo: primário em cooldown/acima do limiar → direto ao
-    // próximo saudável, sem abrir stream no provedor sobrecarregado.
-    const ordered = (!isProviderHealthy(providerName) && healthyFallbacks.length)
-      ? healthyFallbacks.slice()
-      : [primary, ...healthyFallbacks];
-
+    const primary = { provider: 'Ollama', model, info };
+    const ordered = [primary];
     let currentLabel = info.label;
 
     async function executeForProvider(candidate, hasHealthyFallback) {
@@ -660,9 +581,10 @@
           if (signal.aborted) controller.abort(); // abort ocorrido antes do listener ser registrado
         }
         try {
+          if (signal && signal.aborted) throw abortError();
           const response = await fetch(buildUrl(candidate.info, candidate.model, { stream }), {
             method: 'POST',
-            headers: buildHeaders(candidate.provider, candidate.info, candidate.key),
+            headers: buildHeaders(candidate.provider, candidate.info),
             body: JSON.stringify(buildBody(candidate.info, candidate.model, system, history, message, { stream })),
             signal: controller.signal
           });
@@ -764,7 +686,7 @@
         throw new Error(`Tempo esgotado (${Math.round(effectiveTimeoutMs / 1000)}s) ao chamar ${currentLabel}.`);
       }
       if (error && (error.name === 'TypeError' || /failed to fetch|networkerror|load failed/i.test(String(error.message)))) {
-        throw new Error(`Não consegui conectar a ${currentLabel} pelo navegador. Pode ser bloqueio de CORS, rede ou uma chave restrita.`);
+        throw new Error(`Não consegui conectar ao Ollama local. Verifique ollama serve, OLLAMA_ORIGINS/CORS e a URL http://127.0.0.1:11434; nenhum provedor remoto será usado.`);
       }
       throw error;
     }
@@ -773,6 +695,10 @@
   Boteco.chat = Boteco.chat || {};
   Boteco.chat.direct = {
     callDirect,
+    providerInfo,
+    buildUrl,
+    buildHeaders,
+    buildBody,
     buildSystemPrompt,
     buildHistory,
     buildContext,

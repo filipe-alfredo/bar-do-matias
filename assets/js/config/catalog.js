@@ -1,7 +1,23 @@
 (function (Boteco) {
   'use strict';
 
+  const OLLAMA_PROVIDER = 'Ollama';
+  const OLLAMA_URL = 'http://127.0.0.1:11434';
+  const OLLAMA_CHAT_URL = OLLAMA_URL + '/v1/chat/completions';
+  const OLLAMA_TAGS_URL = OLLAMA_URL + '/api/tags';
+
   const PROVIDER_CATALOG = {
+    Ollama: {
+      label: OLLAMA_PROVIDER,
+      note: 'local',
+      browser: true,
+      direct: {
+        format: "openai",
+        url: OLLAMA_CHAT_URL,
+        streaming: true
+      },
+      models: []
+    },
     OVHcloud: {
       label: "OVHcloud AI Endpoints",
       note: "anônimo: 2 req/min",
@@ -176,35 +192,132 @@
     },
   };
   
-  // Mantém a validação antiga (provider -> lista de IDs) e a lista plana usada
-  // pelo restante do jogo.
-  const PROVIDERS = Object.fromEntries(
-    Object.entries(PROVIDER_CATALOG).map(([provider, info]) => [provider, info.models.map(m => m.id)])
-  );
-  const ALL_MODELS = Object.entries(PROVIDER_CATALOG).flatMap(([provider, info]) =>
-    info.models.map(model => ({
-      provider,
-      model: model.id,
-      label: `${info.label}: ${model.label}`,
-      shortLabel: model.label
-    }))
-  );
-  const MODEL_SHORT_NAMES = new Map(ALL_MODELS.map(m => [m.model, m.shortLabel]));
-  
+  // Somente modelos realmente instalados no Ollama local entram na lista ativa.
+  // As definições remotas legadas permanecem inertes no catálogo-fonte, mas não
+  // são renderizáveis nem chamáveis. Nunca há fallback remoto ou automático.
+  const PROVIDERS = { [OLLAMA_PROVIDER]: [] };
+  const ALL_MODELS = [];
+  const MODEL_SHORT_NAMES = new Map();
+  let ollamaStatus = 'checking';
+  let ollamaRefreshPromise = null;
+
   const SUGGESTED_SKILLS = ["flertar", "fofocar", "pedir cerveja", "reclamar do preço", "contar piada", "falar de futebol"];
   const BARMAN_SUGGESTED_SKILLS = ["servir bebida", "contar causo", "aconselhar", "preparar drinks", "ouvir desabafo", "lembrar dos fregueses", "fazer piada seca", "controlar a conta"];
 
-  // Provedores com streaming habilitado no endpoint direto (capability declarada).
   function supportsStreaming(info) {
-    return Boolean(info && info.direct && info.direct.streaming);
+    return Boolean(
+      info && info.direct && info.direct.streaming &&
+      info.direct.format === 'openai' && info.direct.url === OLLAMA_CHAT_URL
+    );
   }
 
-  // Todos os provedores do catálogo são chamados direto do navegador (CORS
-  // liberado e chave fornecida pelo visitante). Provedores sem CORS ficam de
-  // fora de propósito: sem backend, eles não funcionariam no GitHub Pages.
   function browserProviders() {
-    return Object.entries(PROVIDER_CATALOG).filter(([, info]) => info.browser === true && info.direct);
+    const info = PROVIDER_CATALOG[OLLAMA_PROVIDER];
+    return info && info.browser === true && info.direct ? [[OLLAMA_PROVIDER, info]] : [];
   }
 
-  Boteco.catalog = { PROVIDER_CATALOG, PROVIDERS, ALL_MODELS, MODEL_SHORT_NAMES, SUGGESTED_SKILLS, BARMAN_SUGGESTED_SKILLS, browserProviders, supportsStreaming };
+  function clearOllamaModels() {
+    PROVIDERS[OLLAMA_PROVIDER] = [];
+    ALL_MODELS.length = 0;
+    MODEL_SHORT_NAMES.clear();
+    PROVIDER_CATALOG[OLLAMA_PROVIDER].models = [];
+  }
+
+  function setOllamaModels(names) {
+    const models = Array.from(new Set(Array.isArray(names) ? names : []));
+    PROVIDERS[OLLAMA_PROVIDER] = models.slice();
+    ALL_MODELS.length = 0;
+    MODEL_SHORT_NAMES.clear();
+    models.forEach(name => {
+      ALL_MODELS.push({
+        provider: OLLAMA_PROVIDER,
+        model: name,
+        label: `${OLLAMA_PROVIDER}: ${name}`,
+        shortLabel: name
+      });
+      MODEL_SHORT_NAMES.set(name, name);
+    });
+    PROVIDER_CATALOG[OLLAMA_PROVIDER].models = models.map(name => ({ id: name, label: name }));
+  }
+
+  function ollamaModelName(entry) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      const error = new Error('Resposta malformada de /api/tags.');
+      error.code = 'malformed';
+      throw error;
+    }
+    const name = typeof entry.name === 'string' && entry.name ? entry.name : '';
+    const model = typeof entry.model === 'string' && entry.model ? entry.model : '';
+    if (!name && !model) {
+      const error = new Error('Resposta malformada de /api/tags.');
+      error.code = 'malformed';
+      throw error;
+    }
+    return name || model;
+  }
+
+  function parseOllamaTags(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.models)) {
+      const error = new Error('Resposta malformada de /api/tags.');
+      error.code = 'malformed';
+      throw error;
+    }
+    if (data.models.length === 0) return [];
+    return data.models.map(ollamaModelName);
+  }
+
+  function ollamaErrorStatus(error) {
+    if (error && error.code === 'malformed') return 'error';
+    const message = String(error && error.message ? error.message : error || '');
+    if (/cors|cross-origin|access-control-allow-origin/i.test(message)) return 'cors';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+    if (error && error.name === 'TypeError') return 'offline';
+    if (/failed to fetch|networkerror|network error|load failed/i.test(message)) return 'offline';
+    if (/offline|refused|unavailable|timed out/i.test(message)) return 'offline';
+    return 'error';
+  }
+
+  async function refreshOllamaModels() {
+    if (ollamaRefreshPromise) return ollamaRefreshPromise;
+    ollamaStatus = 'checking';
+    ollamaRefreshPromise = (async () => {
+      try {
+        if (typeof fetch !== 'function') {
+          const error = new Error('fetch indisponível');
+          error.name = 'TypeError';
+          throw error;
+        }
+        const response = await fetch(OLLAMA_TAGS_URL);
+        if (!response || !response.ok) throw new Error('Ollama local não respondeu a /api/tags.');
+        let data;
+        try {
+          data = await response.json();
+        } catch (_) {
+          const error = new Error('Resposta malformada de /api/tags.');
+          error.code = 'malformed';
+          throw error;
+        }
+        const names = Array.from(new Set(parseOllamaTags(data)));
+        setOllamaModels(names);
+        ollamaStatus = names.length ? 'ready' : 'no-models';
+        return PROVIDERS[OLLAMA_PROVIDER].slice();
+      } catch (error) {
+        clearOllamaModels();
+        ollamaStatus = ollamaErrorStatus(error);
+        return [];
+      } finally {
+        ollamaRefreshPromise = null;
+      }
+    })();
+    return ollamaRefreshPromise;
+  }
+
+  function getOllamaStatus() { return ollamaStatus; }
+
+  Boteco.catalog = {
+    PROVIDER_CATALOG, PROVIDERS, ALL_MODELS, MODEL_SHORT_NAMES, SUGGESTED_SKILLS, BARMAN_SUGGESTED_SKILLS,
+    browserProviders, supportsStreaming,
+    OLLAMA_PROVIDER, OLLAMA_URL, OLLAMA_CHAT_URL, OLLAMA_TAGS_URL,
+    refreshOllamaModels, getOllamaStatus
+  };
 })(window.Boteco = window.Boteco || {});

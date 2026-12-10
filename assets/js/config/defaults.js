@@ -3,6 +3,7 @@
 
   const C = Boteco.constants;
   const Cat = Boteco.catalog;
+  const OLLAMA_PROVIDER = (Cat && Cat.OLLAMA_PROVIDER) || 'Ollama';
 
 
   function hashStr(value) {
@@ -45,14 +46,13 @@
   }
 
   function createDefaultAgent(id, name, gender, skinColor, skills) {
-    const firstModel = Cat.ALL_MODELS[0];
     return {
       id,
       name,
       gender: gender || 'outro',
       skinColor: skinColor || C.SKIN_TONES[3],
-      provider: firstModel.provider,
-      model: firstModel.model,
+      provider: OLLAMA_PROVIDER,
+      model: '',
       skills: Array.isArray(skills) ? skills.slice() : [],
       hairStyle: 'auto',
       hairColor: 'auto',
@@ -65,7 +65,6 @@
   }
 
   function createClientAgent() {
-    const firstModel = Cat.ALL_MODELS[0];
     const cid = 'c' + Date.now();
     return {
       id: cid,
@@ -79,20 +78,19 @@
       glasses: 'none',
       shirtColor: defaultShirtColor(cid),
       pantsColor: defaultPantsColor(cid),
-      provider: firstModel.provider,
-      model: firstModel.model,
+      provider: OLLAMA_PROVIDER,
+      model: '',
       skills: ['beber']
     };
   }
 
   function createDefaultBarman() {
-    const firstModel = Cat.ALL_MODELS[0];
     return {
       id: 'matias',
       name: 'Matias',
       skinColor: '#c68642',
-      provider: firstModel.provider,
-      model: firstModel.model,
+      provider: OLLAMA_PROVIDER,
+      model: '',
       skills: ['servir bebida', 'contar causo', 'aconselhar'],
       isBarman: true
     };
@@ -139,23 +137,21 @@
   }
 
   function createSampleAgents() {
-    const firstModel = Cat.ALL_MODELS[0];
     return [
-      { id: 'c1', name: 'João', gender: 'homem', skinColor: '#c68642', provider: firstModel.provider, model: firstModel.model, skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' },
-      { id: 'c2', name: 'Ana', gender: 'mulher', skinColor: '#f1c27d', provider: firstModel.provider, model: firstModel.model, skills: ['reclamar do trabalho', 'fofocar'], hairStyle: 'long', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#e76f51', pantsColor: '#264653' }
+      { id: 'c1', name: 'João', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' },
+      { id: 'c2', name: 'Ana', gender: 'mulher', skinColor: '#f1c27d', provider: OLLAMA_PROVIDER, model: '', skills: ['reclamar do trabalho', 'fofocar'], hairStyle: 'long', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#e76f51', pantsColor: '#264653' }
     ];
   }
 
   function createPresets() {
-    const firstModel = Cat.ALL_MODELS[0];
     return [
       {
         id: 'mesa-boteco-clasico',
         nome: 'Boteco clássico',
         descricao: 'João e Ana: futebol, fiado, trabalho e fofoca no balcão.',
         agentes: [
-          { id: 'c-p1', name: 'João', gender: 'homem', skinColor: '#c68642', provider: firstModel.provider, model: firstModel.model, skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'spiky', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'square', shirtColor: '#2a9d8f', pantsColor: '#4a3628' },
-          { id: 'c-p2', name: 'Ana', gender: 'mulher', skinColor: '#f1c27d', provider: firstModel.provider, model: firstModel.model, skills: ['reclamar do trabalho', 'fofocar'], hairStyle: 'long', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#e9c46a', pantsColor: '#3b2f2f' }
+          { id: 'c-p1', name: 'João', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'spiky', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'square', shirtColor: '#2a9d8f', pantsColor: '#4a3628' },
+          { id: 'c-p2', name: 'Ana', gender: 'mulher', skinColor: '#f1c27d', provider: OLLAMA_PROVIDER, model: '', skills: ['reclamar do trabalho', 'fofocar'], hairStyle: 'long', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#e9c46a', pantsColor: '#3b2f2f' }
         ]
       },
       {
@@ -163,8 +159,8 @@
         nome: 'Debate leve',
         descricao: 'Carlos e Beatriz trocando ideias sobre o dia a dia.',
         agentes: [
-          { id: 'c-p3', name: 'Carlos', gender: 'homem', skinColor: '#8d5524', provider: firstModel.provider, model: firstModel.model, skills: ['discutir filmes', 'recomendar livro'], hairStyle: 'bald', hairColor: '#71635a', beard: 'goatee', mustache: 'sim', glasses: 'none', shirtColor: '#1d3557', pantsColor: '#3b2f2f' },
-          { id: 'c-p4', name: 'Beatriz', gender: 'mulher', skinColor: '#5c3a21', provider: firstModel.provider, model: firstModel.model, skills: ['falar de viagens', 'cozinhar'], hairStyle: 'curly', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'square', shirtColor: '#5e548e', pantsColor: '#4a3628' }
+          { id: 'c-p3', name: 'Carlos', gender: 'homem', skinColor: '#8d5524', provider: OLLAMA_PROVIDER, model: '', skills: ['discutir filmes', 'recomendar livro'], hairStyle: 'bald', hairColor: '#71635a', beard: 'goatee', mustache: 'sim', glasses: 'none', shirtColor: '#1d3557', pantsColor: '#3b2f2f' },
+          { id: 'c-p4', name: 'Beatriz', gender: 'mulher', skinColor: '#5c3a21', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de viagens', 'cozinhar'], hairStyle: 'curly', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'square', shirtColor: '#5e548e', pantsColor: '#4a3628' }
         ]
       },
       {
@@ -172,8 +168,8 @@
         nome: 'Estudo',
         descricao: 'Diana e Eduardo focados em aprendizado e dúvidas.',
         agentes: [
-          { id: 'c-p5', name: 'Diana', gender: 'mulher', skinColor: '#e0ac69', provider: firstModel.provider, model: firstModel.model, skills: ['tirar dúvida', 'explicar conceito'], hairStyle: 'short', hairColor: '#8f2b2b', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#457b9d', pantsColor: '#2f3e2e' },
-          { id: 'c-p6', name: 'Eduardo', gender: 'homem', skinColor: '#c68642', provider: firstModel.provider, model: firstModel.model, skills: ['estratégia', 'organizar estudos'], hairStyle: 'curly', hairColor: '#422c1b', beard: 'full', mustache: 'nao', glasses: 'none', shirtColor: '#f4a261', pantsColor: '#264653' }
+          { id: 'c-p5', name: 'Diana', gender: 'mulher', skinColor: '#e0ac69', provider: OLLAMA_PROVIDER, model: '', skills: ['tirar dúvida', 'explicar conceito'], hairStyle: 'short', hairColor: '#8f2b2b', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#457b9d', pantsColor: '#2f3e2e' },
+          { id: 'c-p6', name: 'Eduardo', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['estratégia', 'organizar estudos'], hairStyle: 'curly', hairColor: '#422c1b', beard: 'full', mustache: 'nao', glasses: 'none', shirtColor: '#f4a261', pantsColor: '#264653' }
         ]
       },
       {
@@ -181,24 +177,20 @@
         nome: 'Zoeira',
         descricao: 'Fernanda e Gustavo com piadas, causos e boa conversa.',
         agentes: [
-          { id: 'c-p7', name: 'Fernanda', gender: 'mulher', skinColor: '#f1c27d', provider: firstModel.provider, model: firstModel.model, skills: ['contar piada', 'causo de boteco'], hairStyle: 'long', hairColor: '#e3ccb8', beard: 'none', mustache: 'nao', glasses: 'square', shirtColor: '#e76f51', pantsColor: '#3d2b4f' },
-          { id: 'c-p8', name: 'Gustavo', gender: 'homem', skinColor: '#8d5524', provider: firstModel.provider, model: firstModel.model, skills: ['falar de futebol', 'pedir cerveja'], hairStyle: 'bald', hairColor: '#71635a', beard: 'full', mustache: 'sim', glasses: 'round', shirtColor: '#555555', pantsColor: '#3b2f2f' }
+          { id: 'c-p7', name: 'Fernanda', gender: 'mulher', skinColor: '#f1c27d', provider: OLLAMA_PROVIDER, model: '', skills: ['contar piada', 'causo de boteco'], hairStyle: 'long', hairColor: '#e3ccb8', beard: 'none', mustache: 'nao', glasses: 'square', shirtColor: '#e76f51', pantsColor: '#3d2b4f' },
+          { id: 'c-p8', name: 'Gustavo', gender: 'homem', skinColor: '#8d5524', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir cerveja'], hairStyle: 'bald', hairColor: '#71635a', beard: 'full', mustache: 'sim', glasses: 'round', shirtColor: '#555555', pantsColor: '#3b2f2f' }
         ]
       }
     ];
   }
 
   function resolveProviderModel(provider, model) {
-    const allProviders = Cat.PROVIDERS || {};
-    const defaultModel = Cat.ALL_MODELS[0];
-    const validProvider = allProviders[provider] ? provider : defaultModel.provider;
-    const providerModels = allProviders[validProvider] || [];
-    const validModel = providerModels.includes(model) ? model : (providerModels[0] || defaultModel.model);
-    return { provider: validProvider, model: validModel };
+    if (provider !== OLLAMA_PROVIDER) return { provider: OLLAMA_PROVIDER, model: '' };
+    const savedModel = typeof model === 'string' && model ? model : '';
+    return { provider: OLLAMA_PROVIDER, model: savedModel };
   }
 
   function sanitizeAgent(a, i) {
-    const allProviders = Cat.PROVIDERS || {};
     if (!a || typeof a !== 'object') return null;
     const providerModel = resolveProviderModel(a.provider, a.model);
     const skills = Array.isArray(a.skills)
@@ -261,28 +253,32 @@
   }
 
   function toStoredConfig(config) {
-    const safeAgents = (config.agents || []).map(a => ({
-      id: a.id,
-      name: a.name,
-      gender: a.gender,
-      skinColor: a.skinColor || C.SKIN_TONES[3],
-      provider: a.provider,
-      model: a.model,
-      skills: Array.isArray(a.skills) ? [...a.skills] : [],
-      hairStyle: a.hairStyle,
-      hairColor: a.hairColor,
-      beard: a.beard,
-      mustache: a.mustache,
-      glasses: a.glasses,
-      shirtColor: (C.SHIRT_COLORS || []).includes(a.shirtColor) ? a.shirtColor : defaultShirtColor(a.id),
-      pantsColor: ((C.PANTS_COLORS || []).includes(a.pantsColor) ? a.pantsColor : defaultPantsColor(a.id))
-    }));
+    const safeAgents = (config.agents || []).map(a => {
+      const providerModel = resolveProviderModel(a && a.provider, a && a.model);
+      return {
+        id: a.id,
+        name: a.name,
+        gender: a.gender,
+        skinColor: a.skinColor || C.SKIN_TONES[3],
+        provider: providerModel.provider,
+        model: providerModel.model,
+        skills: Array.isArray(a.skills) ? [...a.skills] : [],
+        hairStyle: a.hairStyle,
+        hairColor: a.hairColor,
+        beard: a.beard,
+        mustache: a.mustache,
+        glasses: a.glasses,
+        shirtColor: (C.SHIRT_COLORS || []).includes(a.shirtColor) ? a.shirtColor : defaultShirtColor(a.id),
+        pantsColor: ((C.PANTS_COLORS || []).includes(a.pantsColor) ? a.pantsColor : defaultPantsColor(a.id))
+      };
+    });
+    const barmanProviderModel = resolveProviderModel(config.barman?.provider, config.barman?.model);
     return {
       agents: safeAgents,
       barman: {
         skills: Array.isArray(config.barman?.skills) ? [...config.barman.skills] : [],
-        provider: config.barman?.provider,
-        model: config.barman?.model,
+        provider: barmanProviderModel.provider,
+        model: barmanProviderModel.model,
         skinColor: config.barman?.skinColor
       },
       settings: sanitizeSettings(config.settings)
