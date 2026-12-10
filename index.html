@@ -81,7 +81,13 @@ LOBBY / TELA INICIAL
         <span class="house-badge" id="lobby-readiness">Pronto</span>
       </div>
       <div id="lobby-cast" class="lobby-cast" aria-live="polite"></div>
-      <ul id="lobby-readiness-checklist" class="lobby-readiness-checklist" role="list" aria-label="Checklist de prontidão do bar"></ul>
+      <details class="lobby-readiness-disclosure" id="lobby-readiness-details">
+        <summary class="lobby-readiness-summary">
+          <span class="lobby-readiness-title">Checklist de prontidão</span>
+          <span class="lobby-readiness-count" id="lobby-readiness-count"></span>
+        </summary>
+        <ul id="lobby-readiness-checklist" class="lobby-readiness-checklist" role="list" aria-label="Checklist de prontidão do bar"></ul>
+      </details>
       <div class="house-card-foot">
         <p class="house-note" id="lobby-model-note">Carregando a casa…</p>
         <button type="button" class="link-button" id="btn-open-editor-card">Editar elenco <span aria-hidden="true">→</span></button>
@@ -130,7 +136,7 @@ LOBBY / TELA INICIAL
 
       <div class="editor-tabs" role="tablist" aria-label="Seções de ajuste">
         <button type="button" class="editor-tab" role="tab" id="tab-cast" aria-controls="panel-cast" aria-selected="true" tabindex="0" data-editor-tab="cast">Elenco</button>
-        <button type="button" class="editor-tab" role="tab" id="tab-keys" aria-controls="panel-keys" aria-selected="false" tabindex="-1" data-editor-tab="keys">Chaves</button>
+        <button type="button" class="editor-tab" role="tab" id="tab-keys" aria-controls="panel-keys" aria-selected="false" tabindex="-1" data-editor-tab="keys">Ollama</button>
         <button type="button" class="editor-tab" role="tab" id="tab-advanced" aria-controls="panel-advanced" aria-selected="false" tabindex="-1" data-editor-tab="advanced">Avançado</button>
       </div>
 
@@ -181,19 +187,50 @@ LOBBY / TELA INICIAL
         <section class="editor-section" role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden>
           <div class="panel-intro">
             <div>
-              <h3>Ollama local</h3>
-              <p>Somente modelos instalados localmente; nenhuma chave remota é usada e não há fallback remoto.</p>
+              <h3>Como rodar o Ollama local</h3>
+              <p>Use o Ollama no seu computador. O app não envia chave nem baixa modelos.</p>
             </div>
           </div>
 
+          <ol>
+            <li>
+              <p><strong>Pré-requisito:</strong> instale o Ollama em <code>ollama.com</code>.</p>
+            </li>
+            <li>
+              <p><strong>Instale um modelo</strong> (exemplo) e confirme que ele está local:</p>
+              <pre><code>ollama pull llama3.1:8b
+ollama list</code></pre>
+            </li>
+            <li>
+              <p><strong>Suba o servidor</strong> liberando as origens do app (produção e local). Se o Ollama já estiver rodando, reinicie-o para aplicar a variável.</p>
+              <p class="hint">PowerShell</p>
+              <pre><code>$env:OLLAMA_ORIGINS="https://filipe-alfredo.github.io,http://127.0.0.1:8080"; ollama serve</code></pre>
+              <p class="hint">CMD</p>
+              <pre><code>set OLLAMA_ORIGINS=https://filipe-alfredo.github.io,http://127.0.0.1:8080 && ollama serve</code></pre>
+              <p class="hint">macOS / Linux</p>
+              <pre><code>OLLAMA_ORIGINS="https://filipe-alfredo.github.io,http://127.0.0.1:8080" ollama serve</code></pre>
+            </li>
+            <li>
+              <p><strong>No app:</strong> clique em <strong>Atualizar modelos locais</strong> e escolha o modelo instalado. O app lê <code>GET /api/tags</code> em <code>http://127.0.0.1:11434</code>; ele não baixa modelos.</p>
+            </li>
+            <li>
+              <p><strong>Se não funcionar:</strong></p>
+              <ul>
+                <li>Confirme que o <code>ollama serve</code> está rodando.</li>
+                <li>Confira se <code>OLLAMA_ORIGINS</code> contém a origem exata (local ou produção).</li>
+                <li>Confirme que o modelo aparece no <code>ollama list</code>.</li>
+                <li>Na versão publicada, o navegador pode pedir permissão de acesso à rede local.</li>
+              </ul>
+            </li>
+          </ol>
+
           <div class="callout callout-key">
-            <strong>Ollama local.</strong>
-            <p>As conversas usam apenas <code>http://127.0.0.1:11434</code>; nenhuma chave remota é enviada. Não há fallback remoto.</p>
-            <p>Execute <code>ollama serve</code>, escolha um modelo já instalado e libere a origem do app em <code>OLLAMA_ORIGINS</code>. Nenhum modelo será baixado.</p>
+            <strong>Segurança.</strong>
+            <p>Mantenha o Ollama em loopback (<code>127.0.0.1</code>). Não use <code>OLLAMA_ORIGINS=*</code> e não exponha a porta <code>11434</code> na rede.</p>
           </div>
 
-          <details id="keys-details" class="keys-card" open>
-            <summary>Ollama local <span class="keys-summary-state" id="keys-summary-state" aria-live="polite"></span></summary>
+          <details id="keys-details" class="keys-card">
+            <summary>Status do Ollama local <span class="keys-summary-state" id="keys-summary-state" aria-live="polite"></span></summary>
             <div id="provider-keys"></div>
             <p id="keys-status" class="hint" role="status" aria-live="polite" hidden></p>
           </details>

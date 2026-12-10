@@ -14,6 +14,11 @@ function mockElement() {
     classList: {
       add: (c) => classes.add(c),
       remove: (c) => classes.delete(c),
+      toggle: (c, force) => {
+        const next = force === undefined ? !classes.has(c) : Boolean(force);
+        if (next) classes.add(c); else classes.delete(c);
+        return next;
+      },
       contains: (c) => classes.has(c)
     },
     getAttribute: (name) => name === 'aria-label' ? (classes.has('is-ready') ? 'true' : classes.has('is-missing') ? 'false' : null) : null,
@@ -163,4 +168,65 @@ test('renderLobbyChecklist: Ollama local no-models/model-missing → is-missing'
   assert.equal(items[2].ariaLabel, true);
   assert.equal(items[3].missing, true);
   assert.equal(items[3].ariaLabel, true);
+});
+
+test('renderLobbyChecklist: contagem "Tudo pronto" quando todos os itens estão prontos; não abre o disclosure', () => {
+  const { Boteco, document, elements, state } = loadConfigScreen();
+  const container = document.createElement('ul');
+  container.id = 'lobby-readiness-checklist';
+  elements['lobby-readiness-checklist'] = container;
+
+  const countEl = document.createElement('span');
+  countEl.id = 'lobby-readiness-count';
+  elements['lobby-readiness-count'] = countEl;
+
+  const details = document.createElement('details');
+  details.id = 'lobby-readiness-details';
+  details.open = false;
+  elements['lobby-readiness-details'] = details;
+
+  Boteco.catalog.getOllamaStatus = () => 'ready';
+  state.config.agents = [
+    { id: 'a1', name: 'João', skills: ['beber'], provider: 'Ollama', model: 'llama3.1:8b' }
+  ];
+  state.config.barman.model = 'llama3.1:8b';
+
+  Boteco.ui.configScreen.renderLobbyChecklist();
+
+  assert.equal(getItems(container).every(item => item.ready), true);
+  assert.equal(countEl.textContent, 'Tudo pronto');
+  assert.equal(countEl.classList.contains('is-warning'), false);
+  assert.equal(details.open, false, 'disclosure deve continuar fechado');
+});
+
+test('renderLobbyChecklist: contagem "1 pendência" e "N pendências", com aviso; guarda para contagem ausente', () => {
+  const { Boteco, document, elements, state } = loadConfigScreen();
+  const container = document.createElement('ul');
+  container.id = 'lobby-readiness-checklist';
+  elements['lobby-readiness-checklist'] = container;
+
+  const countEl = document.createElement('span');
+  countEl.id = 'lobby-readiness-count';
+  elements['lobby-readiness-count'] = countEl;
+
+  Boteco.catalog.getOllamaStatus = () => 'ready';
+  state.config.agents = [
+    { id: 'a1', name: 'João', skills: ['beber'], provider: 'Ollama', model: 'llama3.1:8b' }
+  ];
+
+  Boteco.ui.configScreen.renderLobbyChecklist();
+  let pending = getItems(container).filter(item => !item.ready).length;
+  assert.equal(pending, 1);
+  assert.equal(countEl.textContent, '1 pendência');
+  assert.equal(countEl.classList.contains('is-warning'), true);
+
+  state.config.agents = [];
+  Boteco.ui.configScreen.renderLobbyChecklist();
+  pending = getItems(container).filter(item => !item.ready).length;
+  assert.equal(pending, 2);
+  assert.equal(countEl.textContent, '2 pendências');
+  assert.equal(countEl.classList.contains('is-warning'), true);
+
+  delete elements['lobby-readiness-count'];
+  assert.doesNotThrow(() => Boteco.ui.configScreen.renderLobbyChecklist());
 });

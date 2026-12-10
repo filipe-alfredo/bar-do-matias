@@ -1225,6 +1225,10 @@ details.appearance[open] > summary::before { content: '−'; }
 }
 .keys-summary-state.is-warning { color: var(--amber); }
 
+.editor-section pre { margin: 6px 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0,0,0,0.28); color: var(--cream); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; line-height: 1.5; overflow-x: auto; white-space: pre; }
+.editor-section pre code { background: none; border: 0; padding: 0; color: inherit; }
+.editor-section ol { margin: 8px 0 0; padding-left: 1.2em; }
+
 .remember-keys {
   display: flex;
   align-items: center;
@@ -1415,6 +1419,14 @@ details.appearance[open] > summary::before { content: '−'; }
 }
 
 /* ===== CHECKLIST DE PRONTIDÃO (lobby) ===== */
+.lobby-readiness-disclosure { margin-top: 10px; border-top: 1px dashed rgba(255,207,139,0.12); }
+.lobby-readiness-summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 0; list-style: none; cursor: pointer; color: var(--cream); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
+.lobby-readiness-summary::-webkit-details-marker { display: none; }
+.lobby-readiness-summary::before { content: '▸'; flex: 0 0 auto; width: 1.1em; color: var(--teal); }
+.lobby-readiness-disclosure[open] > .lobby-readiness-summary::before { content: '▾'; }
+.lobby-readiness-title { flex: 1 1 auto; min-width: 0; }
+.lobby-readiness-count { flex: 0 0 auto; color: var(--cream-dim); font-size: 0.68rem; font-weight: 600; white-space: nowrap; }
+.lobby-readiness-count.is-warning { color: #f3cf91; }
 .lobby-readiness-checklist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .lobby-checklist-item { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed rgba(255,207,139,0.12); }
 .lobby-checklist-item:last-child { border-bottom: 0; }

@@ -305,6 +305,13 @@
         <span class="lobby-checklist-hint">${escapeValue(item.hint)}</span>
       </li>`;
     }).join('');
+
+    const countEl = document.getElementById('lobby-readiness-count');
+    if (countEl) {
+      const pending = items.filter(item => !item.ready).length;
+      countEl.textContent = pending === 0 ? 'Tudo pronto' : `${pending} pendência${pending !== 1 ? 's' : ''}`;
+      countEl.classList.toggle('is-warning', pending > 0);
+    }
   }
 
   function updateKeysSummary() {
