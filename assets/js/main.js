@@ -314,6 +314,9 @@
     }
     if (lobby && lobby.closeEditor) await lobby.closeEditor();
     setScreen('game');
+    if (chatView && chatView.scrollToBottom) {
+      requestAnimationFrame(() => chatView.scrollToBottom());
+    }
     state.activeCharacters = [];
     const barmanProvider = OLLAMA_PROVIDER;
     const barmanModel = config.barman.model;

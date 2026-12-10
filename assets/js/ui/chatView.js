@@ -162,7 +162,9 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
   }
 
   function scrollToBottom(log) {
-    log.scrollTop = log.scrollHeight;
+    const target = log || getLogEl();
+    if (!target) return;
+    target.scrollTop = target.scrollHeight;
   }
 
   function clearEmpty(log) {
@@ -309,6 +311,7 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     focusInput,
     clearEmpty,
     setStatus,
-    setEconomicModeBadge
+    setEconomicModeBadge,
+    scrollToBottom
   };
 })(window.Boteco = window.Boteco || {});
