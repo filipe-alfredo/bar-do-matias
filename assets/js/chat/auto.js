@@ -129,7 +129,7 @@
       '- A decisão de quem fala, o conteúdo, a opinião e o rumo são seus (da IA). Não repita falas.\n' +
       '- action="fala" para continuar/reagir; action="encerra_assunto" para encerrar o assunto atual com naturalidade; action="propoe_novo_assunto" para puxar um assunto novo de forma orgânica.\n' +
       '- Se o assunto anterior parece ter encerrado naturalmente, proponha um novo assunto em text (action "propoe_novo_assunto").\n' +
-      '- Mantenha coerência com o contexto e as personalidades.\n' +
+      '- Mantenha coerência com o contexto e as personalidades. Evite falas genéricas, motivacionais ou vazias; prefira algo concreto.\n' +
       '- O campo text deve conter só fala/conversa (sem ações, gestos ou encenação entre asteriscos).\n' +
       '- Responda SOMENTE com JSON válido, sem markdown, sem texto fora do JSON, neste formato:\n'
       '{"speaker_id":"<id do elenco>","action":"fala|encerra_assunto|propoe_novo_assunto","text":"<fala em pt-BR>"}';
