@@ -121,9 +121,12 @@ function modelSelectHTML(html, id) {
   return match ? match[1] : '';
 }
 
+const HTML_ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+function decodeEntities(value) {
+  return String(value).replace(/&(?:amp|lt|gt|quot|#39);/g, entity => HTML_ENTITIES[entity]);
+}
 function optionValues(html) {
-  return Array.from(String(html).matchAll(/value="([^"]*)"/g)).map(m => m[1]
-    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+  return Array.from(String(html).matchAll(/value="([^"]*)"/g)).map(m => decodeEntities(m[1]));
 }
 
 function baseAgent(overrides = {}) {
