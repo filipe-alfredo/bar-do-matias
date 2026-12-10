@@ -2,7 +2,7 @@
  * Cacheia apenas assets estáticos do app. NÃO intercepta chamadas de API.
  * Update: novo SW entra em espera; ativação quando o cliente envia SKIP_WAITING.
  */
-const CACHE_NAME = 'bar-matias-shell-v4';
+const CACHE_NAME = 'bar-matias-shell-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -44,7 +44,7 @@ const STATIC_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
   );
 });
 
@@ -68,6 +68,20 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // Só trata mesma origem (assets do app). Nunca cacheia/intercepta APIs externas.
   if (url.origin !== self.location.origin) return;
+
+  // Navegação: network-first para não servir index.html antigo (CSP/SW desatualizados).
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {
