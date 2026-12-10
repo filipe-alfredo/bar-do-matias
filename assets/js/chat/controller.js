@@ -8,6 +8,7 @@
   const api = Boteco.chat && Boteco.chat.api;
   const view = Boteco.ui && Boteco.ui.chatView;
   const auto = Boteco.chat && Boteco.chat.auto;
+  const mentions = Boteco.chat && Boteco.chat.mentions;
   const drinks = Boteco.drinks;
   const random = Boteco.random;
   const charactersMod = Boteco.scene && Boteco.scene.characters;
@@ -96,11 +97,13 @@
     return Boolean(Boteco.state && Boteco.state.config && Boteco.state.config.settings && Boteco.state.config.settings.economicMode);
   }
 
-  function chooseResponders(targetId) {
-    const s = getState();
-    const chars = Array.isArray(s && s.activeCharacters) ? s.activeCharacters : [];
-    if (targetId === C.TARGETS.MATIAS) return chars.filter(c => c.isBarman);
-    if (targetId !== C.TARGETS.ALL) return chars.filter(c => c.id === targetId);
+  // Lista vazia representa "todos" (D1). Mantém compatibilidade com o formato
+  // antigo em string ('todos'/'matias'/id).
+  function isAllTarget(targetId) {
+    return targetId === C.TARGETS.ALL || (Array.isArray(targetId) && targetId.length === 0);
+  }
+
+  function allResponders(chars) {
     const people = chars.filter(c => !c.isBarman);
     const shuffled = random && random.shuffle ? random.shuffle(people) : [...people].sort(() => Math.random() - 0.5);
     const eco = economicMode();
@@ -110,6 +113,19 @@
     const barmanChance = eco ? 0.2 : 0.45;
     if (barman && Math.random() < barmanChance) selected.push(barman);
     return selected.length ? selected : chars.slice(0, 1);
+  }
+
+  function chooseResponders(targetId) {
+    const s = getState();
+    const chars = Array.isArray(s && s.activeCharacters) ? s.activeCharacters : [];
+    if (Array.isArray(targetId)) {
+      const ids = targetId.map(String);
+      if (!ids.length) return allResponders(chars);
+      return chars.filter(c => ids.indexOf(String(c.id)) !== -1);
+    }
+    if (targetId === C.TARGETS.MATIAS) return chars.filter(c => c.isBarman);
+    if (targetId !== C.TARGETS.ALL) return chars.filter(c => c.id === targetId);
+    return allResponders(chars);
   }
 
   function deliverReply(character, response) {
@@ -125,7 +141,7 @@
     const s = getState();
     if (!s || !msg) return;
     if (charactersMod && charactersMod.faceTargets) charactersMod.faceTargets(s.activeCharacters, targetId);
-    if (targetId === C.TARGETS.ALL) {
+    if (isAllTarget(targetId)) {
       if (Boteco.chat && Boteco.chat.group && Boteco.chat.group.run) {
         // Registra o controlador do grupo para o botão Parar abortar a fila.
         const groupOwn = !signal;
@@ -232,10 +248,16 @@
     if (s.isSendingMessage) return;
     const input = document.getElementById('chat-input');
     const msg = input ? input.value.trim() : '';
-    const select = document.getElementById('target-select');
-    const targetId = select ? select.value : C.TARGETS.ALL;
     if (!msg) return;
-    if (input) input.value = '';
+    // Menções viram a lista de alvos; sem menção, todos (D1).
+    const chars = Array.isArray(s.activeCharacters) ? s.activeCharacters : [];
+    const mentioned = mentions && mentions.parseTargets ? mentions.parseTargets(msg, chars) : [];
+    const targetId = mentioned.length ? mentioned : C.TARGETS.ALL;
+    if (input) {
+      input.value = '';
+      if (input.__mentionAutocomplete && input.__mentionAutocomplete.refresh) input.__mentionAutocomplete.refresh();
+      else if (typeof Event === 'function') input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     s.lastFailedRequest = null;
     recordMessage('user', C.NAMES.USER, msg, null);
     if (drinks && drinks.applyDrinkOrder) {

@@ -1224,8 +1224,13 @@
   function faceTargets(characters, targetId, ms) {
     const list = Array.isArray(characters) ? characters : [];
     const until = Date.now() + (ms || 14000);
+    // Aceita lista de ids (menções) ou o formato antigo em string.
+    const ids = Array.isArray(targetId) ? targetId.map(String) : null;
     list.forEach(c => {
-      if (!c.isBarman && (targetId === 'todos' || c.id === targetId)) {
+      const facing = ids
+        ? (ids.length === 0 || ids.indexOf(String(c.id)) !== -1)
+        : (targetId === 'todos' || c.id === targetId);
+      if (!c.isBarman && facing) {
         c.faceUntil = Math.max(c.faceUntil || 0, until);
       }
     });

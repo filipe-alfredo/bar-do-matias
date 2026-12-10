@@ -83,7 +83,13 @@
     const drinkToAll = hasWord(normalizedText, ALL_WORDS);
     const together = hasWord(normalizedText, TOGETHER_WORDS);
 
-    const addressedToMatias = targetId === 'matias' || mentionsMatias;
+    // Aceita lista de ids (menções) ou o formato antigo em string.
+    const targetIds = Array.isArray(targetId) ? targetId.map(String) : null;
+    const allTarget = targetIds ? targetIds.length === 0 : targetId === 'todos';
+    const matiasTarget = targetIds
+      ? Boolean(barman && targetIds.indexOf(String(barman.id)) !== -1)
+      : targetId === 'matias';
+    const addressedToMatias = matiasTarget || mentionsMatias;
     if (barman && together && !drinkToAll && addressedToMatias && (hasDrink || hasWord(normalizedText, DRINK_VERBS))) {
       const level = addDrunk(barman, C.DRUNK.STEP);
       return { message: `🍺 Matias bebeu junto com você. Embriaguez do Matias: ${level}%.` };
@@ -96,10 +102,12 @@
       targets = people.slice();
     } else {
       targets = findPeopleByExactName(people, normalizedText);
-      if (!targets.length && targetId !== 'matias' && targetId !== 'todos') {
-        targets = people.filter(person => person.id === targetId);
+      if (!targets.length && !matiasTarget && !allTarget) {
+        targets = targetIds
+          ? people.filter(person => targetIds.indexOf(String(person.id)) !== -1)
+          : people.filter(person => person.id === targetId);
       }
-      if (!targets.length && targetId === 'matias' && hasVerb) {
+      if (!targets.length && matiasTarget && hasVerb) {
         targets = findPeopleByLooseName(people, normalizedText);
         if (!targets.length) {
           targets = findPeopleByPreposition(people, normalizedText);

@@ -363,11 +363,6 @@ TELA DO JOGO / CONVERSA
 
     <div id="chat-panel-body">
       <div class="chat-controls">
-        <label for="target-select">Falar com</label>
-        <select id="target-select">
-          <option value="todos">Todos no bar</option>
-          <option value="matias">Matias (barman)</option>
-        </select>
         <div class="chat-actions">
           <label class="auto-toggle" title="Frequentadores puxam papo sozinhos (usa a API, máx. 10 por sessão)">
             <input type="checkbox" id="auto-toggle" aria-describedby="auto-count auto-help">
@@ -383,9 +378,15 @@ TELA DO JOGO / CONVERSA
       </div>
       <p id="chat-status" class="sr-only" role="status" aria-live="polite"></p>
 
+      <p id="mention-hint" class="mention-hint" aria-live="polite">Para todos no bar</p>
+
       <div class="chat-input-area">
-        <textarea id="chat-input" aria-label="Mensagem para o bar" placeholder="Digite sua mensagem… Ex: Matias, me desce uma gelada!"></textarea>
-        <button type="button" id="btn-send">Enviar</button>
+        <textarea id="chat-input" aria-label="Mensagem para o bar" placeholder="Digite sua mensagem… Ex: @Matias, me desce uma gelada!"></textarea>
+        <button type="button" id="btn-send" aria-label="Enviar mensagem" aria-busy="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M3.4 20.4 21 12 3.4 3.6l0 6.6 11.6 1.8L3.4 13.8z" fill="currentColor"></path>
+          </svg>
+        </button>
       </div>
     </div>
   </aside>
@@ -406,6 +407,7 @@ TELA DO JOGO / CONVERSA
 <script src="assets/js/chat/api.js" defer></script>
 <script src="assets/js/ui/chatView.js" defer></script>
 <script src="assets/js/chat/history.js" defer></script>
+<script src="assets/js/chat/mentions.js" defer></script>
 <script src="assets/js/chat/controller.js" defer></script>
 <script src="assets/js/chat/turnQueue.js" defer></script>
 <script src="assets/js/chat/group.js" defer></script>

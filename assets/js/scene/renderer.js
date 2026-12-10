@@ -232,10 +232,23 @@
       }
       const tb = state.talkButtonBounds;
       if (tb && pt.x >= tb.x && pt.x <= tb.x + tb.w && pt.y >= tb.y && pt.y <= tb.y + tb.h) {
-        const sel = document.getElementById('target-select');
-        if (sel) sel.value = tb.id;
+        // "Falar com X" insere a menção no composer (o campo antigo saiu do DOM).
         const inp = document.getElementById('chat-input');
-        if (inp && inp.focus) inp.focus();
+        if (inp) {
+          const target = Array.isArray(state.activeCharacters)
+            ? state.activeCharacters.find(c => c && c.id === tb.id)
+            : null;
+          const name = target && target.name ? String(target.name).trim() : '';
+          if (name && typeof inp.value === 'string') {
+            const caret = typeof inp.selectionStart === 'number' ? inp.selectionStart : inp.value.length;
+            const mention = '@' + name + ' ';
+            inp.value = inp.value.slice(0, caret) + mention + inp.value.slice(caret);
+            if (typeof inp.setSelectionRange === 'function') {
+              try { inp.setSelectionRange(caret + mention.length, caret + mention.length); } catch (_) {}
+            }
+          }
+          if (inp.focus) inp.focus();
+        }
         announceScene('Conversa direcionada');
         return;
       }
