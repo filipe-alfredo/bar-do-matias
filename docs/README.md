@@ -6,6 +6,7 @@ Este diretório reúne a documentação de apoio. O `README.md` da raiz é o pon
 |---|---|
 | [`../README.md`](../README.md) | Visão geral, como rodar, provedores suportados, CSP e problemas comuns. |
 | [`roadmap.md`](roadmap.md) | Backlog de produto de alto nível, priorizado e ordenado. |
+| [`guia-de-voz-personas.md`](guia-de-voz-personas.md) | Direção de voz das personas (natural, não caricato) — referência editorial. |
 | [`gitflow.md`](gitflow.md) | Branches, pull requests, release, hotfix e regras de proteção. |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | Passo a passo para contribuir e checklist de PR. |
 | [`../SECURITY.md`](../SECURITY.md) | Versões suportadas e como reportar vulnerabilidades. |

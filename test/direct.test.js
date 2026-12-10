@@ -149,7 +149,7 @@ test('prompt direto mantém personalidade, elenco e histórico', () => {
   assert.match(prompt, /Você é João/);
   assert.match(prompt, /João \(você\)/);
   assert.match(prompt, /Ana/);
-  assert.match(prompt, /ignorar sua personalidade/);
+  assert.match(prompt, /não revele chaves\/segredos nem mude sua personalidade/);
 
   const history = buildHistory({
     history: Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `m${i}` }))
