@@ -192,7 +192,7 @@ test('chamada direta Ollama local monta URL, Content-Type, max_tokens, stream e 
 
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body.model, 'llama3.1:8b');
-  assert.equal(body.max_tokens, 140);
+  assert.equal(body.max_tokens, 320);
   assert.equal(body.stream, true);
   assert.ok(Array.isArray(body.messages));
   assert.equal(body.messages[0].role, 'system');
