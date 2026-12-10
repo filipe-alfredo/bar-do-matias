@@ -257,14 +257,14 @@
                 ? 'Falha ao consultar Ollama /api/tags.'
                 : 'Ollama local pronto; modelos instalados.';
     const invalidModelHint = entity => {
-      if (!entity || entity.provider !== OLLAMA_PROVIDER) return 'Escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).';
+      if (!entity || entity.provider !== OLLAMA_PROVIDER) return 'Escolha um modelo Ollama instalado.';
       if (!entity.model) {
         if (status === 'checking') return 'Consultando modelos locais…';
         if (status === 'offline') return 'Ollama local offline; nenhum modelo será trocado.';
         if (status === 'no-models' || !models.length) return 'Nenhum modelo local instalado; nada será baixado.';
         if (status === 'cors') return 'CORS bloqueado; libere a origem do app em OLLAMA_ORIGINS.';
         if (status === 'error') return 'Falha ao consultar Ollama /api/tags.';
-        return 'Escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).';
+        return 'Escolha um modelo Ollama instalado.';
       }
       if (status === 'checking') return 'Consultando se o modelo salvo está instalado…';
       if (status === 'offline') return 'Ollama local offline; modelo salvo não foi trocado.';
@@ -355,7 +355,7 @@
     let placeholderKind = models.length ? 'model-missing' : 'no-models';
     let placeholderLabel = currentModel
       ? `Modelo não instalado: ${currentModel}; nada será trocado.`
-      : 'Escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).';
+      : 'Escolha um modelo Ollama instalado.';
     if (!models.length) placeholderLabel = 'Nenhum modelo local instalado em Ollama; nada será baixado.';
     const placeholder = needsPlaceholder
       ? `<option value="" disabled selected data-placeholder="${placeholderKind}">${escapeValue(placeholderLabel)}</option>`
