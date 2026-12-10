@@ -241,8 +241,14 @@
     // Enviar uma mensagem encerra imediatamente qualquer papo espontâneo em voo.
     try {
       const autoState = s.auto;
-      if (autoState && autoState.controller && Boteco.chat && Boteco.chat.auto && Boteco.chat.auto.abortCurrent) {
+      const autoRunning = Boolean(autoState && (autoState.running || autoState.controller));
+      if (autoRunning && Boteco.chat && Boteco.chat.auto && Boteco.chat.auto.abortCurrent) {
         Boteco.chat.auto.abortCurrent();
+        // Libera o lock do auto (o finally do loop limpa async; não podemos perder a msg do usuário).
+        s.isSendingMessage = false;
+        const autoToggle = document.getElementById('auto-toggle');
+        if (autoToggle) autoToggle.checked = false;
+        if (Boteco.chat.auto.setAutoCount) Boteco.chat.auto.setAutoCount(autoState.count || 0);
       }
     } catch (_) {}
     if (s.isSendingMessage) return;

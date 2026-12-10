@@ -156,6 +156,13 @@
 
   function buildSystemPrompt(payload) {
     const personality = String(payload && payload.agent && payload.agent.personality || '').slice(0, 3000);
+    // Modo diretor: prompt neutro para quem precisa controlar o formato da saída
+    // (ex.: auto.js pede JSON). Evita RULES de "1-3 frases" e contexto de persona
+    // que conflitam com o contrato do chamador. Callers normais não passam o flag.
+    if (payload && (payload.director === true || payload.rawSystem === true)) {
+      return personality
+        + '\nSiga exatamente o formato pedido na mensagem do usuário. Não inclua texto fora do formato pedido.';
+    }
     const cast = Array.isArray(payload && payload.cast) ? payload.cast.slice(0, 8) : [];
     const me = payload && payload.agent ? payload.agent.id : null;
     return personality

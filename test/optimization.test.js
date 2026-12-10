@@ -88,6 +88,7 @@ test('seleção ponderada prioriza mencionado e afinidade com o tema', () => {
 function loadGroupAuto(options = {}) {
   const messages = [];
   const prompts = [];
+  const directCalls = [];
   let active = 0;
   let maxActive = 0;
   const state = {
@@ -128,8 +129,9 @@ function loadGroupAuto(options = {}) {
           MAX_SPONTANEOUS_NORMAL: 2, MAX_SPONTANEOUS_ECONOMIC: 1
         },
         AUTO: {
-          MAX_CALLS: 10, MIN_DELAY_MS: 40000, MAX_DELAY_MS: 75000, PAUSE_MS: 3500,
-          SPEECH_MIN_MS: 0, SPEECH_MAX_MS: 0, SPEECH_MS_PER_CHAR: 0
+          MIN_DELAY_MS: 0, MAX_DELAY_MS: 0, MIN_DELAY_ECO_MS: 0, MAX_DELAY_ECO_MS: 0, PAUSE_MS: 0,
+          SPEECH_MIN_MS: 0, SPEECH_MAX_MS: 0, SPEECH_MS_PER_CHAR: 0,
+          MAX_FORMAT_RETRIES: 2, MAX_CONSECUTIVE_ERRORS: 3
         },
         TURN_QUEUE: { JITTER_MIN_MS: 450, JITTER_MAX_MS: 1200, MENTION_WEIGHT: 4, AFFINITY_WEIGHT: 2 },
         TIMING: {
@@ -147,6 +149,8 @@ function loadGroupAuto(options = {}) {
         controller: {
           beginSending: () => { state.isSendingMessage = true; },
           endSending: () => { state.isSendingMessage = false; },
+          setActiveAbortController: () => {},
+          clearActiveAbortController: () => {},
           recordMessage: (role, name, content, agentId) => {
             messages.push({ role, name, content, agentId });
             if (role === 'assistant' || role === 'user') state.conversationHistory.push({ role, name, content, agentId });
@@ -165,6 +169,16 @@ function loadGroupAuto(options = {}) {
               active -= 1;
             }
           }
+        },
+        direct: {
+          callDirect: async (payload, opts) => {
+            directCalls.push({ payload, signal: opts && opts.signal });
+            if (options.directImpl) return options.directImpl(payload, opts, directCalls.length);
+            // resposta padrão válida para não travar loops acidentais
+            const roster = Array.isArray(payload && payload.cast) ? payload.cast : [];
+            const speaker = roster.find(c => c && !c.isBarman) || roster[0] || { id: 'c1' };
+            return JSON.stringify({ speaker_id: speaker.id, action: 'fala', text: 'fala ok' });
+          }
         }
       },
       ui: { chatView: { showTyping: () => {}, removeTyping: () => {}, renderConversation: () => {} } }
@@ -176,7 +190,7 @@ function loadGroupAuto(options = {}) {
   for (const file of ['assets/js/chat/turnQueue.js', 'assets/js/chat/group.js', 'assets/js/chat/auto.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), sandbox, { filename: file });
   }
-  return { Boteco: sandbox.Boteco, messages, prompts, state, toggle, timers, stats: () => ({ maxActive }) };
+  return { Boteco: sandbox.Boteco, messages, prompts, directCalls, state, toggle, countEl, timers, stats: () => ({ maxActive }) };
 }
 
 test('grupo: fila serial (sem fetch paralelo) e teto de 2 falas espontâneas', async () => {
@@ -227,44 +241,92 @@ test('grupo: abort limpo no meio da fila não dispara as próximas falas', async
   assert.equal(prompts.length, 2);
 });
 
-test('auto: 429 do secundário é silencioso e reagenda sem desligar', async () => {
-  let calls = 0;
-  const { Boteco, messages, toggle, timers } = loadGroupAuto({
+test('auto: 429 em turno é silencioso, não desliga e continua', async () => {
+  const seen = { toggleWhenSecondCalled: null };
+  const { Boteco, messages, directCalls, toggle, state } = loadGroupAuto({
     history: [{ role: 'user', name: 'Você', content: 'Ana, e aí?' }],
-    apiImpl: async () => {
-      calls += 1;
-      if (calls === 2) {
+    directImpl: async (payload, opts, callNumber) => {
+      if (callNumber === 1) {
         const err = new Error('rate limited');
         err.status = 429;
         throw err;
       }
-      return 'fala ok';
+      if (callNumber === 2) {
+        seen.toggleWhenSecondCalled = toggle.checked;
+        toggle.checked = false; // encerra o loop após este turno válido
+        return JSON.stringify({ speaker_id: 'c1', action: 'fala', text: 'fala ok' });
+      }
+      toggle.checked = false;
+      return JSON.stringify({ speaker_id: 'c1', action: 'fala', text: 'não deveria chegar' });
     }
   });
 
   await Boteco.chat.auto.run();
 
-  assert.equal(toggle.checked, true);
+  assert.equal(seen.toggleWhenSecondCalled, true); // 429 não desligou o toggle
   assert.equal(messages.filter(m => m.role === 'system').length, 0);
   assert.equal(messages.filter(m => m.role === 'assistant').length, 1);
-  assert.ok(timers.length >= 1);
+  assert.equal(directCalls.length, 2); // tentou de novo após 429
+  assert.equal(state.auto.count, 1);
 });
 
-test('auto: abortCurrent interrompe a fala em voo e nãoAgenda', async () => {
-  const { Boteco, prompts, state } = loadGroupAuto({
-    apiImpl: async (character, prompt, opts) => new Promise((resolve, reject) => {
+test('auto: abortCurrent interrompe a fala em voo e encerra o loop', async () => {
+  const { Boteco, directCalls, state } = loadGroupAuto({
+    directImpl: async (payload, opts) => new Promise((resolve, reject) => {
       const signal = opts && opts.signal;
       if (signal) signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
     })
   });
 
   const running = Boteco.chat.auto.run();
-  for (let i = 0; i < 50 && prompts.length < 1; i++) await new Promise(r => setImmediate(r));
-  assert.equal(prompts.length, 1);
+  for (let i = 0; i < 50 && directCalls.length < 1; i++) await new Promise(r => setImmediate(r));
+  assert.equal(directCalls.length, 1);
   Boteco.chat.auto.abortCurrent();
   await running;
-  assert.equal(prompts.length, 1);
+  assert.equal(directCalls.length, 1);
   assert.equal(state.auto.aborted, true);
+  assert.equal(state.auto.running, false);
+});
+
+test('auto: JSON inválido esgota reparo e pausa com erro de sistema (sem conteúdo inventado)', async () => {
+  const { Boteco, messages, directCalls, toggle, state } = loadGroupAuto({
+    directImpl: async () => 'não é json'
+  });
+
+  await Boteco.chat.auto.run();
+
+  // 3 turnos falhos * (1 tentativa + 2 reparos) = 9 chamadas
+  assert.equal(directCalls.length, 9);
+  assert.equal(toggle.checked, false);
+  assert.equal(state.auto.running, false);
+  assert.equal(messages.filter(m => m.role === 'assistant').length, 0);
+  const sys = messages.filter(m => m.role === 'system');
+  assert.equal(sys.length, 1);
+  assert.match(sys[0].content, /Papo espontâneo pausado/);
+});
+
+test('auto: turno JSON válido fala como personagem escolhido pela IA e incrementa contagem', async () => {
+  const { Boteco, messages, directCalls, toggle, state } = loadGroupAuto({
+    directImpl: async (_payload, _opts, callNumber) => {
+      if (callNumber === 1) {
+        toggle.checked = false; // para o loop após este turno
+        return JSON.stringify({ speaker_id: 'c2', action: 'propoe_novo_assunto', text: 'E o calor de hoje, hein? Me conta.' });
+      }
+      return JSON.stringify({ speaker_id: 'c1', action: 'fala', text: 'não deveria falar' });
+    }
+  });
+
+  await Boteco.chat.auto.run();
+
+  assert.equal(directCalls.length, 1);
+  const spoken = messages.filter(m => m.role === 'assistant');
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0].name, 'Ana');
+  assert.equal(spoken[0].agentId, 'c2');
+  assert.match(spoken[0].content, /calor de hoje/);
+  assert.equal(state.auto.count, 1);
+  assert.equal(state.auto.last, 'c2');
+  assert.equal(state.auto.running, false);
 });
 
 // ------------------------------------------------------- contexto e direct

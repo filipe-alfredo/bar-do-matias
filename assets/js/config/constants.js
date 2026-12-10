@@ -26,7 +26,6 @@
     HISTORY_LIMIT: 4,
     REQUEST_HISTORY_LIMIT: 12,
     MAX_CLIENTS: 2,
-    AUTO_MAX_CALLS: 4,
     MIN_DELAY_MS: 90000,
     MAX_DELAY_MS: 150000,
     PROVIDER_MIN_GAP_MS: 6000,
@@ -113,13 +112,18 @@
   };
 
   const AUTO = {
-    MAX_CALLS: 10,
-    MIN_DELAY_MS: 40000,
-    MAX_DELAY_MS: 75000,
+    // Espaçamento técnico entre turnos (infra, não decide conteúdo).
+    MIN_DELAY_MS: 20000,
+    MAX_DELAY_MS: 45000,
+    MIN_DELAY_ECO_MS: 45000,
+    MAX_DELAY_ECO_MS: 90000,
     PAUSE_MS: 3500,
     SPEECH_MIN_MS: 4500,
     SPEECH_MAX_MS: 10000,
-    SPEECH_MS_PER_CHAR: 70
+    SPEECH_MS_PER_CHAR: 70,
+    // Limites técnicos de segurança (não são limite de conteúdo/conversa).
+    MAX_FORMAT_RETRIES: 2,
+    MAX_CONSECUTIVE_ERRORS: 3
   };
 
   const DRUNK = {
