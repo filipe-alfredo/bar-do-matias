@@ -399,12 +399,12 @@ test('F7 remote key panels/actions removed; no remote key calls/reads; rendered 
   assert.ok(!html.includes('chave com cobrança'));
 
   assert.ok(html.includes('Ollama local'));
-  assert.ok(html.includes('nenhuma chave remota'));
-  assert.ok(html.includes('não há fallback remoto') || html.includes('Não há fallback remoto') || html.includes('sem fallback remoto'));
-  assert.ok(html.includes('<code>ollama serve</code>'));
-  assert.ok(html.includes('modelo já instalado'));
+  assert.ok(html.includes('O app não envia chave nem baixa modelos'));
+  assert.ok(html.includes('não baixa modelos'));
+  assert.ok(html.includes('ollama serve'));
+  assert.ok(html.includes('modelo instalado'));
   assert.ok(html.includes('<code>OLLAMA_ORIGINS</code>'));
-  assert.ok(html.includes('Nenhum modelo será baixado') || html.includes('nenhum modelo será baixado'));
+  assert.ok(html.includes('Não use <code>OLLAMA_ORIGINS=*</code>'));
 
   assert.ok(!active.includes('aria-ready'));
   const requiredForms = '(name, name:tag, namespace/name ou namespace/name:tag)';
