@@ -364,14 +364,14 @@ test('janela deslizante: 8 falas no fio, formato compacto e teto de tokens', asy
   await Boteco.chat.direct.callDirect(directPayload({ history }));
 
   const body = JSON.parse(calls[0].init.body);
-  assert.equal(body.max_tokens, 140);
+  assert.equal(body.max_tokens, 320);
   const sent = body.messages.slice(1, -1);
   assert.equal(sent.length, 8);
   assert.match(sent[0].content, /^Você: mensagem numero 4/);
   assert.match(sent[1].content, /^João: mensagem numero 5/);
 });
 
-test('modo econômico: janela de 4 e max_tokens 75', async () => {
+test('modo econômico: janela de 4 e max_tokens 160', async () => {
   const { Boteco, calls } = loadClientDirect({
     fetchImpl: async () => ({
       ok: true, status: 200,
@@ -388,7 +388,7 @@ test('modo econômico: janela de 4 e max_tokens 75', async () => {
 
   await Boteco.chat.direct.callDirect(directPayload({ history }));
   const body = JSON.parse(calls[0].init.body);
-  assert.equal(body.max_tokens, 75);
+  assert.equal(body.max_tokens, 160);
   assert.equal(body.messages.length, 1 + 4 + 1); // system + janela + atual
 });
 

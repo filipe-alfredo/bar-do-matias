@@ -12,7 +12,7 @@
 
   const AI = {
     TIMEOUT_MS: 45000,
-    MAX_TOKENS: 140,
+    MAX_TOKENS: 320,
     MAX_REPLY_LENGTH: 4000,
     // Janela deslizante enviada ao provedor (modo normal).
     HISTORY_LIMIT: 8,
@@ -22,7 +22,7 @@
   };
 
   const ECONOMIC = {
-    MAX_TOKENS: 75,
+    MAX_TOKENS: 160,
     HISTORY_LIMIT: 4,
     REQUEST_HISTORY_LIMIT: 12,
     MAX_CLIENTS: 2,
