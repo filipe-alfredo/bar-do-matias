@@ -62,6 +62,11 @@
     const log = document.getElementById('conversation-log');
     if (log) {
       log.addEventListener('click', async (event) => {
+        const abortBtn = event.target.closest('[data-abort]');
+        if (abortBtn && controller && controller.abortCurrent) {
+          controller.abortCurrent();
+          return;
+        }
         const retry = event.target.closest('[data-retry]');
         if (retry && controller && controller.retryLast) {
           controller.retryLast();
@@ -89,12 +94,6 @@
         const editBtn = event.target.closest('[data-edit]');
         if (editBtn && controller && controller.editLastMessage && message.role === 'user') {
           controller.editLastMessage();
-          return;
-        }
-
-        const abortBtn = event.target.closest('[data-abort]');
-        if (abortBtn && controller && controller.abortCurrent) {
-          controller.abortCurrent();
           return;
         }
       });
