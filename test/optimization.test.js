@@ -287,6 +287,7 @@ function loadClientDirect(options = {}) {
     clearTimeout,
     AbortController,
     TextDecoder,
+    URL,
     URLSearchParams,
     location: { search: '', protocol: 'https:', hostname: 'x.github.io', origin: 'https://x.github.io', port: '' },
     sessionStorage: session,
@@ -328,14 +329,22 @@ function sse(chunks) {
 
 function directPayload(overrides = {}) {
   return {
-    provider: 'Groq',
-    model: 'openai/gpt-oss-20b',
+    provider: 'Ollama',
+    model: 'llama3.1:8b',
     message: 'oi',
     agent: { id: 'c1', personality: 'Você é João, animado.' },
     history: [],
     cast: [{ id: 'c1', name: 'João' }],
     ...overrides
   };
+}
+
+function setOllamaModelsOn(Boteco, models = ['llama3.1:8b']) {
+  Boteco.catalog.PROVIDERS.Ollama = models.slice();
+  Boteco.catalog.ALL_MODELS.length = 0;
+  models.forEach(model => Boteco.catalog.ALL_MODELS.push({ provider: 'Ollama', model, label: `Ollama: ${model}`, shortLabel: model }));
+  Boteco.catalog.MODEL_SHORT_NAMES.clear();
+  models.forEach(model => Boteco.catalog.MODEL_SHORT_NAMES.set(model, model));
 }
 
 test('janela deslizante: 8 falas no fio, formato compacto e teto de tokens', async () => {
@@ -345,7 +354,7 @@ test('janela deslizante: 8 falas no fio, formato compacto e teto de tokens', asy
       body: sse(['data: {"choices":[{"delta":{"content":"olá"}}]}\n\n', 'data: [DONE]\n\n'])
     })
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave'), true);
+  setOllamaModelsOn(Boteco);
   const history = Array.from({ length: 12 }, (_, i) => ({
     role: i % 2 ? 'assistant' : 'user',
     name: i % 2 ? 'João' : 'Você',
@@ -370,7 +379,7 @@ test('modo econômico: janela de 4 e max_tokens 75', async () => {
     })
   });
   Boteco.state = { config: { settings: { economicMode: true } } };
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave'), true);
+  setOllamaModelsOn(Boteco);
   const history = Array.from({ length: 10 }, (_, i) => ({ role: 'user', name: 'Você', content: `m${i}` }));
 
   const built = Boteco.chat.direct.buildHistory({ history });
@@ -461,63 +470,49 @@ test('Retry-After (segundos e HTTP-date) e backoff exponencial com jitter', () =
   assert.ok(third >= 6000 && third <= 6500, `backoff 3º passo: ${third}`);
 });
 
-test('429 registra cooldown e rotaciona de imediato para o próximo saudável', async () => {
-  const { Boteco, calls } = loadClientDirect({
-    fetchImpl: async url => {
-      if (String(url).includes('groq')) {
-        return {
-          ok: false, status: 429,
-          headers: { get: name => (String(name).toLowerCase() === 'retry-after' ? '2' : null) },
-          json: async () => ({})
-        };
-      }
-      return {
-        ok: true, status: 200,
-        body: sse(['data: {"choices":[{"delta":{"content":"via openai"}}]}\n\n', 'data: [DONE]\n\n'])
-      };
-    }
+test('429 em Ollama não aciona remote, fallbackProviders, cast ou chaves; 429 não tem provider rotation', async () => {
+  const { Boteco, calls, sandbox } = loadClientDirect({
+    fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-groq'), true);
-  assert.equal(Boteco.storage.saveProviderKey('OpenAI', 'chave-openai'), true);
+  setOllamaModelsOn(Boteco);
+  Boteco.storage.saveProviderKey('Ollama', 'local-sentinel', { remember: false });
+  Boteco.storage.saveProviderKey('OpenAI', 'remote-sentinel', { remember: false });
+  sandbox.setTimeout = (fn) => { fn(); return 0; };
+  sandbox.clearTimeout = () => {};
+  const keyReads = [];
+  const originalGetProviderKey = Boteco.storage.getProviderKey;
+  const originalLoadProviderKeys = Boteco.storage.loadProviderKeys;
+  Boteco.storage.getProviderKey = provider => { keyReads.push(provider); return 'must-not-read'; };
+  Boteco.storage.loadProviderKeys = () => { keyReads.push('*'); return {}; };
 
-  const reply = await Boteco.chat.direct.callDirect(directPayload({
-    fallbackProviders: [{ provider: 'OpenAI', model: 'gpt-4o-mini' }]
-  }));
+  let rejected = null;
+  try {
+    await Boteco.chat.direct.callDirect(directPayload({
+      fallbackProviders: [{ provider: 'OpenAI', model: 'gpt-4o-mini' }, 'Gemini'],
+      cast: [{ id: 'x', name: 'X', provider: 'Groq', model: 'openai/gpt-oss-20b' }]
+    }));
+  } catch (err) { rejected = err; }
 
-  assert.equal(reply, 'via openai');
-  assert.equal(calls.length, 2);
-  assert.match(String(calls[0].url), /groq/);
-  assert.match(String(calls[1].url), /openai/);
-  const rate = Boteco.storage.getProviderRate('Groq');
-  assert.equal(rate.rateLimits, 1);
-  assert.ok(rate.cooldownRemainingMs >= 14000, `cooldown restante: ${rate.cooldownRemainingMs}`);
-});
-
-test('provedor primário em cooldown desvia proativo antes do stream', async () => {
-  const { Boteco, calls } = loadClientDirect({
-    fetchImpl: async () => ({
-      ok: true, status: 200,
-      body: sse(['data: {"choices":[{"delta":{"content":"direto no fallback"}}]}\n\n', 'data: [DONE]\n\n'])
-    })
-  });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave-groq'), true);
-  assert.equal(Boteco.storage.saveProviderKey('OpenAI', 'chave-openai'), true);
-  Boteco.storage.recordProviderRateLimit('Groq', { now: Date.now(), cooldownMs: 20000 });
-
-  const reply = await Boteco.chat.direct.callDirect(directPayload({
-    fallbackProviders: [{ provider: 'OpenAI', model: 'gpt-4o-mini' }]
-  }));
-
-  assert.equal(reply, 'direto no fallback');
-  assert.equal(calls.length, 1);
-  assert.match(String(calls[0].url), /openai/);
+  Boteco.storage.getProviderKey = originalGetProviderKey;
+  Boteco.storage.loadProviderKeys = originalLoadProviderKeys;
+  assert.ok(rejected);
+  assert.equal(rejected.status, 429);
+  // Retry único atual no streaming só repete Ollama; nunca stream→remote nem remote fallback.
+  assert.equal(calls.length, 2, `calls=${calls.length}`);
+  assert.equal(calls.every(call => call.url === Boteco.catalog.OLLAMA_CHAT_URL), true);
+  assert.equal(calls.some(call => /groq|openai|gemini|google/i.test(String(call.url))), false);
+  assert.equal(keyReads.length, 0);
+  assert.equal(Boteco.chat.direct.fallbackCandidateList({
+    fallbackProviders: [{ provider: 'OpenAI', model: 'gpt-4o-mini' }],
+    cast: [{ provider: 'Gemini', model: 'gemini-2.5' }]
+  }, 'Ollama').length, 0);
 });
 
 test('abort durante o backoff do 429 limpa sem novas tentativas', async () => {
   const { Boteco, calls, sandbox } = loadClientDirect({
     fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
   });
-  assert.equal(Boteco.storage.saveProviderKey('Groq', 'chave'), true);
+  setOllamaModelsOn(Boteco);
   const timers = [];
   sandbox.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
   sandbox.clearTimeout = () => {};

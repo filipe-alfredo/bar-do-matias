@@ -8,44 +8,32 @@
   const storage = Boteco.storage;
   const color = Boteco.color;
   const random = Boteco.random;
+  const OLLAMA_PROVIDER = (catalog && catalog.OLLAMA_PROVIDER) || 'Ollama';
 
   function escapeValue(value) {
     if (text && text.escapeHTML) return text.escapeHTML(value);
     return String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function providerGroupLabel(info) {
-    return `${info.label} — ${info.note || ''}`;
-  }
-
-  function providerLabel(provider) {
-    const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
-    return info ? info.label : (provider || 'Provedor');
-  }
+  function providerLabel(provider) { return OLLAMA_PROVIDER; }
 
   function shortModelName(model) {
     const overlays = Boteco.scene && Boteco.scene.overlays;
     if (overlays && overlays.getShortModelName) return overlays.getShortModelName(model);
-    return model ? String(model).slice(0, 22) : '';
+    return model ? String(model) : '';
   }
 
-  function providersInUse() {
-    const state = Boteco.state;
-    if (!state || !state.config) return [];
-    const set = new Set();
-    if (state.config.barman && state.config.barman.provider) set.add(state.config.barman.provider);
-    (state.config.agents || []).forEach(agent => {
-      if (agent && agent.provider) set.add(agent.provider);
-    });
-    return Array.from(set);
+  function providersInUse() { return [OLLAMA_PROVIDER]; }
+  function missingProviders() { return []; }
+
+  function installedOllamaModels() {
+    const providers = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
+    const models = providers[OLLAMA_PROVIDER];
+    return Array.isArray(models) ? models.slice() : [];
   }
 
-  function missingProviders() {
-    const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
-    return providersInUse().filter(provider => {
-      const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
-      return info && info.direct && !info.direct.keyOptional && !keys[provider];
-    });
+  function ollamaStatus() {
+    return catalog && catalog.getOllamaStatus ? catalog.getOllamaStatus() : (installedOllamaModels().length ? 'ready' : 'no-models');
   }
 
   function hashFor(value) {
@@ -175,30 +163,35 @@
     const note = document.getElementById('lobby-model-note');
     if (!state || !cast) return;
 
-    const agents = state.config.agents || [];
+    const agents = Array.isArray(state.config.agents) ? state.config.agents : [];
     const barman = state.config.barman || {};
     if (countEl) countEl.textContent = String(agents.length);
+
+    const checklistItems = lobbyChecklistItems();
+    const ready = checklistItems.every(item => item.ready);
+    const barmanModelValid = checklistItems.some(item => item.label === 'Modelo Ollama do Matias' && item.ready);
 
     const rows = [];
     rows.push(`<div class="cast-row is-barman">
       <span class="avatar" aria-hidden="true">${avatarSVG(barman, { barman: true })}</span>
       <div class="cast-row-copy">
         <p class="cast-row-name">Matias</p>
-        <p class="cast-row-meta">${escapeValue(providerLabel(barman.provider))}${barman.model ? ' · ' + escapeValue(shortModelName(barman.model)) : ''}</p>
+        <p class="cast-row-meta">${escapeValue(OLLAMA_PROVIDER)}${barmanModelValid ? ' · ' + escapeValue(shortModelName(barman.model)) : ''}</p>
       </div>
       <span class="cast-row-role">Barman</span>
     </div>`);
 
     agents.forEach(agent => {
-      const skills = Array.isArray(agent.skills) ? agent.skills.filter(Boolean) : [];
+      const safeAgent = agent || {};
+      const skills = Array.isArray(safeAgent.skills) ? safeAgent.skills.filter(Boolean) : [];
       const meta = skills.length ? skills.slice(0, 2).join(' · ') : 'Sem assuntos ainda';
       rows.push(`<div class="cast-row">
-        <span class="avatar" aria-hidden="true">${avatarSVG(agent)}</span>
+        <span class="avatar" aria-hidden="true">${avatarSVG(safeAgent)}</span>
         <div class="cast-row-copy">
-          <p class="cast-row-name">${escapeValue(agent.name || 'Cliente')}</p>
+          <p class="cast-row-name">${escapeValue(safeAgent.name || 'Cliente')}</p>
           <p class="cast-row-meta">${escapeValue(meta)}</p>
         </div>
-        <span class="cast-row-role">${escapeValue(providerLabel(agent.provider).replace(' AI Endpoints', ''))}</span>
+        <span class="cast-row-role">${escapeValue(OLLAMA_PROVIDER)}</span>
       </div>`);
     });
 
@@ -207,22 +200,25 @@
     }
     cast.innerHTML = rows.join('');
 
-    const missing = missingProviders();
     if (readiness) {
-      readiness.classList.toggle('is-warning', missing.length > 0);
-      readiness.textContent = missing.length
-        ? `${missing.length} ${missing.length === 1 ? 'chave pendente' : 'chaves pendentes'}`
-        : 'Pronto para abrir';
+      readiness.classList.toggle('is-warning', !ready);
+      readiness.textContent = ready ? 'Pronto para abrir' : 'Pendências no checklist';
     }
 
     if (note) {
-      const labels = providersInUse().map(providerLabel);
-      if (missing.length) {
-        note.textContent = `Falta chave para ${missing.map(providerLabel).join(', ')}. O resto da casa está pronto.`;
-      } else if (labels.length) {
-        note.textContent = `Modelos: ${labels.join(' · ')}.`;
+      if (ready) {
+        note.textContent = 'Ollama local pronto; modelos instalados.';
       } else {
-        note.textContent = 'Escolha um modelo para começar.';
+        const ollamaItem = checklistItems.find(item => item.label === 'Ollama local');
+        const firstMissing = checklistItems.find(item => !item.ready);
+        if (ollamaItem && !ollamaItem.ready) {
+          note.textContent = ollamaItem.hint;
+        } else if (firstMissing) {
+          const pending = checklistItems.filter(item => !item.ready);
+          note.textContent = `${pending.length} pendência${pending.length !== 1 ? 's' : ''}; ${firstMissing.label}: ${firstMissing.hint}`;
+        } else {
+          note.textContent = 'Revise o checklist para abrir.';
+        }
       }
     }
   }
@@ -232,34 +228,79 @@
     return n || ('Cliente ' + (index + 1));
   }
 
+  function validModel(entity, models, status) {
+    return Boolean(
+      status === 'ready' && entity && entity.provider === OLLAMA_PROVIDER &&
+      typeof entity.model === 'string' && entity.model && Array.isArray(models) && models.includes(entity.model)
+    );
+  }
+
+  function lobbyChecklistItems() {
+    const state = Boteco.state;
+    const agents = Array.isArray(state && state.config && state.config.agents) ? state.config.agents : [];
+    const barman = (state && state.config && state.config.barman) || {};
+    const nameCounts = {};
+    agents.forEach(a => { const k = String((a && a.name) || '').trim().toLowerCase(); if (k) nameCounts[k] = (nameCounts[k] || 0) + 1; });
+    const models = installedOllamaModels();
+    const status = ollamaStatus();
+    const ollamaLocalHint = status === 'checking'
+      ? 'Consultando Ollama local /api/tags…'
+      : status === 'offline'
+        ? 'Ollama local offline em 127.0.0.1:11434; verifique ollama serve.'
+        : status === 'no-models' || (status === 'ready' && !models.length)
+          ? 'Nenhum modelo local instalado; nada será baixado.'
+          : status === 'cors'
+            ? 'CORS bloqueado; libere a origem do app em OLLAMA_ORIGINS.'
+            : status === 'model-missing'
+              ? 'Modelo salvo não está instalado.'
+              : status === 'error'
+                ? 'Falha ao consultar Ollama /api/tags.'
+                : 'Ollama local pronto; modelos instalados.';
+    const invalidModelHint = entity => {
+      if (!entity || entity.provider !== OLLAMA_PROVIDER) return 'Escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).';
+      if (!entity.model) {
+        if (status === 'checking') return 'Consultando modelos locais…';
+        if (status === 'offline') return 'Ollama local offline; nenhum modelo será trocado.';
+        if (status === 'no-models' || !models.length) return 'Nenhum modelo local instalado; nada será baixado.';
+        if (status === 'cors') return 'CORS bloqueado; libere a origem do app em OLLAMA_ORIGINS.';
+        if (status === 'error') return 'Falha ao consultar Ollama /api/tags.';
+        return 'Escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).';
+      }
+      if (status === 'checking') return 'Consultando se o modelo salvo está instalado…';
+      if (status === 'offline') return 'Ollama local offline; modelo salvo não foi trocado.';
+      if (status === 'no-models' || !models.length) return 'Nenhum modelo local instalado; modelo salvo não foi trocado.';
+      if (status === 'cors') return 'CORS bloqueado; modelo salvo não foi trocado.';
+      if (status === 'error') return 'Falha ao consultar Ollama; modelo salvo não foi trocado.';
+      return `Modelo não instalado: ${entity.model}; nada será trocado.`;
+    };
+    const barmanModelValid = validModel(barman, models, status);
+    const items = [
+      { label: 'Clientes cadastrados', ready: agents.length > 0, hint: agents.length > 0 ? `${agents.length} cliente${agents.length !== 1 ? 's' : ''} no balcão` : 'Adicione ao menos um cliente.' },
+      { label: 'Skills do Matias', ready: Boolean(barman.skills && barman.skills.length), hint: (barman.skills && barman.skills.length) ? 'Matias tem assuntos.' : 'Matias está sem skills; adicione ao menos uma.' },
+      { label: 'Ollama local', ready: status === 'ready' && models.length > 0, hint: ollamaLocalHint },
+      { label: 'Modelo Ollama do Matias', ready: barmanModelValid, hint: barmanModelValid ? `Modelo local instalado: ${barman.model}` : invalidModelHint(barman) }
+    ];
+    agents.forEach((agent, idx) => {
+      const safeAgent = agent || {};
+      const disp = displayNameFor(safeAgent, idx);
+      const raw = String(safeAgent.name || '').trim();
+      const dup = raw && nameCounts[raw.toLowerCase()] > 1;
+      const modelValid = validModel(safeAgent, models, status);
+      items.push({ label: `Nome de ${disp}`, ready: Boolean(raw) && !dup, hint: !raw ? 'Nome vazio (usará Cliente ' + (idx + 1) + ').' : dup ? 'Nome duplicado.' : 'Nome ok.' });
+      items.push({ label: `Skills de ${disp}`, ready: Boolean(safeAgent.skills && safeAgent.skills.length), hint: (safeAgent.skills && safeAgent.skills.length) ? 'Tem assuntos.' : 'Sem assunto; adicione skills.' });
+      items.push({ label: `Modelo Ollama de ${disp}`, ready: modelValid, hint: modelValid ? `Modelo local instalado: ${safeAgent.model}` : invalidModelHint(safeAgent) });
+    });
+    return items;
+  }
+
   function renderLobbyChecklist() {
     const state = Boteco.state;
     const container = document.getElementById('lobby-readiness-checklist');
     if (!state || !container) return;
-    const agents = state.config.agents || [];
-    const barman = state.config.barman || {};
-    const missing = missingProviders();
-    const nameCounts = {};
-    agents.forEach(a => { const k = String(a.name || '').trim().toLowerCase(); if (k) nameCounts[k] = (nameCounts[k] || 0) + 1; });
-    const provs = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : null;
-    const validModel = a => provs ? Boolean(a && provs[a.provider] && provs[a.provider].includes(a.model)) : Boolean(a && a.model);
-    const items = [
-      { label: 'Clientes cadastrados', ready: agents.length > 0, hint: agents.length > 0 ? `${agents.length} cliente${agents.length !== 1 ? 's' : ''} no balcão` : 'Adicione ao menos um cliente.' },
-      { label: 'Skills do Matias', ready: Boolean(barman.skills && barman.skills.length), hint: (barman.skills && barman.skills.length) ? 'Matias tem assuntos.' : 'Matias está sem skills; adicione ao menos uma.' },
-      { label: 'Chave para provedores em uso', ready: missing.length === 0, hint: missing.length === 0 ? 'Todos os provedores têm chave.' : `Falta chave para ${missing.map(providerLabel).join(', ')}.` },
-      { label: 'Modelo do Matias', ready: validModel(barman), hint: validModel(barman) ? 'Modelo definido.' : 'Escolha um modelo válido para o Matias.' }
-    ];
-    agents.forEach((agent, idx) => {
-      const disp = displayNameFor(agent, idx);
-      const raw = String(agent.name || '').trim();
-      const dup = raw && nameCounts[raw.toLowerCase()] > 1;
-      items.push({ label: `Nome de ${disp}`, ready: Boolean(raw) && !dup, hint: !raw ? 'Nome vazio (usará Cliente ' + (idx + 1) + ').' : dup ? 'Nome duplicado.' : 'Nome ok.' });
-      items.push({ label: `Skills de ${disp}`, ready: Boolean(agent.skills && agent.skills.length), hint: (agent.skills && agent.skills.length) ? 'Tem assuntos.' : 'Sem assunto; adicione skills.' });
-      items.push({ label: `Modelo de ${disp}`, ready: validModel(agent), hint: validModel(agent) ? 'Modelo definido.' : 'Escolha um modelo válido.' });
-    });
+    const items = lobbyChecklistItems();
     container.innerHTML = items.map(item => {
       const cls = item.ready ? 'is-ready' : 'is-missing';
-      return `<li class="lobby-checklist-item ${cls}" aria-ready="${item.ready}">
+      return `<li class="lobby-checklist-item ${cls}" aria-label="${escapeValue(item.label + ': ' + item.hint)}">
         <span class="lobby-checklist-label">${escapeValue(item.label)}</span>
         <span class="lobby-checklist-hint">${escapeValue(item.hint)}</span>
       </li>`;
@@ -269,29 +310,15 @@
   function updateKeysSummary() {
     const el = document.getElementById('keys-summary-state');
     if (el) {
-      const missing = missingProviders();
-      const labels = missing.map(providerLabel);
-      el.classList.toggle('is-warning', missing.length > 0);
-      el.textContent = missing.length
-        ? `${missing.length} ${missing.length === 1 ? 'provedor' : 'provedores'} sem chave`
-        : 'sem pendências';
-      el.title = labels.length
-        ? `Falta chave: ${labels.join(', ')}`
-        : 'Todos os provedores em uso estão prontos.';
+      el.classList.toggle('is-warning', false);
+      el.textContent = 'sem pendências';
+      el.title = 'Ollama local; nenhuma chave remota é usada.';
     }
     renderLobbySummary();
     renderLobbyChecklist();
   }
 
-  function maybeOpenKeys(provider) {
-    const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
-    if (!info || !info.direct || info.direct.keyOptional) return;
-    const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
-    if (keys[provider]) return;
-    const details = document.getElementById('keys-details');
-    if (details) details.open = true;
-    if (Boteco.ui && Boteco.ui.lobby && Boteco.ui.lobby.activateTab) Boteco.ui.lobby.activateTab('keys');
-  }
+  function maybeOpenKeys(_provider) { return false; }
 
   function persistConfig() {
     const state = Boteco.state;
@@ -314,11 +341,24 @@
   }
 
   function clientModelOptions(provider, model) {
-    if (!catalog || !catalog.PROVIDER_CATALOG) return '';
-    return Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
-      const modelsHtml = (info.models || []).map(m => `<option value="${escapeValue(prov)}|${escapeValue(m.id)}" ${prov === provider && m.id === model ? 'selected' : ''}>${escapeValue(m.label)}</option>`).join('');
-      return `<optgroup label="${escapeValue(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
+    const models = installedOllamaModels();
+    const currentModel = provider === OLLAMA_PROVIDER && typeof model === 'string' ? model : '';
+    const hasCurrent = Boolean(currentModel && models.includes(currentModel));
+    const needsPlaceholder = !hasCurrent;
+    let placeholderKind = models.length ? 'model-missing' : 'no-models';
+    let placeholderLabel = currentModel
+      ? `Modelo não instalado: ${currentModel}; nada será trocado.`
+      : 'Escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).';
+    if (!models.length) placeholderLabel = 'Nenhum modelo local instalado em Ollama; nada será baixado.';
+    const placeholder = needsPlaceholder
+      ? `<option value="" disabled selected data-placeholder="${placeholderKind}">${escapeValue(placeholderLabel)}</option>`
+      : '';
+    const options = models.map(name => {
+      const selected = name === currentModel ? 'selected' : '';
+      const value = `${OLLAMA_PROVIDER}|${name}`;
+      return `<option value="${escapeValue(value)}" ${selected}>${escapeValue(name)}</option>`;
     }).join('');
+    return placeholder + options;
   }
 
   function renderClients() {
@@ -366,7 +406,7 @@
             </select>
           </div>
           <div class="field field-wide">
-            <label for="${baseId}-model">Provider + modelo de IA</label>
+            <label for="${baseId}-model">Modelo Ollama</label>
             <select id="${baseId}-model" data-field="model" data-index="${index}">
               ${clientModelOptions(agent.provider, agent.model)}
             </select>
@@ -425,12 +465,7 @@
     if (!state) return;
     const barman = state.config.barman || {};
     if (avatar) avatar.innerHTML = avatarSVG(barman, { barman: true });
-    if (modelSelect && catalog && catalog.PROVIDER_CATALOG) {
-      modelSelect.innerHTML = Object.entries(catalog.PROVIDER_CATALOG).map(([prov, info]) => {
-        const modelsHtml = (info.models || []).map(m => `<option value="${escapeValue(prov)}|${escapeValue(m.id)}" ${prov === barman.provider && m.id === barman.model ? 'selected' : ''}>${escapeValue(m.label)}</option>`).join('');
-        return `<optgroup label="${escapeValue(providerGroupLabel(info))}">${modelsHtml}</optgroup>`;
-      }).join('');
-    }
+    if (modelSelect) modelSelect.innerHTML = clientModelOptions(barman.provider, barman.model);
     if (skillsList) {
       const skills = Array.isArray(barman.skills) ? barman.skills : [];
       skillsList.innerHTML = skills.map(s => `<span class="tag">${escapeValue(s)}<button type="button" class="tag-remove" data-remove-barman-skill="${escapeValue(s)}" aria-label="Remover assunto ${escapeValue(s)}">×</button></span>`).join('') || '<span class="hint">Sem assuntos. Adicione ao menos um para o Matias ter o que falar.</span>';
@@ -446,50 +481,33 @@
     renderLobbyChecklist();
   }
 
-  function renderProviderKeys(autoOpen) {
+  function renderProviderKeys(_autoOpen) {
     const container = document.getElementById('provider-keys');
-    const details = document.getElementById('keys-details');
-    const remember = document.getElementById('remember-keys');
-    const warning = document.getElementById('remember-warning');
     if (!container) return;
-
-    const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
-    const entries = catalog && catalog.browserProviders ? catalog.browserProviders() : [];
-    const remembered = storage && storage.shouldRememberProviderKeys ? storage.shouldRememberProviderKeys() : false;
-
-    if (remember) remember.checked = remembered;
-    if (warning) warning.hidden = !remembered;
-    if (details && autoOpen) details.open = missingProviders().length > 0 || details.open;
     updateKeysSummary();
+    container.innerHTML = `<div class="provider-key-row provider-key-local">
+      <div class="provider-key-head">
+        <span class="provider-key-name">Ollama local</span>
+        <span class="provider-key-hint">Sem chave remota · 127.0.0.1:11434</span>
+      </div>
+      <span class="provider-key-status is-local">Conteúdo permanece no computador local</span>
+    </div>`;
+  }
 
-    container.innerHTML = entries.map(([provider, info]) => {
-      const source = storage && storage.providerKeySource ? storage.providerKeySource(provider) : '';
-      const saved = Boolean(keys[provider]);
-      const keyEnv = info.direct && info.direct.keyEnv ? info.direct.keyEnv : 'chave';
-      const isOptional = Boolean(info.direct && info.direct.keyOptional);
-      const optional = isOptional ? ' (opcional)' : '';
-      const hintId = 'key-hint-' + provider;
-      const statusId = 'key-status-' + provider;
-      const status = source === 'local'
-        ? '✓ lembrada neste navegador'
-        : source === 'session'
-          ? '✓ salva nesta aba'
-          : 'sem chave';
-      const testBtn = !isOptional && saved
-        ? `<button type="button" class="btn-test-key btn-secondary" data-test-key="${escapeValue(provider)}">Testar</button>`
-        : '';
-      return `<div class="provider-key-row">
-        <div class="provider-key-head">
-          <span class="provider-key-name">${escapeValue(info.label)}</span>
-          <span class="provider-key-hint" id="${escapeValue(hintId)}">${escapeValue(keyEnv)}${optional}</span>
-        </div>
-        <div class="provider-key-control">
-          <input type="password" autocomplete="off" spellcheck="false" aria-label="Chave de ${escapeValue(info.label)}" aria-describedby="${escapeValue(hintId)} ${escapeValue(statusId)}" data-provider-key="${escapeValue(provider)}" placeholder="${saved ? 'Chave salva — digite para substituir' : 'Cole a chave aqui'}">
-          <span class="provider-key-status${saved ? ' is-saved' : ''}" id="${escapeValue(statusId)}" data-key-status="${escapeValue(provider)}">${status}</span>
-          ${testBtn}
-        </div>
-      </div>`;
-    }).join('') || '<p class="hint">Nenhum provedor compatível com o modo estático.</p>';
+  function renderMetrics() {
+    const metricsSummary = document.getElementById('metrics-summary');
+    if (!metricsSummary) return;
+    const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} };
+    const entries = Object.entries(m.providers || {})
+      .filter(([name]) => name === OLLAMA_PROVIDER);
+    if (!entries.length) { metricsSummary.textContent = 'Sem métricas locais para Ollama ainda.'; return; }
+    metricsSummary.textContent = entries.map(([name, value]) => {
+      const v = value || {};
+      const rate = storage && storage.getProviderRate ? storage.getProviderRate(name) : null;
+      const cooldown = rate && rate.cooldownRemainingMs > 0 ? `, cooldown ${Math.ceil(rate.cooldownRemainingMs / 1000)}s` : '';
+      const rpmTpm = rate ? `, ${rate.rpm} rpm/${rate.tpm} tpm (60s)` : '';
+      return `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}${rpmTpm}${cooldown}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`;
+    }).join(' • ');
   }
 
   function renderPresets() {
@@ -501,7 +519,8 @@
       ? state.config.agents.length
       : 0;
     const cards = (presets || []).map(preset => {
-      const agents = Array.isArray(preset.agentes) ? preset.agentes : [];
+      const rawAgents = Array.isArray(preset.agentes) ? preset.agentes : [];
+      const agents = rawAgents.map((a, i) => defaults.sanitizeAgent ? defaults.sanitizeAgent(a, i) : a).filter(Boolean);
       const canFit = currentCount + agents.length <= C.LIMITS.MAX_CLIENTS;
       const chips = agents.map(a => `<span class="preset-person"><span class="avatar" aria-hidden="true">${avatarSVG(a)}</span><span class="tag">${escapeValue(a.name || 'Cliente')}</span></span>`).join('');
       return `<article class="preset-card">
@@ -571,8 +590,7 @@
     if (defaults && defaults.createClientAgent) {
       agents.push(defaults.createClientAgent());
     } else {
-      const first = catalog && catalog.ALL_MODELS ? catalog.ALL_MODELS[0] : { provider: '', model: '' };
-      agents.push({ id: 'c' + Date.now(), name: 'Novo Cliente', gender: 'outro', skinColor: C.SKIN_TONES[3], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f', provider: first.provider, model: first.model, skills: ['beber'] });
+      agents.push({ id: 'c' + Date.now(), name: 'Novo Cliente', gender: 'outro', skinColor: C.SKIN_TONES[3], hairStyle: 'auto', hairColor: 'auto', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f', provider: OLLAMA_PROVIDER, model: '', skills: ['beber'] });
     }
     renderClients();
   }
@@ -593,7 +611,8 @@
     if (!state || !state.config.agents || !state.config.agents[index]) return false;
     if (state.config.agents.length >= C.LIMITS.MAX_CLIENTS) { showConfigStatus('Elenco cheio. Remova um cliente antes de duplicar.', true); return false; }
     const src = state.config.agents[index];
-    const clone = JSON.parse(JSON.stringify(src));
+    const safeSource = defaults.sanitizeAgent ? (defaults.sanitizeAgent(src, index) || src) : src;
+    const clone = JSON.parse(JSON.stringify(safeSource));
     let nid = String(src.id || 'cliente') + '-copia'; let k = 2;
     while (state.config.agents.some(a => a.id === nid)) { nid = String(src.id || 'cliente') + '-copia' + k; k++; }
     clone.id = nid;
@@ -607,7 +626,9 @@
     const state = Boteco.state;
     if (!state || !state.config.agents || !state.config.agents[index]) return false;
     const src = state.config.agents[index];
-    state.config.agents.forEach(a => { a.provider = src.provider; a.model = src.model; });
+    const models = installedOllamaModels();
+    if (!src || src.provider !== OLLAMA_PROVIDER || typeof src.model !== 'string' || !src.model || !models.includes(src.model)) return false;
+    state.config.agents.forEach(a => { a.provider = OLLAMA_PROVIDER; a.model = src.model; });
     renderClients(); renderLobbySummary(); renderLobbyChecklist(); persistConfig(); maybeOpenKeys(src.provider);
     return true;
   }
@@ -631,8 +652,8 @@
     const [provider, model] = String(value || '').split('|');
     if (state.config.agents && state.config.agents[index]) {
       const all = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
-      if (!all[provider] || !all[provider].includes(model)) return;
-      state.config.agents[index].provider = provider;
+      if (provider !== OLLAMA_PROVIDER || !all[provider] || !all[provider].includes(model)) return;
+      state.config.agents[index].provider = OLLAMA_PROVIDER;
       state.config.agents[index].model = model;
       updateKeysSummary();
       maybeOpenKeys(provider);
@@ -686,8 +707,8 @@
     if (!state) return;
     const [provider, model] = String(value || '').split('|');
     const all = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
-    if (!all[provider] || !all[provider].includes(model)) return;
-    state.config.barman.provider = provider;
+    if (provider !== OLLAMA_PROVIDER || !all[provider] || !all[provider].includes(model)) return;
+    state.config.barman.provider = OLLAMA_PROVIDER;
     state.config.barman.model = model;
     updateKeysSummary();
     maybeOpenKeys(provider);
@@ -734,14 +755,6 @@
     el.setAttribute('role', isError ? 'alert' : 'status');
   }
 
-  function showKeystoreStatus(message, isError) {
-    const el = document.getElementById('keystore-status');
-    if (!el) return;
-    el.textContent = message || '';
-    el.hidden = !message;
-    el.setAttribute('role', isError ? 'alert' : 'status');
-  }
-
   function downloadJson(obj, filename) {
     const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -775,14 +788,11 @@
     return defaults && defaults.sanitizeConfig ? defaults.sanitizeConfig(cfg) : null;
   }
 
-  function bindSettingsAndKeystore() {
+  function bindSettings() {
     const eco = document.getElementById('economic-mode');
     const exportBtn = document.getElementById('btn-export-config');
     const shareBtn = document.getElementById('btn-share-config');
     const importInput = document.getElementById('import-config-file');
-    const exportKs = document.getElementById('btn-export-keystore');
-    const importKs = document.getElementById('keystore-file');
-    const ksPass = document.getElementById('keystore-password');
 
     if (eco && Boteco.state && Boteco.state.config) {
       eco.checked = Boolean(Boteco.state.config.settings && Boteco.state.config.settings.economicMode);
@@ -827,21 +837,8 @@
       });
     }
 
-    const metricsSummary = document.getElementById('metrics-summary');
     const refreshMetricsBtn = document.getElementById('btn-refresh-metrics');
     const clearMetricsBtn = document.getElementById('btn-clear-metrics');
-    function renderMetrics() {
-      if (!metricsSummary) return;
-      const m = storage && storage.loadMetrics ? storage.loadMetrics() : { providers: {} };
-      const entries = Object.entries(m.providers || {});
-      if (!entries.length) { metricsSummary.textContent = 'Sem métricas locais ainda.'; return; }
-      metricsSummary.textContent = entries.map(([name, v]) => {
-        const rate = storage && storage.getProviderRate ? storage.getProviderRate(name) : null;
-        const cooldown = rate && rate.cooldownRemainingMs > 0 ? `, cooldown ${Math.ceil(rate.cooldownRemainingMs / 1000)}s` : '';
-        const rpmTpm = rate ? `, ${rate.rpm} rpm/${rate.tpm} tpm (60s)` : '';
-        return `${name}: req ${v.requests||0}, erros ${v.errors||0}, 429 ${v.rateLimits||0}${rpmTpm}${cooldown}, último ${v.lastStatus||'-'}${v.lastLatencyMs?` (${v.lastLatencyMs}ms)`:''}`;
-      }).join(' • ');
-    }
     if (refreshMetricsBtn) refreshMetricsBtn.addEventListener('click', renderMetrics);
     if (clearMetricsBtn) clearMetricsBtn.addEventListener('click', () => {
       if (storage && storage.clearMetrics) storage.clearMetrics();
@@ -905,49 +902,6 @@
       });
     }
 
-    if (exportKs) {
-      exportKs.addEventListener('click', async () => {
-        try {
-          const pass = ksPass ? ksPass.value : '';
-          if (!pass || pass.length < 8) { showKeystoreStatus('Defina uma senha com pelo menos 8 caracteres.', true); return; }
-          const keys = storage && storage.loadProviderKeys ? storage.loadProviderKeys() : {};
-          if (!Object.keys(keys).length) { showKeystoreStatus('Não há chaves salvas para exportar.', true); return; }
-          const ks = await (Boteco.keystore.encryptPayload(keys, pass));
-          downloadJson(ks, 'bar-matias.keystore.json');
-          if (ksPass) ksPass.value = '';
-          showKeystoreStatus('Keystore exportado. Guarde a senha em local seguro.', false);
-        } catch (e) {
-          showKeystoreStatus(String(e && e.message || 'Falha ao exportar keystore.'), true);
-        }
-      });
-    }
-
-    if (importKs) {
-      importKs.addEventListener('change', async () => {
-        const file = importKs.files && importKs.files[0];
-        importKs.value = '';
-        if (!file) return;
-        try {
-          const pass = ksPass ? ksPass.value : '';
-          const textValue = await file.text();
-          const ks = JSON.parse(textValue);
-          const keys = await Boteco.keystore.decryptPayload(ks, pass);
-          if (!keys || typeof keys !== 'object' || Array.isArray(keys)) throw new Error('Keystore inválido.');
-          let count = 0;
-          Object.keys(keys).forEach(name => {
-            const v = keys[name];
-            if (typeof v === 'string' && v) {
-              if (storage && storage.saveProviderKey) { storage.saveProviderKey(name, v, { remember: false }); count++; }
-            }
-          });
-          renderProviderKeys();
-          if (ksPass) ksPass.value = '';
-          showKeystoreStatus(`Keystore importado (${count} chave(s)) para esta sessão.`, false);
-        } catch (e) {
-          showKeystoreStatus(String(e && e.message || 'Falha ao importar keystore.'), true);
-        }
-      });
-    }
   }
 
   function maybeImportSharedConfigFromHash() {
@@ -978,9 +932,6 @@
     const barmanInput = document.getElementById('barman-skill-input');
     const barmanModel = document.getElementById('barman-model');
     const btnSave = document.getElementById('btn-save');
-    const keysContainer = document.getElementById('provider-keys');
-    const clearKeysBtn = document.getElementById('btn-clear-keys');
-    const rememberKeys = document.getElementById('remember-keys');
 
     if (addBtn) addBtn.addEventListener('click', addClient);
 
@@ -1063,100 +1014,15 @@
     }
     if (btnSave) btnSave.addEventListener('click', saveConfiguration);
 
-    if (keysContainer) {
-      keysContainer.addEventListener('change', (event) => {
-        const input = event.target.closest('[data-provider-key]');
-        if (!input) return;
-        const provider = input.dataset.providerKey;
-        const value = input.value;
-        input.value = '';
-        const remember = Boolean(rememberKeys && rememberKeys.checked);
-        const ok = storage && storage.saveProviderKey
-          ? storage.saveProviderKey(provider, value, { remember })
-          : false;
-        if (!ok) {
-          showKeysStatus('Não foi possível salvar a chave neste navegador. Verifique o tamanho da chave e as permissões de armazenamento.', true);
-          return;
-        }
-        showKeysStatus('Chave salva.', false);
+    const refreshOllamaBtn = document.getElementById('btn-refresh-ollama');
+    if (refreshOllamaBtn && catalog && catalog.refreshOllamaModels) {
+      refreshOllamaBtn.addEventListener('click', async () => {
+        await catalog.refreshOllamaModels();
+        renderBarman();
+        renderClients();
         renderProviderKeys();
-      });
-      keysContainer.addEventListener('keydown', (event) => {
-        const input = event.target.closest('[data-provider-key]');
-        if (input && event.key === 'Enter') {
-          event.preventDefault();
-          input.blur();
-        }
-      });
-      keysContainer.addEventListener('click', async (event) => {
-        const button = event.target.closest('[data-test-key]');
-        if (!button) return;
-        const provider = button.dataset.testKey;
-        const info = catalog && catalog.PROVIDER_CATALOG ? catalog.PROVIDER_CATALOG[provider] : null;
-        if (!info || info.direct.keyOptional) return;
-
-        const statusEl = document.getElementById('key-status-' + provider);
-        const key = storage && storage.getProviderKey ? storage.getProviderKey(provider) : '';
-        if (!key) {
-          showKeysStatus(`Informe a chave de ${info.label} antes de testar.`, true);
-          return;
-        }
-
-        const callDirectFn = Boteco.chat && Boteco.chat.direct && Boteco.chat.direct.callDirect;
-        if (!callDirectFn) {
-          showKeysStatus('Cliente de IA não carregado. Recarregue a página.', true);
-          return;
-        }
-
-        button.disabled = true;
-        button.textContent = 'Testando…';
-        button.setAttribute('aria-busy', 'true');
-        if (statusEl) {
-          statusEl.textContent = 'Testando…';
-          statusEl.classList.remove('is-saved', 'is-ok', 'is-error');
-          statusEl.classList.add('is-testing');
-        }
-        showKeysStatus('');
-
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 10000);
-
-        try {
-          const firstModel = (info.models && info.models[0]) ? info.models[0].id : '';
-          const payload = {
-            provider,
-            model: firstModel,
-            message: 'teste de conexão',
-            agent: { id: 'test-connection', personality: '' },
-            history: [],
-            cast: []
-          };
-          const reply = await callDirectFn(payload, { signal: controller.signal, timeoutMs: 10000 });
-          button.textContent = '✓ OK';
-          if (statusEl) {
-            statusEl.textContent = '✓ válida';
-            statusEl.classList.remove('is-testing', 'is-error');
-            statusEl.classList.add('is-ok');
-          }
-          showKeysStatus(`Chave do ${info.label} validada com sucesso`, false);
-        } catch (error) {
-          let msg = error && error.message ? String(error.message) : 'Falha ao testar conexão.';
-          if (key) msg = msg.split(key).join('***');
-          if (statusEl) {
-            statusEl.textContent = msg;
-            statusEl.classList.remove('is-testing', 'is-ok');
-            statusEl.classList.add('is-error');
-          }
-          showKeysStatus(msg, true);
-        } finally {
-          clearTimeout(timer);
-          button.disabled = false;
-          button.textContent = 'Testar';
-          button.removeAttribute('aria-busy');
-          if (statusEl) {
-            statusEl.classList.remove('is-testing');
-          }
-        }
+        renderLobbySummary();
+        renderLobbyChecklist();
       });
     }
 
@@ -1170,56 +1036,7 @@
       });
     }
 
-    if (rememberKeys) {
-      rememberKeys.addEventListener('change', () => {
-        const ok = storage && storage.setRememberProviderKeys
-          ? storage.setRememberProviderKeys(rememberKeys.checked)
-          : false;
-        if (!ok) {
-          rememberKeys.checked = !rememberKeys.checked;
-          showKeysStatus('Não foi possível mover as chaves entre os armazenamentos deste navegador.', true);
-          return;
-        }
-        showKeysStatus('Chaves atualizadas.', false);
-        renderProviderKeys();
-      });
-    }
-
-    const lockKeysBtn = document.getElementById('btn-lock-keys');
-    if (lockKeysBtn) {
-      lockKeysBtn.addEventListener('click', () => {
-        if (storage && storage.clearProviderKeys) storage.clearProviderKeys();
-        showKeysStatus('Chaves desta sessão/navegador removidas da memória deste dispositivo.', false);
-        renderProviderKeys();
-      });
-    }
-
-    if (clearKeysBtn) {
-      let timer = null;
-      const original = clearKeysBtn.textContent;
-      const reset = () => {
-        if (timer) { clearTimeout(timer); timer = null; }
-        clearKeysBtn.dataset.armed = 'false';
-        clearKeysBtn.textContent = original;
-        clearKeysBtn.classList.remove('is-armed');
-      };
-      clearKeysBtn.addEventListener('click', () => {
-        if (clearKeysBtn.dataset.armed !== 'true') {
-          clearKeysBtn.dataset.armed = 'true';
-          clearKeysBtn.textContent = 'Confirmar remoção';
-          clearKeysBtn.classList.add('is-armed');
-          timer = setTimeout(reset, 4000);
-          return;
-        }
-        reset();
-        if (storage && storage.clearProviderKeys) storage.clearProviderKeys();
-        showKeysStatus('Chaves removidas.', false);
-        renderProviderKeys();
-      });
-      clearKeysBtn.addEventListener('blur', () => { if (clearKeysBtn.dataset.armed === 'true') reset(); });
-    }
-
-    bindSettingsAndKeystore();
+    bindSettings();
 
     renderClients();
     renderBarman();
@@ -1237,6 +1054,8 @@
     renderBarman,
     renderLobbySummary,
     renderLobbyChecklist,
+    renderProviderKeys,
+    renderMetrics,
     renderPresets,
     applyPreset,
     avatarSVG,
@@ -1255,6 +1074,9 @@
     saveConfiguration,
     persistConfig,
     updateKeysSummary,
+    clientModelOptions,
+    maybeOpenKeys,
+    missingProviders,
     optionsHTML
   };
 })(window.Boteco = window.Boteco || {});

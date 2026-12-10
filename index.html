@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="description" content="Um boteco virtual com personagens personalizáveis, skills e conversas com IA direto no navegador (BYOK).">
+  <meta name="description" content="Um boteco virtual com personagens personalizáveis, skills e conversas com IA no Ollama local.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1512">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://generativelanguage.googleapis.com https://api.openai.com https://api.groq.com https://openrouter.ai https://api.mistral.ai https://api.cohere.ai https://router.huggingface.co https://router.requesty.ai https://oai.endpoints.kepler.ai.cloud.ovh.net; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://127.0.0.1:11434 http://localhost:11434; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>Bar do Matias</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1512'/%3E%3Cpath d='M17 22h24v26a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z' fill='%23ffd08a'/%3E%3Cpath d='M41 27h5a6 6 0 0 1 0 12h-5' fill='none' stroke='%23ffd08a' stroke-width='4'/%3E%3Cpath d='M15 18h28' stroke='%23fff6e9' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -46,7 +46,7 @@ LOBBY / TELA INICIAL
       </span>
     </div>
     <div class="lobby-bar-actions">
-      <span class="status-chip"><span class="status-dot"></span> BYOK · chaves no navegador</span>
+      <span class="status-chip"><span class="status-dot"></span> Ollama local · sem chaves remotas</span>
       <button type="button" class="btn btn-ghost" id="btn-open-editor-top">Ajustar o bar</button>
     </div>
   </header>
@@ -68,7 +68,7 @@ LOBBY / TELA INICIAL
       <ul class="lobby-proof" aria-label="Características">
         <li><span aria-hidden="true">✓</span> Sem cadastro</li>
         <li><span aria-hidden="true">✓</span> Sem servidor</li>
-        <li><span aria-hidden="true">✓</span> Sua chave, seu navegador</li>
+        <li><span aria-hidden="true">✓</span> Somente Ollama local</li>
       </ul>
     </section>
 
@@ -97,8 +97,8 @@ LOBBY / TELA INICIAL
     </article>
     <article class="step-card">
       <span class="step-number">02</span>
-      <h2>Traga sua chave</h2>
-      <p>BYOK de verdade: a chave fica no seu navegador e vai direto ao provedor. O OVHcloud funciona sem chave.</p>
+      <h2>Ollama local</h2>
+      <p>Somente Ollama local: nenhuma chave remota é usada. Os modelos instalados vêm de <code>http://127.0.0.1:11434/api/tags</code>.</p>
     </article>
     <article class="step-card">
       <span class="step-number">03</span>
@@ -109,7 +109,7 @@ LOBBY / TELA INICIAL
 
   <footer class="lobby-footer">
     <p>Feito para conversas de boteco. Sem cadastro, sem servidor, sem drama.</p>
-    <p class="lobby-footer-fine">As chaves nunca saem do seu navegador. O histórico fica salvo só neste dispositivo.</p>
+    <p class="lobby-footer-fine">Nenhuma chave remota é usada. O histórico fica salvo só neste dispositivo.</p>
   </footer>
 
   <!-- =========================================
@@ -154,8 +154,9 @@ LOBBY / TELA INICIAL
               <span class="pill pill-brass">Fixo</span>
             </div>
             <div class="field">
-              <label for="barman-model">Modelo de IA do Matias</label>
+              <label for="barman-model">Modelo Ollama do Matias</label>
               <select id="barman-model"></select>
+              <button type="button" id="btn-refresh-ollama" class="btn btn-secondary btn-small">Atualizar modelos locais</button>
             </div>
             <div class="field">
               <label for="barman-skill-input">Assuntos e comportamentos</label>
@@ -180,44 +181,22 @@ LOBBY / TELA INICIAL
         <section class="editor-section" role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden>
           <div class="panel-intro">
             <div>
-              <h3>Chaves de IA</h3>
-              <p>Este site é 100% estático. Cada visitante usa a própria chave, enviada direto do navegador ao provedor.</p>
+              <h3>Ollama local</h3>
+              <p>Somente modelos instalados localmente; nenhuma chave remota é usada e não há fallback remoto.</p>
             </div>
           </div>
 
           <div class="callout callout-key">
-            <strong>BYOK, do jeito certo.</strong>
-            <p>A chave não passa por este site e não fica no código. Por padrão ela vive no <code>sessionStorage</code> e some ao fechar a aba.</p>
+            <strong>Ollama local.</strong>
+            <p>As conversas usam apenas <code>http://127.0.0.1:11434</code>; nenhuma chave remota é enviada. Não há fallback remoto.</p>
+            <p>Execute <code>ollama serve</code>, escolha um modelo já instalado e libere a origem do app em <code>OLLAMA_ORIGINS</code>. Nenhum modelo será baixado.</p>
           </div>
 
           <details id="keys-details" class="keys-card" open>
-            <summary>Chaves por provedor <span class="keys-summary-state" id="keys-summary-state" aria-live="polite"></span></summary>
-            <label class="remember-keys"><input type="checkbox" id="remember-keys"> Lembrar neste navegador (menos seguro)</label>
-            <p class="warning" id="remember-warning" hidden>Sites em <code>*.github.io</code> compartilham a mesma origem; outra página do mesmo usuário pode, em tese, ler o <code>localStorage</code>. Para isolar, use um domínio próprio.</p>
+            <summary>Ollama local <span class="keys-summary-state" id="keys-summary-state" aria-live="polite"></span></summary>
             <div id="provider-keys"></div>
             <p id="keys-status" class="hint" role="status" aria-live="polite" hidden></p>
-            <div class="key-actions">
-              <button type="button" id="btn-lock-keys" class="btn btn-ghost btn-sm">Bloquear sessão</button>
-              <button type="button" id="btn-clear-keys" class="btn btn-danger-ghost btn-sm">Limpar chaves salvas</button>
-            </div>
           </details>
-
-          <div class="callout">
-            <strong>Keystore protegido (senha).</strong>
-            <p>Exporte suas chaves em um arquivo criptografado (AES-GCM + PBKDF2). A senha não é salva. Perdeu a senha, perdeu o arquivo.</p>
-            <div class="keystore-row">
-              <input type="password" id="keystore-password" placeholder="Senha do keystore (mín. 10, forte)" autocomplete="new-password">
-              <button type="button" id="btn-export-keystore" class="btn btn-secondary btn-sm">Exportar keystore</button>
-              <label class="btn btn-ghost btn-sm" for="keystore-file">Importar keystore</label>
-              <input type="file" id="keystore-file" accept="application/json,.json" hidden>
-            </div>
-            <p id="keystore-status" class="hint" role="status" aria-live="polite" hidden></p>
-          </div>
-
-          <div class="callout">
-            <strong>Dica de segurança.</strong>
-            <p>Use chaves de cota gratuita e com limite de gasto. Nunca use uma chave com cobrança neste site.</p>
-          </div>
         </section>
 
         <section class="editor-section" role="tabpanel" id="panel-advanced" aria-labelledby="tab-advanced" hidden>
@@ -259,7 +238,7 @@ LOBBY / TELA INICIAL
 
             <div class="setting-row">
               <div>
-                <h4>Métricas locais (BYOK)</h4>
+                <h4>Métricas locais (Ollama)</h4>
                 <p>Contadores locais de requisições/erros/429 por provedor (sem telemetria).</p>
                 <p id="metrics-summary" class="muted" aria-live="polite"></p>
               </div>
@@ -299,7 +278,7 @@ LOBBY / TELA INICIAL
 
           <div class="callout callout-security">
             <strong>Privacidade por padrão.</strong>
-            <p>O bar é estático: não há backend, conta, analytics ou catálogo no servidor. Configuração e histórico ficam no armazenamento local do navegador. As chaves seguem a política de sessão ou de “lembrar” descrita na aba Chaves.</p>
+            <p>O bar é estático: não há backend, conta, analytics ou catálogo no servidor. Configuração e histórico ficam no armazenamento local do navegador. Nenhuma chave remota é usada; somente Ollama local, sem fallback remoto.</p>
           </div>
         </section>
       </div>

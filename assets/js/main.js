@@ -233,45 +233,85 @@
     }
   }
 
-  function bindAutoToggle() {
-    if (auto && auto.bindToggle) auto.bindToggle();
+  async function bindAutoToggle() {
+    if (auto && auto.bindToggle) await auto.bindToggle();
   }
 
   function showStartError(message) {
-    ['start-error', 'start-error-top'].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.textContent = message || '';
-      el.hidden = !message;
-    });
-    ['btn-start', 'btn-start-top'].forEach(id => {
-      const btn = document.getElementById(id);
-      if (btn) btn.setAttribute('aria-invalid', message ? 'true' : 'false');
-    });
+    const safeMessage = message || '';
+    try {
+      ['start-error', 'start-error-top'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = safeMessage;
+        el.hidden = !safeMessage;
+      });
+    } catch (_) { /* não propaga falha ao renderizar o próprio erro */ }
+    try {
+      ['btn-start', 'btn-start-top'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.setAttribute('aria-invalid', safeMessage ? 'true' : 'false');
+      });
+    } catch (_) { /* mantém o retorno de erro mesmo se o DOM falhar */ }
   }
 
-  function startGame() {
-    if (!state) return;
+  async function startGame() {
+    if (!state) return false;
+    try {
     const config = state.config || {};
+    const OLLAMA_PROVIDER = (catalog && catalog.OLLAMA_PROVIDER) || 'Ollama';
     showStartError('');
-    if (!Array.isArray(config.agents) || config.agents.length === 0) { showStartError('Adicione ao menos um cliente.'); return; }
-    if (!config.barman || !Array.isArray(config.barman.skills) || config.barman.skills.length === 0) { showStartError('Matias está sem skills; adicione ao menos uma.'); return; }
+    if (!Array.isArray(config.agents) || config.agents.length === 0) { showStartError('Adicione ao menos um cliente.'); return false; }
+    if (!config.barman || !Array.isArray(config.barman.skills) || config.barman.skills.length === 0) { showStartError('Matias está sem skills; adicione ao menos uma.'); return false; }
+    if (!config.barman || config.barman.provider !== OLLAMA_PROVIDER) { showStartError('Matias: provedor remoto rejeitado; use Ollama local.'); return false; }
     for (let i = 0; i < config.agents.length; i++) {
-      if (!Array.isArray(config.agents[i].skills) || config.agents[i].skills.length === 0) {
-        showStartError(`O cliente '${config.agents[i].name}' está sem assunto; adicione skills.`);
-        return;
+      const agent = config.agents[i];
+      const name = agent && agent.name ? agent.name : `Cliente ${i + 1}`;
+      if (!agent || agent.provider !== OLLAMA_PROVIDER) { showStartError(`${name}: provedor remoto rejeitado; use Ollama local.`); return false; }
+      if (!Array.isArray(agent.skills) || agent.skills.length === 0) {
+        showStartError(`O cliente '${agent.name}' está sem assunto; adicione skills.`);
+        return false;
       }
     }
-    if (history && history.load) history.load();
-    if (configScreen && configScreen.persistConfig) configScreen.persistConfig();
-    if (lobby && lobby.closeEditor) lobby.closeEditor();
+
+    if (catalog && catalog.refreshOllamaModels) await catalog.refreshOllamaModels();
+    const ollamaModels = catalog && catalog.PROVIDERS && Array.isArray(catalog.PROVIDERS[OLLAMA_PROVIDER])
+      ? catalog.PROVIDERS[OLLAMA_PROVIDER]
+      : [];
+    const ollamaStatus = catalog && catalog.getOllamaStatus ? catalog.getOllamaStatus() : '';
+    const validLocalModel = entity => Boolean(
+      entity && entity.provider === OLLAMA_PROVIDER && typeof entity.model === 'string' &&
+      entity.model && ollamaModels.includes(entity.model)
+    );
+    const invalidModelMessage = (name, entity) => {
+      if (!entity || entity.provider !== OLLAMA_PROVIDER) return `${name}: provedor remoto rejeitado; use Ollama local.`;
+      if (!entity.model) return `${name}: escolha um modelo Ollama instalado (name, name:tag, namespace/name ou namespace/name:tag).`;
+      if (ollamaStatus === 'offline') return `${name}: Ollama local offline; modelo "${entity.model}" não foi trocado.`;
+      if (ollamaStatus === 'no-models' || !ollamaModels.length) return `${name}: nenhum modelo local instalado; nada será baixado.`;
+      if (ollamaStatus === 'cors') return `${name}: CORS bloqueado; libere a origem do app em OLLAMA_ORIGINS.`;
+      if (ollamaStatus === 'error') return `${name}: falha ao consultar Ollama /api/tags.`;
+      return `${name}: modelo "${entity.model}" não está instalado; nada será trocado.`;
+    };
+
+    if (!validLocalModel(config.barman)) { showStartError(invalidModelMessage('Matias', config.barman)); return false; }
+    for (let i = 0; i < config.agents.length; i++) {
+      const agent = config.agents[i];
+      const name = agent.name || `Cliente ${i + 1}`;
+      if (!validLocalModel(agent)) { showStartError(invalidModelMessage(name, agent)); return false; }
+    }
+
+    if (configScreen && configScreen.renderBarman) await configScreen.renderBarman();
+    if (configScreen && configScreen.renderClients) await configScreen.renderClients();
+    if (history && history.load) await history.load();
+    if (configScreen && configScreen.persistConfig) {
+      const persisted = await configScreen.persistConfig();
+      if (persisted === false) { showStartError('Não foi possível salvar neste navegador; o bar não foi aberto.'); return false; }
+    }
+    if (lobby && lobby.closeEditor) await lobby.closeEditor();
     setScreen('game');
     state.activeCharacters = [];
-    const allProv = catalog && catalog.PROVIDERS ? catalog.PROVIDERS : {};
-    const allModels = catalog && catalog.ALL_MODELS ? catalog.ALL_MODELS : [{ provider: 'Gemini', model: '' }];
-    const barmanProvider = allProv[config.barman.provider] ? config.barman.provider : allModels[0].provider;
-    const barmanModels = allProv[barmanProvider] || [];
-    const barmanModel = barmanModels.includes(config.barman.model) ? config.barman.model : (barmanModels[0] || allModels[0].model);
+    const barmanProvider = OLLAMA_PROVIDER;
+    const barmanModel = config.barman.model;
     state.activeCharacters.push({
       ...config.barman,
       provider: barmanProvider,
@@ -297,9 +337,8 @@
       const hs = rand(agent.id);
       const ident = defaults && defaults.resolveIdentity ? defaults.resolveIdentity(agent) : null;
       const defaultHair = ident ? ident.hairStyle : (C.HAIR_STYLES.includes(agent.hairStyle) ? agent.hairStyle : 'short');
-      const provider = allProv[agent.provider] ? agent.provider : allModels[0].provider;
-      const models = allProv[provider] || [];
-      const model = models.includes(agent.model) ? agent.model : (models[0] || allModels[0].model);
+      const provider = OLLAMA_PROVIDER;
+      const model = agent.model;
       state.activeCharacters.push({
         ...agent,
         provider,
@@ -349,43 +388,103 @@
       });
       select.innerHTML = options;
     }
-    if (auto && auto.schedule) auto.schedule();
-    if (renderer && renderer.start) renderer.start();
+    if (auto && auto.schedule) await auto.schedule();
+    if (renderer && renderer.start) await renderer.start();
+    return true;
+  } catch (_error) {
+    showStartError('Não foi possível abrir o bar. Confira o Ollama local e tente novamente; nenhum modelo será trocado.');
+    return false;
+  }
   }
 
-  function init() {
+  function restoreSafeConfig() {
     if (!state) return;
-    const loaded = storage && storage.loadConfig ? storage.loadConfig() : null;
-    if (loaded) {
-      state.config = loaded;
-    } else {
-      if (defaults) {
-        if (!Array.isArray(state.config.agents) || state.config.agents.length === 0) {
-          state.config.agents = defaults.createSampleAgents ? defaults.createSampleAgents() : [];
+    let safe = null;
+    try {
+      if (defaults && defaults.sanitizeConfig) safe = defaults.sanitizeConfig(state.config);
+    } catch (_) {}
+    if (!safe) {
+      try {
+        if (defaults && defaults.sanitizeConfig && defaults.createDefaultConfig) {
+          safe = defaults.sanitizeConfig(defaults.createDefaultConfig());
+        }
+      } catch (_) {}
+    }
+    if (!safe && defaults && defaults.createDefaultConfig) {
+      try { safe = defaults.createDefaultConfig(); } catch (_) {}
+    }
+    if (!safe) {
+      safe = {
+        agents: [],
+        barman: { provider: 'Ollama', model: '', skills: [] },
+        settings: {}
+      };
+    }
+    state.config = safe;
+  }
+
+  async function init() {
+    if (!state) return false;
+    try {
+      if (!state.config || typeof state.config !== 'object') restoreSafeConfig();
+      let loaded = null;
+      if (storage && storage.loadConfig) loaded = await storage.loadConfig();
+      let verifiedLoaded = null;
+      if (loaded && defaults && defaults.sanitizeConfig) verifiedLoaded = defaults.sanitizeConfig(loaded);
+      if (verifiedLoaded) {
+        state.config = verifiedLoaded;
+      } else {
+        restoreSafeConfig();
+        if (!state.config || typeof state.config !== 'object') restoreSafeConfig();
+        if (defaults) {
+          if (!Array.isArray(state.config.agents) || state.config.agents.length === 0) {
+            state.config.agents = defaults.createSampleAgents ? defaults.createSampleAgents() : [];
+          }
         }
       }
+      if (configScreen && configScreen.init) await configScreen.init();
+      if (catalog && catalog.refreshOllamaModels) {
+        await catalog.refreshOllamaModels();
+        if (configScreen) {
+          if (configScreen.renderBarman) await configScreen.renderBarman();
+          if (configScreen.renderClients) await configScreen.renderClients();
+          if (configScreen.renderProviderKeys) await configScreen.renderProviderKeys();
+          if (configScreen.renderPresets) await configScreen.renderPresets();
+          if (configScreen.renderLobbySummary) await configScreen.renderLobbySummary();
+          if (configScreen.renderLobbyChecklist) await configScreen.renderLobbyChecklist();
+          if (configScreen.renderMetrics) await configScreen.renderMetrics();
+        }
+      }
+      if (chatView && state) {
+        chatView.setEconomicModeBadge(Boolean(state.config && state.config.settings && state.config.settings.economicMode));
+      }
+      if (lobby && lobby.bind) await lobby.bind();
+      bindChat();
+      bindStart();
+      bindBackConfig();
+      bindChatToggle();
+      bindChatSplitter();
+      await bindAutoToggle();
+      return true;
+    } catch (_error) {
+      restoreSafeConfig();
+      showStartError('Não foi possível inicializar o bar. Confira o Ollama local e recarregue; nenhuma chave remota será usada.');
+      return false;
     }
-    if (configScreen && configScreen.init) configScreen.init();
-    if (chatView && state) {
-      chatView.setEconomicModeBadge(Boolean(state.config && state.config.settings && state.config.settings.economicMode));
-    }
-    if (lobby && lobby.bind) lobby.bind();
-    bindChat();
-    bindStart();
-    bindBackConfig();
-    bindChatToggle();
-    bindChatSplitter();
-    bindAutoToggle();
   }
 
   Boteco.app = { init, startGame, setScreen, bindChat, bindStart, bindBackConfig, bindChatToggle, bindChatSplitter };
 
+  function reportInitError() {
+    showStartError('Não foi possível inicializar o bar. Confira o Ollama local e recarregue; nenhuma chave remota será usada.');
+  }
+
   // O script é carregado com defer; a inicialização saiu do HTML para permitir
   // uma CSP sem 'unsafe-inline' em script-src.
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', () => init().catch(reportInitError));
   } else {
-    init();
+    init().catch(reportInitError);
   }
 
   // PWA shell (PROD-01): registra SW apenas para cache de assets estáticos.

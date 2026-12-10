@@ -33,27 +33,11 @@
 
   function getShortModelName(model) {
     if (!model) return '';
-    if (catalog && catalog.MODEL_SHORT_NAMES && catalog.MODEL_SHORT_NAMES.has(model)) {
-      return catalog.MODEL_SHORT_NAMES.get(model);
+    const name = String(model);
+    if (catalog && catalog.MODEL_SHORT_NAMES && catalog.MODEL_SHORT_NAMES.has(name)) {
+      return catalog.MODEL_SHORT_NAMES.get(name);
     }
-    const m = String(model).toLowerCase();
-    if (m === 'openrouter/free') return 'Free Router';
-    if (m.includes('gpt-oss-120b')) return 'GPT-OSS 120B';
-    if (m.includes('gpt-oss-20b')) return 'GPT-OSS 20B';
-    if (m.includes('qwen3.8-27b')) return 'Qwen 3.8';
-    if (m.includes('gpt-4o-mini')) return 'GPT-4o mini';
-    if (m.includes('gpt-4o')) return 'GPT-4o';
-    if (m.includes('gpt-4-turbo')) return 'GPT-4 Turbo';
-    if (m.includes('gpt-4.1-mini')) return 'GPT-4.1 mini';
-    if (m.includes('gpt-4.1-nano')) return 'GPT-4.1 nano';
-    if (m.includes('gemini-3.8')) return 'Gemini 3.8';
-    if (m.includes('gemini-3.7')) return 'Gemini 3.7';
-    if (m.includes('gemini-3.6')) return 'Gemini 3.6';
-    if (m.includes('gemini-3.5')) return 'Gemini 3.5';
-    if (m.includes('gemini-2.5')) return 'Gemini 2.5';
-    if (m.includes('gemini')) return 'Gemini';
-    const parts = String(model).split(/[\/:]/);
-    return parts[parts.length - 1].slice(0, 18);
+    return name;
   }
 
   function drawNameTags(ctx, canvas, characters) {

@@ -11,7 +11,7 @@ function loadDefaults() {
   const sandbox = { console, Math, Date };
   sandbox.window = sandbox;
   sandbox.Boteco = {
-    catalog: { ALL_MODELS: [{ provider: 'Gemini', model: 'g1' }], PROVIDERS: { Gemini: ['g1'] } }
+    catalog: { ALL_MODELS: [{ provider: 'Ollama', model: 'llama3.1:8b' }], PROVIDERS: { Ollama: ['llama3.1:8b'] }, OLLAMA_PROVIDER: 'Ollama' }
   };
   vm.createContext(sandbox);
   vm.runInContext(read('assets/js/config/constants.js'), sandbox);
@@ -76,12 +76,12 @@ test('identidade estavel por id: renomear nao muda camisa/cabelo auto', () => {
 
 test('shirtColor/pantsColor persistem em sanitize e toStored', () => {
   const d = loadDefaults().defaults;
-  const s = d.sanitizeAgent({ id: 'zz', name: 'Zé', provider: 'Gemini', model: 'g1', skills: ['beber'] }, 0);
+  const s = d.sanitizeAgent({ id: 'zz', name: 'Zé', provider: 'Ollama', model: 'llama3.1:8b', skills: ['beber'] }, 0);
   assert.ok(/^#[0-9a-f]{6}$/i.test(s.shirtColor), 'deriva por id');
   assert.equal(s.shirtColor, d.defaultShirtColor('zz'));
   const s2 = d.sanitizeAgent({ ...s, shirtColor: '#2a9d8f', pantsColor: '#3b2f2f' }, 0);
   assert.equal(s2.shirtColor, '#2a9d8f');
-  const stored = d.toStoredConfig({ agents: [s2], barman: { skills: [], provider: 'Gemini', model: 'g1' }, settings: {} });
+  const stored = d.toStoredConfig({ agents: [s2], barman: { skills: [], provider: 'Ollama', model: 'llama3.1:8b' }, settings: {} });
   assert.equal(stored.agents[0].shirtColor, '#2a9d8f');
   assert.equal(stored.agents[0].pantsColor, '#3b2f2f');
 });
