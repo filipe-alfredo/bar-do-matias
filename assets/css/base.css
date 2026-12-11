@@ -1087,8 +1087,6 @@ select option { background: #10201b; color: var(--cream); }
   background: rgba(255,255,255,0.04); color: var(--cream-dim); font-size: 0.9rem; line-height: 1;
 }
 .client-duplicate:hover { background: rgba(255,207,139,0.12); color: #ffe3b4; }
-.preset-person { display: inline-flex; align-items: center; gap: 6px; margin: 2px 6px 2px 0; }
-.preset-person .avatar { width: 28px; height: 28px; }
 
 .client-fields {
   display: grid;

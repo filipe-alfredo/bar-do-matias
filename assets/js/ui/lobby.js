@@ -109,7 +109,6 @@
     if (configScreen) {
       configScreen.renderClients();
       configScreen.renderBarman();
-      if (configScreen.renderPresets) configScreen.renderPresets();
       if (configScreen.renderLobbySummary) configScreen.renderLobbySummary();
       if (configScreen.renderLobbyChecklist) configScreen.renderLobbyChecklist();
       if (configScreen.persistConfig) configScreen.persistConfig();

@@ -1176,19 +1176,19 @@ function paintSeatedFigure(g, ap, s) {
   // pernas
   var hipX = dm.hi * .52;
   var legD = {};
-  for (var sg of [1, -1]) {
-    var hip = toW([sg * hipX, 3.2, -1.5]), knee = toW([sg * (hipX + 1.8), 3.0, 12.5]), ank = toW([sg * (hipX + 3.4), -31, 5.8]);
-    var d = (hip[2] + knee[2] + ank[2]) / 3;
+  for (const sg of [1, -1]) {
+    const hip = toW([sg * hipX, 3.2, -1.5]), knee = toW([sg * (hipX + 1.8), 3.0, 12.5]), ank = toW([sg * (hipX + 3.4), -31, 5.8]);
+    const d = (hip[2] + knee[2] + ank[2]) / 3;
     legD[sg === 1 ? 'R' : 'L'] = d;
     add(d, () => {
-      var h2 = P2(hip), k2 = P2(knee), a2 = P2(ank);
+      const h2 = P2(hip), k2 = P2(knee), a2 = P2(ank);
       // sapato como placa: dedos para a frente com pequena abertura
-      var sf = V.norm(toW([sg * .22, 0, 1]));
-      var sFrame = { A: sf, N: [0, -1, 0], T: V.norm(V.cross([0, -1, 0], sf)), handed: sg };
-      var shoeP = [[-3.4, -2.8], [-3.6, 0], [-3.3, 2.8], [1.6, 3.7], [5.8, 3.4], [8.2, 1.8], [8.7, -.4], [7.5, -2.5], [4.2, -3.4], [0, -3.5]];
-      var base = V.add(ank, [0, -.6, 0]);
-      var map = ([a, b]) => P2(V.add(base, V.add(V.mul(sFrame.A, a), V.mul(sFrame.T, b))));
-      var th = V.sub(P2(V.add(base, [0, -4.6, 0])), P2(base));
+      const sf = V.norm(toW([sg * .22, 0, 1]));
+      const sFrame = { A: sf, N: [0, -1, 0], T: V.norm(V.cross([0, -1, 0], sf)), handed: sg };
+      const shoeP = [[-3.4, -2.8], [-3.6, 0], [-3.3, 2.8], [1.6, 3.7], [5.8, 3.4], [8.2, 1.8], [8.7, -.4], [7.5, -2.5], [4.2, -3.4], [0, -3.5]];
+      const base = V.add(ank, [0, -.6, 0]);
+      const map = ([a, b]) => P2(V.add(base, V.add(V.mul(sFrame.A, a), V.mul(sFrame.T, b))));
+      const th = V.sub(P2(V.add(base, [0, -4.6, 0])), P2(base));
       limbChain(g, [
         { a: h2, b: k2, ra: dm.th * .98, rb: dm.th * .84, color: pants },
         { a: k2, b: a2, ra: dm.th * .74, rb: dm.th * .56, color: pants }
@@ -1288,11 +1288,11 @@ function paintSeatedFigure(g, ap, s) {
 
   // braços
   var armList = [];
-  for (var k of ['R', 'L']) {
-    var h = rig.hands[k];
-    var fr = handFrameFor(rig, h, h.mode);
-    var meanD = (h.E[2] + h.W[2]) / 2;
-    var d = meanD;
+  for (const k of ['R', 'L']) {
+    const h = rig.hands[k];
+    const fr = handFrameFor(rig, h, h.mode);
+    const meanD = (h.E[2] + h.W[2]) / 2;
+    let d = meanD;
     // Em vista traseira, mãos apoiadas ficam mais distantes da câmera que o tronco.
     // Mantemos a profundidade física do rig; forçá-las para d negativo desenhava
     // palma e antebraço por cima da camisa inteira.
@@ -1309,12 +1309,12 @@ function paintSeatedFigure(g, ap, s) {
       }
       drawArm(g, rig, h, ap, skin);
       if (h.mode === 'glass') {
-        var dst = rig.drink;
-        var bp = P2(dst.base);
+        const dst = rig.drink;
+        const bp = P2(dst.base);
         if (dst.held) {
-          var wp = P2(h.W);
-          var fingerSide = Math.sign(bp[0] - wp[0]) || h.handed;
-          var handScale = back ? .74 : .80;
+          const wp = P2(h.W);
+          const fingerSide = Math.sign(bp[0] - wp[0]) || h.handed;
+          const handScale = back ? .74 : .80;
           // Palma acompanha o punho; o copo inclina ligeiramente mais, sem torcer a articulação.
           drawGripHand(g, bp[0], bp[1], dst.tilt, fingerSide, skin, { layer: 'back', wrist: wp, scale: handScale });
           drawGlassAt(g, bp[0], bp[1], dst.tilt);
@@ -1398,22 +1398,7 @@ function paintFigure(g, ap, s) {
    Cada combinação (aparência, direção, pose, quadro) é desenhada uma vez
    em um canvas offscreen e reutilizada a cada frame.
 */
-var spriteCache = new Map();
 var DRINK_STEPS = 60;                       // maior resolução temporal para a animação do gole
-function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1) {
-  var key = [c.apKey, c.seated ? 1 : 0, c.scale, facing, pose, +mouth, +blink, gest, lift, ph, gs].join('|');
-  var spr = spriteCache.get(key);
-  if (spr) { spriteCache.delete(key); spriteCache.set(key, spr); }
-  if (!spr) {
-    spr = mk(SPR_LW * SCALE, SPR_LH * SCALE);
-    var g = spr.getContext('2d');
-    g.setTransform(SCALE * c.scale, 0, 0, SCALE * c.scale, SPR_OX * SCALE, SPR_OY * SCALE);
-    paintFigure(g, c.ap, { facing, pose, mouth, blink, gest, seated: c.seated, lift, ph: ph / DRINK_STEPS, gs });
-    spriteCache.set(key, spr);
-    if (spriteCache.size > 150) spriteCache.delete(spriteCache.keys().next().value);
-  }
-  return spr;
-}
 
 
 

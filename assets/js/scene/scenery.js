@@ -3,7 +3,7 @@
 
   var W = 640, H = 360, SCALE = 2;
   var OUT = '#2a1812';
-  var COUNTER_BACK = 252, COUNTER_FRONT = 266, FACE_END = 336;
+  var COUNTER_BACK = 252, COUNTER_FRONT = 266, FACE_END = 348;
   var BOTTLE_COLS = ['#2f6b4f', '#7a2d2a', '#c58b2b', '#3c4f7a', '#5b3b6e', '#8c9a88', '#a8552e'];
 
   function mk(w, h) { if (typeof document === 'undefined' || !document.createElement) return null; var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -380,8 +380,9 @@ function buildCounter() {
   var face = g.createLinearGradient(0, COUNTER_FRONT, 0, FACE_END);
   face.addColorStop(0, '#93613a'); face.addColorStop(.2, '#714526'); face.addColorStop(1, '#29170d');
   g.fillStyle = face; g.fillRect(0, COUNTER_FRONT, W, FACE_END - COUNTER_FRONT);
+  var panelH = (FACE_END - 8) - (COUNTER_FRONT + 9);
   for (var x = 10; x < W; x += 96) {
-    rr(g, x, COUNTER_FRONT + 9, 82, 56, 4);
+    rr(g, x, COUNTER_FRONT + 9, 82, panelH, 4);
     g.fillStyle = 'rgba(28,14,7,.34)'; g.fill();
     g.lineWidth = 1.1; g.strokeStyle = 'rgba(236,194,134,.24)'; g.stroke();
     g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1;

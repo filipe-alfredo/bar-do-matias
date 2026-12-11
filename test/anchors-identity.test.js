@@ -108,15 +108,18 @@ test('main nasce de frente e usa identidade unica; overlays sem fallback Matias 
   assert.ok(main.includes('defaults.resolveIdentity'));
   const ov = read('assets/js/scene/overlays.js');
   assert.ok(ov.includes("(c.isBarman ? 'Matias' : 'Cliente')"));
-  assert.ok(ov.includes('72 * (char.scale || 1)'), 'balao ancorado a cabeca com escala');
+  assert.ok(ov.includes('150 * (char.scale || 1)'), 'balao ancorado acima da cabeca com escala');
   assert.ok(ov.includes('Falar com '), 'ficha com acao Falar com');
 });
 
-test('presets no editor: sem truncar silencioso, rotulo Adicionar (nao substitui)', () => {
+test('editor sem Mesas prontas: reset/seed Maria e João e ações seguras', () => {
   const src = read('assets/js/ui/configScreen.js');
-  assert.ok(src.includes('Adicionar (não substitui)'));
-  assert.ok(src.includes('Não cabe tudo'));
-  assert.ok(!src.includes('slice(0, space)'), 'applyPreset nao trunca');
+  assert.ok(!src.includes('Mesas prontas'), 'não deve renderizar seção Mesas prontas');
+  assert.ok(!src.includes('renderPresets'), 'renderPresets removido');
+  assert.ok(!src.includes('applyPreset'), 'applyPreset removido');
+  assert.ok(src.includes('createDefaultCastAgents'));
+  assert.ok(src.includes('Maria'));
+  assert.ok(src.includes('João'));
   assert.ok(src.includes('duplicateClient'));
   assert.ok(src.includes('applyModelToAll'));
   assert.ok(src.includes('Confirmar remoção?'));

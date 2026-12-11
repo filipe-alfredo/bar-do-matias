@@ -546,68 +546,12 @@
     }).join(' • ');
   }
 
-  function renderPresets() {
-    const container = document.getElementById('presets-container');
-    if (!container || !defaults || !defaults.createPresets) return;
-    const presets = defaults.createPresets();
-    const state = Boteco.state;
-    const currentCount = state && state.config && Array.isArray(state.config.agents)
-      ? state.config.agents.length
-      : 0;
-    const cards = (presets || []).map(preset => {
-      const rawAgents = Array.isArray(preset.agentes) ? preset.agentes : [];
-      const agents = rawAgents.map((a, i) => defaults.sanitizeAgent ? defaults.sanitizeAgent(a, i) : a).filter(Boolean);
-      const canFit = currentCount + agents.length <= C.LIMITS.MAX_CLIENTS;
-      const chips = agents.map(a => `<span class="preset-person"><span class="avatar" aria-hidden="true">${avatarSVG(a)}</span><span class="tag">${escapeValue(a.name || 'Cliente')}</span></span>`).join('');
-      return `<article class="preset-card">
-        <div class="preset-card-head">
-          <h4 class="preset-name">${escapeValue(preset.nome)}</h4>
-          <p class="preset-desc">${escapeValue(preset.descricao)}</p>
-        </div>
-        <div class="preset-cast">${chips}</div>
-        ${canFit ? '' : `<p class="muted">Não cabe tudo (${C.LIMITS.MAX_CLIENTS - currentCount} vaga(s) livres).</p>`}
-        <button type="button" class="btn btn-secondary" data-apply-preset="${escapeValue(preset.id)}" aria-label="Adicionar mesa '${escapeValue(preset.nome)}' (não substitui)" ${canFit ? '' : 'disabled'}>${canFit ? 'Adicionar (não substitui)' : 'Não cabe tudo'}</button>
-      </article>`;
-    }).join('');
-
-    container.innerHTML = `<div class="presets-section">
-      <h3>Mesas prontas</h3>
-      <p class="muted">Escolha um elenco pré-montado para adicionar ao balcão.</p>
-      ${cards}
-    </div>`;
-  }
-
-  function applyPreset(presetId) {
-    const state = Boteco.state;
-    if (!state || !defaults || !defaults.createPresets || !defaults.sanitizeAgent) return false;
-
-    const preset = (defaults.createPresets() || []).find(p => p.id === presetId);
-    if (!preset) return false;
-
-    const agents = state.config.agents || [];
-    const mapped = (preset.agentes || []).map(a => defaults.sanitizeAgent ? defaults.sanitizeAgent(a) : a).filter(Boolean);
-    const sanitized = defaults.uniquePresetAgents ? defaults.uniquePresetAgents(mapped, agents) : mapped;
-    const space = C.LIMITS.MAX_CLIENTS - agents.length;
-    if (sanitized.length > space) {
-      showConfigStatus(`Não cabe tudo: "${preset.nome}" precisa de ${sanitized.length} vaga(s) e há ${space}. Nada foi adicionado.`, true);
-      renderPresets();
-      return false;
-    }
-    agents.push(...sanitized);
-    const toAdd = sanitized;
-    renderClients();
-    renderPresets();
-    renderLobbySummary();
-    renderLobbyChecklist();
-    persistConfig();
-
-    const added = toAdd.length;
-    if (added > 0) {
-      showConfigStatus(`Mesa "${preset.nome}" aplicada (${added} cliente${added !== 1 ? 's' : ''} adicionado${added !== 1 ? 's' : ''}).`, false);
-    } else {
-      showConfigStatus(`Não foi possível adicionar a mesa "${preset.nome}" (elenco cheio).`, true);
-    }
-    return true;
+  function createDefaultCastAgents() {
+    // Elenco inicial simples (somente quando não houver ninguém/resetado).
+    return [
+      { id: 'maria', name: 'Maria', gender: 'mulher', skinColor: '#d9a87a', provider: OLLAMA_PROVIDER, model: '', skills: ['contar histórias', 'ouvir conselhos'], hairStyle: 'long', hairColor: '#6f4a2d', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#b45b5b', pantsColor: '#4a3a32' },
+      { id: 'joao', name: 'João', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' }
+    ].map((a, i) => (defaults && defaults.sanitizeAgent ? defaults.sanitizeAgent(a, i) : a)).filter(Boolean);
   }
 
   function refreshClientAvatar(index) {
@@ -636,7 +580,6 @@
     if (!state) return;
     state.config.agents.splice(index, 1);
     renderClients();
-    renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
     persistConfig();
@@ -654,7 +597,7 @@
     clone.id = nid;
     clone.name = ((src.name || 'Cliente') + ' 2').slice(0, C.LIMITS.MAX_NAME_LENGTH);
     state.config.agents.splice(index + 1, 0, clone);
-    renderClients(); renderPresets(); renderLobbySummary(); renderLobbyChecklist(); persistConfig();
+    renderClients(); renderLobbySummary(); renderLobbyChecklist(); persistConfig();
     return true;
   }
 
@@ -954,7 +897,6 @@
       renderClients();
       renderLobbySummary();
       renderLobbyChecklist();
-      renderPresets();
       showSettingsStatus('Mesa importada do link compartilhado (sem chaves).', false);
       if (history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
     } catch (_) { /* hash inválido: ignora */ }
@@ -1017,7 +959,7 @@
             setTimeout(() => { removeButton.textContent = orig; removeButton.classList.remove('is-armed'); removeButton.dataset.armed = 'false'; }, 4000);
             return;
           }
-          removeClient(Number(removeButton.dataset.index)); renderPresets(); return;
+          removeClient(Number(removeButton.dataset.index)); return;
         }
         const removeSkillBtn = event.target.closest('[data-remove-skill]');
         if (removeSkillBtn) { removeSkill(Number(removeSkillBtn.dataset.removeSkill), removeSkillBtn.dataset.skill); return; }
@@ -1106,22 +1048,11 @@
       });
     }
 
-    const presetsContainer = document.getElementById('presets-container');
-    if (presetsContainer) {
-      presetsContainer.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-apply-preset]');
-        if (!button) return;
-        if (button.disabled) return;
-        applyPreset(button.dataset.applyPreset);
-      });
-    }
-
     bindSettings();
 
     renderClients();
     renderBarman();
     renderProviderKeys(true);
-    renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
     maybeImportSharedConfigFromHash();
@@ -1136,8 +1067,6 @@
     renderLobbyChecklist,
     renderProviderKeys,
     renderMetrics,
-    renderPresets,
-    applyPreset,
     avatarSVG,
     addClient,
     removeClient,

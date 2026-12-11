@@ -175,13 +175,12 @@ LOBBY / TELA INICIAL
           <div class="cast-section-head">
             <div>
               <h3>Clientes</h3>
-              <p class="muted">Cada cliente tem nome, aparência, modelo e assuntos próprios.</p>
+              <p class="muted">Cada cliente tem nome, aparência, modelo e assuntos próprios. Adicione quem vai sentar no balcão.</p>
             </div>
             <span class="pill"><span id="client-count">0</span> / 4</span>
           </div>
           <div id="clients-container" class="clients-grid"></div>
           <button type="button" id="btn-add-client" class="btn btn-secondary btn-block">+ Adicionar cliente</button>
-          <div id="presets-container"></div>
         </section>
 
         <section class="editor-section" role="tabpanel" id="panel-keys" aria-labelledby="tab-keys" hidden>
@@ -299,7 +298,7 @@ ollama list</code></pre>
             <div class="setting-row">
               <div>
                 <h4>Restaurar elenco de exemplo</h4>
-                <p>Volta para João e Ana, com assuntos e aparências prontos. Suas chaves não são afetadas.</p>
+                <p>Volta para um elenco inicial simples (Maria e João) quando você quiser recomeçar. Suas chaves não são afetadas.</p>
               </div>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-cast">Restaurar</button>
             </div>
@@ -364,28 +363,27 @@ TELA DO JOGO / CONVERSA
           <p class="chat-kicker">O balcão está aberto</p>
           <span class="chat-title">Bar do <em>Matias</em></span>
         </div>
-        <span class="open-pill chat-live-pill" aria-hidden="true"><span class="live-dot"></span> ao vivo</span>
-      </div>
-      <div class="chat-header-actions">
-        <button type="button" id="btn-back-config" class="btn btn-ghost btn-sm">Voltar ao lobby</button>
+        <details class="chat-more">
+          <summary class="chat-more-trigger" aria-label="Mais opções" title="Mais opções">
+            <span aria-hidden="true">⋯</span>
+          </summary>
+          <div class="chat-more-menu" role="menu" aria-label="Opções do chat">
+            <button type="button" id="btn-clear-chat" class="chat-more-item" role="menuitem">Limpar conversa</button>
+            <button type="button" id="btn-back-config" class="chat-more-item" role="menuitem">Voltar ao lobby</button>
+          </div>
+        </details>
       </div>
     </div>
 
     <div id="chat-panel-body">
       <div class="chat-controls">
-        <div class="chat-section-heading">
-          <div>
-            <span class="eyebrow"><span class="eyebrow-rule"></span> 03 / Puxe assunto</span>
-            <strong class="chat-section-title">Conversa do balcão</strong>
-          </div>
-        </div>
         <div class="chat-actions">
           <label class="auto-toggle" title="Frequentadores conversam entre si sem parar. A IA decide quem fala, quando mudar de assunto e o que dizer. Usa o Ollama local; desligue quando quiser.">
             <input type="checkbox" id="auto-toggle" aria-describedby="auto-count auto-help">
-            Papo espontâneo <span id="auto-count" aria-live="polite">Desligado</span>
+            <span class="auto-toggle-label">Papo espontâneo</span>
+            <span id="auto-count" aria-live="polite">Desligado</span>
           </label>
           <span id="auto-help" class="sr-only">Modo contínuo: a conversa segue até você desligar. Sem limite fixo de falas.</span>
-          <button type="button" id="btn-clear-chat" class="btn btn-ghost btn-sm">Limpar conversa</button>
         </div>
       </div>
 

@@ -187,19 +187,19 @@
     const visibleLength = Math.floor(char.currentMessage.length * char.messageProgress);
     const visibleText = char.currentMessage.slice(0, visibleLength);
 
-    // P1.8: bolha próxima da ref V15 (clara, simples, bold 11px system-ui).
+    // Balão discreto acima da cabeça (não cobre o rosto).
     ctx.save();
     const bx = char.x;
-    const by = char.y - 72 * (char.scale || 1) - (char.bubbleLift || 0);
-    const fontSize = 22; // 11px em 640-space *2
-    const lineHeight = 26;
-    const maxWidth = Math.min(340, vp.visW - 24);
-    const paddingX = 14;
-    const paddingY = 10;
-    ctx.font = 'bold ' + fontSize + 'px system-ui, sans-serif';
+    const by = char.y - 150 * (char.scale || 1) - (char.bubbleLift || 0);
+    const fontSize = 15;
+    const lineHeight = 19;
+    const maxWidth = Math.min(240, vp.visW - 32);
+    const paddingX = 10;
+    const paddingY = 7;
+    ctx.font = '600 ' + fontSize + 'px "DM Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    const short = (text && text.shortMsg) ? text.shortMsg(visibleText) : (visibleText.length <= 110 ? visibleText : visibleText.slice(0, 110) + '…');
+    const short = (text && text.shortMsg) ? text.shortMsg(visibleText) : (visibleText.length <= 90 ? visibleText : visibleText.slice(0, 90) + '…');
     let lines = wrapBubbleText(ctx, short, maxWidth - paddingX * 2);
     const MAX_LINES = 3;
     if (lines.length > MAX_LINES) {
@@ -219,32 +219,32 @@
     const startY = Math.max(minY, by - bh);
     const centerX = startX + bw / 2;
 
-    ctx.fillStyle = '#f6edd8';
-    roundRect(ctx, startX, startY, bw, bh, 10);
+    ctx.fillStyle = 'rgba(246, 237, 216, 0.94)';
+    roundRect(ctx, startX, startY, bw, bh, 8);
     ctx.fill();
-    ctx.strokeStyle = '#2a1a10';
-    ctx.lineWidth = 2;
-    roundRect(ctx, startX, startY, bw, bh, 10);
+    ctx.strokeStyle = 'rgba(42, 26, 16, 0.75)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, startX, startY, bw, bh, 8);
     ctx.stroke();
 
-    const tailX = clamp(bx, startX + 14, startX + bw - 14);
+    const tailX = clamp(bx, startX + 12, startX + bw - 12);
     ctx.beginPath();
-    ctx.moveTo(tailX - 8, startY + bh);
-    ctx.lineTo(tailX + 8, startY + bh);
-    ctx.lineTo(tailX, startY + bh + 10);
+    ctx.moveTo(tailX - 6, startY + bh);
+    ctx.lineTo(tailX + 6, startY + bh);
+    ctx.lineTo(tailX, startY + bh + 8);
     ctx.closePath();
-    ctx.fillStyle = '#f6edd8';
+    ctx.fillStyle = 'rgba(246, 237, 216, 0.94)';
     ctx.fill();
-    ctx.strokeStyle = '#2a1a10';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(42, 26, 16, 0.75)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(tailX - 8, startY + bh);
-    ctx.lineTo(tailX, startY + bh + 10);
-    ctx.lineTo(tailX + 8, startY + bh);
+    ctx.moveTo(tailX - 6, startY + bh);
+    ctx.lineTo(tailX, startY + bh + 8);
+    ctx.lineTo(tailX + 6, startY + bh);
     ctx.stroke();
     // tampa a linha interna do ponteiro
-    ctx.fillStyle = '#f6edd8';
-    ctx.fillRect(tailX - 7, startY + bh - 2, 14, 3);
+    ctx.fillStyle = 'rgba(246, 237, 216, 0.96)';
+    ctx.fillRect(tailX - 5, startY + bh - 2, 10, 3);
 
     ctx.fillStyle = '#2a1a10';
     for (let i = 0; i < lines.length; i++) {

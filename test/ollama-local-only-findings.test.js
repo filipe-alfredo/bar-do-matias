@@ -314,7 +314,6 @@ test('F4 init catches rejected initialization + render + refresh + binds; safe v
     ['renderBarman', app => { app.Boteco.ui.configScreen.renderBarman = async () => { throw new Error('render-secret'); }; }],
     ['renderClients', app => { app.Boteco.ui.configScreen.renderClients = async () => { throw new Error('render-secret'); }; }],
     ['renderProviderKeys', app => { app.Boteco.ui.configScreen.renderProviderKeys = async () => { throw new Error('render-secret'); }; }],
-    ['renderPresets', app => { app.Boteco.ui.configScreen.renderPresets = async () => { throw new Error('render-secret'); }; }],
     ['renderLobbySummary', app => { app.Boteco.ui.configScreen.renderLobbySummary = async () => { throw new Error('render-secret'); }; }],
     ['renderLobbyChecklist', app => { app.Boteco.ui.configScreen.renderLobbyChecklist = async () => { throw new Error('render-secret'); }; }],
     ['renderMetrics', app => { app.Boteco.ui.configScreen.renderMetrics = async () => { throw new Error('render-secret'); }; }],

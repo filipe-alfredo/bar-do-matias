@@ -22,6 +22,23 @@
     const btnSend = document.getElementById('btn-send');
     const input = document.getElementById('chat-input');
     const clear = document.getElementById('btn-clear-chat');
+    const moreMenu = document.querySelector('.chat-more');
+    if (moreMenu) {
+      moreMenu.addEventListener('click', (e) => {
+        const item = e.target.closest('.chat-more-item');
+        if (item && item.id !== 'btn-clear-chat') moreMenu.removeAttribute('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (moreMenu.open && !moreMenu.contains(e.target)) moreMenu.removeAttribute('open');
+      });
+      moreMenu.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          moreMenu.removeAttribute('open');
+          const summary = moreMenu.querySelector('summary');
+          if (summary) summary.focus();
+        }
+      });
+    }
     if (btnSend && controller && controller.sendMessage) btnSend.addEventListener('click', controller.sendMessage);
     if (input) {
       // Registra o autocomplete antes do Enter para que o listbox possa
@@ -58,6 +75,8 @@
           return;
         }
         resetClear();
+        const more = document.querySelector('.chat-more');
+        if (more) more.removeAttribute('open');
         if (state) state.pendingUserMessage = null;
         if (chatView && chatView.setPendingMessage) chatView.setPendingMessage(false);
         if (history && history.clear) history.clear(); else if (state) { state.conversationHistory = []; if (storage && storage.clearHistory) storage.clearHistory(); if (chatView && chatView.renderConversation) chatView.renderConversation([]); }
@@ -65,7 +84,6 @@
           state.activeCharacters.forEach(c => { c.currentMessage = null; c.messageTimeout = 0; });
         }
       });
-      clear.addEventListener('blur', () => { if (clearArmed) resetClear(); });
     }
     const log = document.getElementById('conversation-log');
     if (log) {
@@ -460,10 +478,12 @@
       } else {
         restoreSafeConfig();
         if (!state.config || typeof state.config !== 'object') restoreSafeConfig();
-        if (defaults) {
-          if (!Array.isArray(state.config.agents) || state.config.agents.length === 0) {
-            state.config.agents = defaults.createSampleAgents ? defaults.createSampleAgents() : [];
-          }
+        if (!Array.isArray(state.config.agents) || state.config.agents.length === 0) {
+          // Elenco inicial simples somente quando não houver ninguém/resetado.
+          state.config.agents = [
+            { id: 'maria', name: 'Maria', gender: 'mulher', skinColor: '#d9a87a', provider: 'Ollama', model: '', skills: ['contar histórias', 'ouvir conselhos'], hairStyle: 'long', hairColor: '#6f4a2d', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#b45b5b', pantsColor: '#4a3a32' },
+            { id: 'joao', name: 'João', gender: 'homem', skinColor: '#c68642', provider: 'Ollama', model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' }
+          ];
         }
       }
       if (configScreen && configScreen.init) await configScreen.init();
@@ -473,7 +493,6 @@
           if (configScreen.renderBarman) await configScreen.renderBarman();
           if (configScreen.renderClients) await configScreen.renderClients();
           if (configScreen.renderProviderKeys) await configScreen.renderProviderKeys();
-          if (configScreen.renderPresets) await configScreen.renderPresets();
           if (configScreen.renderLobbySummary) await configScreen.renderLobbySummary();
           if (configScreen.renderLobbyChecklist) await configScreen.renderLobbyChecklist();
           if (configScreen.renderMetrics) await configScreen.renderMetrics();

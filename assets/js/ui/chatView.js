@@ -162,7 +162,10 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     // Editar só na última mensagem do usuário.
     if (isLastUser && message && message.role === 'user' && hasContent) actions.appendChild(action('edit', 'Editar'));
     // Abortar só enquanto há geração em voo.
-    if (isGenerating && message && message.role === 'assistant') actions.appendChild(action('abort', 'Parar'));
+    if (isGenerating && message && message.role === 'assistant') {
+      actions.appendChild(action('abort', 'Parar'));
+      actions.classList.add('is-visible');
+    }
 
     row.appendChild(meta);
     row.appendChild(bubble);
@@ -300,8 +303,19 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     if (log) log.setAttribute('aria-busy', 'false');
   }
 
+  function clearAbortActions() {
+    const log = getLogEl();
+    if (!log) return;
+    log.querySelectorAll('.message-row:not(.typing) [data-abort]').forEach(btn => {
+      const actions = btn.closest('.msg-actions');
+      btn.remove();
+      if (actions && actions.children.length === 0) actions.remove();
+    });
+  }
+
   function setSending(active) {
     isGenerating = !!active;
+    if (!active) clearAbortActions();
     const btn = document.getElementById('btn-send');
     if (btn) {
       // Permite enfileirar 1 mensagem enquanto gera; bloqueio total só quando já há pendente.
