@@ -136,6 +136,15 @@
     });
   }
 
+  function syncChatToggle(toggle, collapsed) {
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    const label = collapsed ? 'Expandir painel de conversa' : 'Recolher painel de conversa';
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', collapsed ? 'Expandir painel' : 'Recolher painel');
+    toggle.classList.toggle('is-collapsed', collapsed);
+  }
+
   function setScreen(name) {
     const configEl = document.getElementById('config-screen');
     const gameEl = document.getElementById('game-screen');
@@ -147,11 +156,7 @@
       gameEl.classList.toggle('is-active', showGame);
       if (!showGame) gameEl.classList.remove('chat-collapsed');
     }
-    const toggle = document.getElementById('btn-toggle-chat');
-    if (toggle) {
-      toggle.setAttribute('aria-expanded', 'true');
-      toggle.textContent = 'Recolher';
-    }
+    syncChatToggle(document.getElementById('btn-toggle-chat'), false);
     window.scrollTo(0, 0);
   }
 
@@ -161,8 +166,7 @@
     if (!toggle || !gameEl) return;
     toggle.addEventListener('click', () => {
       const collapsed = gameEl.classList.toggle('chat-collapsed');
-      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      toggle.textContent = collapsed ? 'Abrir conversa' : 'Recolher';
+      syncChatToggle(toggle, collapsed);
     });
   }
 

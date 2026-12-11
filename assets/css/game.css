@@ -167,6 +167,7 @@
 
 /* ---------- Chat panel ---------- */
 #chat-interface {
+  position: relative;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -174,12 +175,13 @@
   background: linear-gradient(165deg, #192a22 0%, #101b16 100%);
   border-left: 1px solid rgba(226,190,129,.22);
   box-shadow: -18px 0 55px rgba(0,0,0,.28);
-  overflow: hidden;
+  overflow: visible;
 }
 .chat-header {
   padding: 22px 22px 18px;
   border-bottom: 1px solid var(--line);
   background: linear-gradient(120deg, rgba(226,179,111,.075), transparent 58%);
+  overflow: hidden;
 }
 .chat-brand-row { display: flex; align-items: center; gap: 13px; margin-bottom: 16px; }
 .chat-brand-mark {
@@ -233,6 +235,18 @@
   background: #7ac38b;
   box-shadow: 0 0 9px rgba(122,195,139,.8);
 }
+.chat-live-pill {
+  margin-left: auto;
+  align-self: flex-start;
+}
+.chat-live-pill .live-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #7ac38b;
+  box-shadow: 0 0 9px rgba(122,195,139,.8);
+  flex: 0 0 6px;
+}
+.chat-live-pill::before { display: none; }
+
 .chat-toggle {
   padding: 7px 10px;
   border: 1px solid rgba(226,190,129,.18);
@@ -242,6 +256,41 @@
   font-size: 11px; font-weight: 700;
 }
 .chat-toggle:hover { color: #f1cc91; background: rgba(226,179,111,.09); }
+
+.chat-collapse-tab {
+  position: absolute;
+  top: 0;
+  left: 18px;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 34px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(226,190,129,.34);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #20342b 0%, #16231d 100%);
+  color: #e7cf9a;
+  box-shadow: 0 6px 14px rgba(0,0,0,.32);
+  cursor: pointer;
+}
+.chat-collapse-tab:hover {
+  color: #fff0c8;
+  background: linear-gradient(180deg, #294238 0%, #1a2c24 100%);
+}
+.chat-collapse-tab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.chat-collapse-icon {
+  display: block;
+  transition: transform 160ms ease;
+}
+.chat-collapse-tab.is-collapsed .chat-collapse-icon {
+  transform: rotate(180deg);
+}
 
 #chat-panel-body {
   display: flex;

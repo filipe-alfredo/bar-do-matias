@@ -345,7 +345,6 @@ TELA DO JOGO / CONVERSA
     <div class="stage-frame">
       <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa." tabindex="0"></canvas>
       <p id="scene-status" class="sr-only" role="status" aria-live="polite"></p>
-      <div class="scene-chip" aria-hidden="true"><span class="live-dot"></span> Ao vivo no balcão</div>
     </div>
 
   </div>
@@ -353,6 +352,11 @@ TELA DO JOGO / CONVERSA
   <div id="chat-splitter" class="chat-splitter" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel de conversa" tabindex="0"></div>
 
   <aside id="chat-interface" aria-label="Conversa do bar">
+    <button type="button" id="btn-toggle-chat" class="chat-toggle chat-collapse-tab" aria-expanded="true" aria-controls="chat-panel-body" aria-label="Recolher painel de conversa" title="Recolher painel">
+      <svg class="chat-collapse-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+        <path d="M7.4 9.4 12 14l4.6-4.6-1.4-1.4L12 11.2 8.8 8z" fill="currentColor"/>
+      </svg>
+    </button>
     <div class="chat-header">
       <div class="chat-brand-row">
         <div class="chat-brand-mark" aria-hidden="true">M</div>
@@ -360,10 +364,9 @@ TELA DO JOGO / CONVERSA
           <p class="chat-kicker">O balcão está aberto</p>
           <span class="chat-title">Bar do <em>Matias</em></span>
         </div>
+        <span class="open-pill chat-live-pill" aria-hidden="true"><span class="live-dot"></span> ao vivo</span>
       </div>
       <div class="chat-header-actions">
-        <span class="open-pill" aria-hidden="true">Cena ao vivo</span>
-        <button type="button" id="btn-toggle-chat" class="chat-toggle" aria-expanded="true" aria-controls="chat-panel-body">Recolher</button>
         <button type="button" id="btn-back-config" class="btn btn-ghost btn-sm">Voltar ao lobby</button>
       </div>
     </div>

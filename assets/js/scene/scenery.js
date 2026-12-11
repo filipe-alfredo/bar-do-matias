@@ -19,7 +19,7 @@
     g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
   }
 
-function bottle(g, x, base, w, h, col) {
+function bottle(g, x, base, w, h, col, label) {
   var top = base - h;
   g.save();
   g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
@@ -31,7 +31,32 @@ function bottle(g, x, base, w, h, col) {
   rr(g, x + w * .34, top, w * .32, h * .34, 1.2); g.fillStyle = shade(col, -.16); g.fill(); g.stroke();
   rr(g, x + w * .29, top - 1.2, w * .42, 3, .8); g.fillStyle = '#bd9255'; g.fill();
   g.fillStyle = '#e8d6a8'; rr(g, x + 1.1, top + h * .51, w - 2.2, h * .22, .8); g.fill();
-  g.fillStyle = '#72502d'; g.font = 'bold 3.8px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', x + w / 2, top + h * .62);
+  var cx = x + w / 2;
+  var cy = top + h * .62;
+  var mark = (label == null ? 'M' : String(label));
+  g.fillStyle = '#72502d';
+  g.strokeStyle = '#72502d';
+  g.lineWidth = 0.6;
+  if (mark === 'star') {
+    g.beginPath();
+    for (var i = 0; i < 5; i++) {
+      var a = -Math.PI / 2 + i * Math.PI * 2 / 5;
+      var r = (i % 2 === 0) ? 2.1 : 1.0;
+      var px = cx + Math.cos(a) * r;
+      var py = cy + Math.sin(a) * r;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath(); g.fill();
+  } else if (mark === 'diamond') {
+    g.beginPath(); g.moveTo(cx, cy - 2.2); g.lineTo(cx + 1.8, cy); g.lineTo(cx, cy + 2.2); g.lineTo(cx - 1.8, cy); g.closePath(); g.fill();
+  } else if (mark === 'wave') {
+    g.beginPath(); g.moveTo(cx - 2.2, cy + 0.6); g.quadraticCurveTo(cx - 1.1, cy - 1.2, cx, cy); g.quadraticCurveTo(cx + 1.1, cy + 1.2, cx + 2.2, cy - 0.6); g.stroke();
+  } else if (mark === 'sun') {
+    g.beginPath(); g.arc(cx, cy, 1.2, 0, Math.PI * 2); g.fill();
+    for (var j = 0; j < 6; j++) { var aa = j * Math.PI / 3; g.beginPath(); g.moveTo(cx + Math.cos(aa) * 1.6, cy + Math.sin(aa) * 1.6); g.lineTo(cx + Math.cos(aa) * 2.3, cy + Math.sin(aa) * 2.3); g.stroke(); }
+  } else {
+    g.font = 'bold 3.8px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mark, cx, cy);
+  }
   g.fillStyle = 'rgba(255,255,255,.42)'; g.fillRect(x + 1.4, top + h * .36, 1, h * .45);
   g.restore();
 }
@@ -132,26 +157,27 @@ function buildBackground() {
   for (var x of [199, 441]) for (var y of [24, 53]) { g.beginPath(); g.arc(x, y, 1.5, 0, Math.PI * 2); g.fillStyle = '#edc982'; g.fill(); }
   g.restore();
 
-  // Espelho fumê atrás das garrafas.
-  rr(g, 35, 158, 570, 94, 5);
-  var mg = g.createLinearGradient(0, 158, 0, 252);
+  // Espelho fumê atrás das garrafas. Topo abaixo do suporte mais baixo de garrafas (sy=166 + 5).
+  rr(g, 35, 176, 570, 76, 5);
+  var mg = g.createLinearGradient(0, 176, 0, 252);
   mg.addColorStop(0, '#315a4b'); mg.addColorStop(.45, '#1e4235'); mg.addColorStop(1, '#10261d');
   g.fillStyle = mg; g.fill();
-  g.save(); rr(g, 35, 158, 570, 94, 5); g.clip();
+  g.save(); rr(g, 35, 176, 570, 76, 5); g.clip();
   g.fillStyle = 'rgba(255,255,255,.055)';
-  for (var x = -80; x < W; x += 65) { g.beginPath(); g.moveTo(x, 158); g.lineTo(x + 33, 158); g.lineTo(x - 15, 252); g.lineTo(x - 48, 252); g.closePath(); g.fill(); }
+  for (var x = -80; x < W; x += 65) { g.beginPath(); g.moveTo(x, 176); g.lineTo(x + 33, 176); g.lineTo(x - 15, 252); g.lineTo(x - 48, 252); g.closePath(); g.fill(); }
   g.strokeStyle = 'rgba(235,220,180,.07)'; g.lineWidth = 1;
-  for (var x = 50; x < 620; x += 46) { g.beginPath(); g.moveTo(x, 160); g.lineTo(x + 5, 250); g.stroke(); }
+  for (var x = 50; x < 620; x += 46) { g.beginPath(); g.moveTo(x, 178); g.lineTo(x + 5, 250); g.stroke(); }
   g.restore();
-  g.lineWidth = 4; g.strokeStyle = '#714a2b'; rr(g, 35, 158, 570, 94, 5); g.stroke();
-  g.lineWidth = 1; g.strokeStyle = 'rgba(242,202,137,.32)'; rr(g, 39, 162, 562, 86, 3); g.stroke();
+  g.lineWidth = 4; g.strokeStyle = '#714a2b'; rr(g, 35, 176, 570, 76, 5); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(242,202,137,.32)'; rr(g, 39, 180, 562, 68, 3); g.stroke();
 
   // Garrafas variadas, com rótulos e reflexos. Prateleiras rebaixadas para liberar o relógio.
+  var LABELS = ['M', 'B', 'R', 'S', 'V', 'A', '7', 'star', 'diamond', 'wave', 'sun'];
   [124, 166].forEach((sy, row) => {
     var x = 17 + (row ? 10 : 0);
     while (x < W - 22) {
       var bw = 8 + Math.floor(rnd() * 3), bh = 21 + Math.floor(rnd() * 13);
-      bottle(g, x, sy, bw, bh, BOTTLE_COLS[Math.floor(rnd() * BOTTLE_COLS.length)]);
+      bottle(g, x, sy, bw, bh, BOTTLE_COLS[Math.floor(rnd() * BOTTLE_COLS.length)], LABELS[Math.floor(rnd() * LABELS.length)]);
       x += bw + 4 + Math.floor(rnd() * 3);
     }
     rr(g, 10, sy, 620, 5, 2);
@@ -207,7 +233,7 @@ function buildBackground() {
     var slots = [-78,-58.5,-39,-19.5,0,19.5,39,58.5,78];
     for (var i=0; i<slots.length; i++) {
       var x = cx + slots[i];
-      var size = (i===2 || i===6) ? .96 : .93; // taças cerca de 7% menores, com leve variação individual
+      var size = (i===2 || i===6) ? .88 : .85; // taças um pouco menores, com leve variação individual
       g.save(); g.translate(x, y); g.scale(size, size);
 
       // Pé chato da taça (preso ao trilho), com espessura e dois anéis de luz.
@@ -497,14 +523,14 @@ var ATMOSPHERE = buildAtmosphere();
     var seatHalfH = 10.4 * sc;
     var seatBottom = seatTop + 8 * sc;
     var poleTop = seatBottom + 8 * sc;
-    var poleBottom = floorY - 2 * sc;
+    var poleBottom = floorY + 1 * sc;
     var poleW = 3 * sc;
     var ringY = seatTop + 60 * sc; // 286+30 = 316
 
     ctx.save();
-    // base e haste cromada
+    // base e haste cromada (cano um pouco mais longo para assentar no piso)
     ctx.fillStyle = '#3a3a3a';
-    ctx.beginPath(); ctx.ellipse(sx, floorY, baseHalfW, baseHalfH, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx, floorY + 1 * sc, baseHalfW, baseHalfH, 0, 0, Math.PI * 2); ctx.fill();
     var pole = ctx.createLinearGradient(sx - 4 * sc, 0, sx + 4 * sc, 0);
     pole.addColorStop(0, '#6b6b6b'); pole.addColorStop(0.5, '#e6e6e6'); pole.addColorStop(1, '#5a5a5a');
     ctx.fillStyle = pole; ctx.fillRect(sx - poleW, poleTop, poleW * 2, Math.max(0, poleBottom - poleTop));

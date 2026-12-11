@@ -399,12 +399,15 @@
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
       const clients = chars.filter(c => c.zIndex === 1);
-      for (const c of clients) {
+      // 4 bancos fixos como no exemplo V15 (SEATS=[96,224,416,544] em 640-space).
+      const STOOL_SEATS = [192, 448, 832, 1088];
+      const STOOL_SCALE = 1.06;
+      for (const sx of STOOL_SEATS) {
         if (scenery && scenery.drawStool) {
-          // V15: seat top logo abaixo da âncora; base no piso (672).
-          const seatY = c.y + 6 * (c.scale || 1);
-          const floorY = c.y + 104 * (c.scale || 1);
-          scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
+          const anchorY = 672 - 104 * STOOL_SCALE;
+          const seatY = anchorY; // topo do assento = âncora do personagem (V15)
+          const floorY = anchorY + 104 * STOOL_SCALE;
+          scenery.drawStool(ctx, sx, seatY, floorY, STOOL_SCALE);
         }
       }
       for (const c of clients) {

@@ -545,7 +545,7 @@ var YAW = {
   threeQuarterLeft: -Math.PI * 0.75, threeQuarterRight: Math.PI * 0.75
 };
 // Plano do tampo do balcão no mundo do cliente (casa com buildCounter: y 252..266 na tela).
-var CTOP = 17, CNEAR = 8.4, CFAR = 34.6;
+var CTOP = 22, CNEAR = 8.4, CFAR = 34.6;
 var GLASS_X = 27, GLASS_D = 22, GLASS_H = 17, GLASS_W = 11;
 var LU = 22, LF = 19;                                // braço e antebraço (px locais)
 var DRINK_MS = 1700;
@@ -1169,9 +1169,9 @@ function paintSeatedFigure(g, ap, s) {
   var glassHeld = dr.held;
   add(999, () => {
     contactShadows(g, rig, handsArr);
-    glassShadow(g, rig.glassRest);
+    if (s.seated) glassShadow(g, rig.glassRest);
   });
-  if (!glassHeld) add(rig.glassRest[2] + 1, () => { var p = P2(rig.glassRest); drawGlassAt(g, p[0], p[1], 0); });
+  if (s.seated && !glassHeld) add(rig.glassRest[2] + 1, () => { var p = P2(rig.glassRest); drawGlassAt(g, p[0], p[1], 0); });
 
   // pernas
   var hipX = dm.hi * .52;
@@ -1449,27 +1449,94 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     return poseForValue(t, prev, dir);
   }
 
+  function ensureIdleState(c, now) {
+    if (c.home === undefined) c.home = 'back';
+    if (!c.facing) c.facing = 'back';
+    if (!c.pose) c.pose = 'idle';
+    if (typeof c.turnUntil !== 'number') c.turnUntil = 0;
+    if (typeof c.poseUntil !== 'number') c.poseUntil = 0;
+    if (typeof c.nextIdle !== 'number') c.nextIdle = now + 2500 + Math.random() * 3500;
+    if (typeof c.nextBlink !== 'number') c.nextBlink = now + 1800 + Math.random() * 2600;
+  }
+
   function updateFacingOne(c, now, focusedId) {
     if (!c) return;
     if (c.isBarman) {
       c.turn = 1; c.headTurn = 1; c.facingDir = 1; c.pose = 'front'; c.facing = 'front';
+      c.home = 'front';
       return;
     }
+    ensureIdleState(c, now);
+
     if (focusedId && focusedId === c.id) { c.faceUntil = Math.max(c.faceUntil || 0, now + 200); }
-    var talking = c.currentMessage && c.messageTimeout && c.messageTimeout > now;
-    if (talking) { c.faceUntil = Math.max(c.faceUntil || 0, c.messageTimeout); }
+    var talking = !!(c.currentMessage && c.messageTimeout && c.messageTimeout > now);
+    if (talking) {
+      c.faceUntil = Math.max(c.faceUntil || 0, c.messageTimeout);
+      c.pose = 'talk';
+      c.poseUntil = Math.max(c.poseUntil || 0, c.messageTimeout);
+    } else if (c.pose === 'talk' && (!c.poseUntil || now > c.poseUntil)) {
+      c.pose = 'idle';
+    }
+
+    var sideFacing = (c.x || 0) < 640 ? 'right' : 'left';
+    var side3q = sideFacing === 'right' ? 'threeQuarterRight' : 'threeQuarterLeft';
+
     if (c.faceUntil && c.faceUntil > now) {
-      c.turn = 1; c.headTurn = 1; c.facing = normalizeFacingDir(c) < 0 ? 'threeQuarterLeft' : 'threeQuarterRight'; c.pose = 'seat34';
+      // Falando/focado: vira para o jogador com calma (three-quarter), sem frenesi.
+      c.turn = 1; c.headTurn = 1; c.facingDir = sideFacing === 'right' ? 1 : -1;
+      c.facing = side3q;
+      c.turnUntil = Math.max(c.turnUntil || 0, c.faceUntil);
       return;
     }
-    var idleTarget = (Math.sin((now / 1000) * 0.35 + (c.phase || 0) * 2) > 0) ? 1 : -1;
-    c.facingDir = idleTarget;
-    var targetTurn = 0.5;
+
+    // Fim da ação temporária -> volta para costas (posição de repouso).
+    if (c.pose === 'drink' && c.poseUntil && now > c.poseUntil) c.pose = 'idle';
+    if (c.facing !== c.home && now > c.turnUntil && c.pose !== 'drink') {
+      c.facing = c.home;
+      c.turnStageAt = 0; c.turnStageTo = null;
+      c.turnStageAt2 = 0; c.turnStageTo2 = null;
+    }
+
+    // Ações de idle ocasionais: mais tempo de costas, pouco movimento lateral, beber às vezes.
+    if (c.pose === 'idle' && now > c.nextIdle) {
+      var action = Math.random();
+      if (action < 0.18) {
+        // Beber cerveja: pega o copo e dá um gole, virando levemente de lado.
+        c.pose = 'drink';
+        c.poseUntil = now + DRINK_MS;
+        c.facing = side3q;
+        c.turnUntil = now + DRINK_MS + 900;
+      } else if (action < 0.28) {
+        // Olhar discreto para o lado (menos intenso que virar de costas/repouso).
+        c.facing = side3q;
+        c.turnUntil = now + 900 + Math.random() * 500;
+      } else if (action < 0.36) {
+        // Olhar rápido para o jogador.
+        c.facing = side3q;
+        c.turnStageAt = now + 220;
+        c.turnStageTo = 'front';
+        c.turnUntil = now + 1200 + Math.random() * 500;
+      } else {
+        // Fica de costas (repouso dominante).
+        c.facing = 'back';
+        c.turnUntil = now + 800 + Math.random() * 600;
+      }
+      c.nextIdle = now + 6000 + Math.random() * 6000;
+    }
+
+    // Estágio simples de virada (para frente) sem movimento frenético.
+    if (c.turnStageAt && now >= c.turnStageAt) {
+      c.facing = c.turnStageTo || c.facing;
+      c.turnStageAt = 0; c.turnStageTo = null;
+    }
+
+    // Mantém campos legados coerentes.
+    c.facingDir = (c.facing === 'left' || c.facing === 'threeQuarterLeft') ? -1 : 1;
+    var tMap = { back: -0.75, left: -0.25, threeQuarterLeft: 0.45, front: 1, threeQuarterRight: 0.45, right: -0.25 };
+    var targetTurn = (tMap[c.facing] != null) ? tMap[c.facing] : 0.5;
     if (typeof c.turn !== 'number') c.turn = targetTurn;
-    c.turn += (targetTurn - c.turn) * 0.08;
+    c.turn += (targetTurn - c.turn) * 0.06;
     c.headTurn = c.turn;
-    c.pose = poseForValue(c.turn, c.pose, c.facingDir);
-    c.facing = c.facingDir < 0 ? 'left' : 'right';
   }
 
   // Compat: renderer chama updateFacing(charsArray, dt). Assinatura legada:
@@ -1498,7 +1565,7 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     var g = spr.getContext('2d');
     if (!g || typeof g.setTransform !== 'function') return null;
     g.setTransform(SCALE * sc, 0, 0, SCALE * sc, SPR_OX * SCALE, SPR_OY * SCALE);
-    paintFigure(g, ap, { facing: facing, pose: pose, mouth: mouth, blink: blink, gest: gest, seated: seated, lift: lift || 0, ph: 0, gs: 1 });
+    paintFigure(g, ap, { facing: facing, pose: pose, mouth: mouth, blink: blink, gest: gest || 0, seated: seated, lift: lift || 0, ph: (ph || 0) / DRINK_STEPS, gs: gs || 1 });
     spriteCache.set(key, spr);
     if (spriteCache.size > 180) spriteCache.delete(spriteCache.keys().next().value);
     return spr;
@@ -1527,28 +1594,34 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     var blink = false;
     if (!char.nextBlink || now > char.nextBlink) { char.blinkUntil = now + 120; char.nextBlink = now + 1800 + Math.random()*2600; }
     if (char.blinkUntil && now < char.blinkUntil) blink = true;
-    var pose = poseForCharacter(char);
-    char._bodyPose = pose;
-    char._headPose = pose === 'seat34' ? 'head34' : pose;
-    var facing = 'front';
-    if (char.isBarman) {
-      facing = 'front';
-    } else if (pose === 'seat34' || talking) {
-      facing = (normalizeFacingDir(char) < 0) ? 'threeQuarterLeft' : 'threeQuarterRight';
-    } else if (pose === 'profile_l') {
-      facing = 'left';
-    } else if (pose === 'profile_r') {
-      facing = 'right';
-    } else {
-      facing = 'back';
+
+    // Pose/facing: suporta idle/talk/drink/hold (V15) e mantém compat com campos legados.
+    var pose = char.pose || 'idle';
+    if (talking) pose = 'talk';
+    if (!char.isBarman && char.pose === 'drink' && char.poseUntil && now > char.poseUntil) {
+      char.pose = 'idle';
+      pose = 'idle';
+    }
+    var facing = char.facing || (char.isBarman ? 'front' : 'back');
+    if (char.isBarman) facing = 'front';
+
+    var ph = 0;
+    if (!char.isBarman && pose === 'drink' && char.poseUntil) {
+      ph = Math.round(clamp01(1 - (char.poseUntil - now) / DRINK_MS) * DRINK_STEPS);
     }
 
-    var spr = spriteForEntry(char, a, facing, pose, mouth, blink, 0, 0, 0, 1);
+    var breath = Math.sin(now / 850 + (char.phase || 0)) > 0.5;
+    var lift = (!char.isBarman && breath) ? 1 : 0;
+    var gs = (char.x || 0) < 640 ? 1 : -1; // lado relativo ao centro (Matias)
+    char._bodyPose = pose;
+    char._headPose = (facing === 'threeQuarterLeft' || facing === 'threeQuarterRight') ? 'head34' : facing;
+
+    var spr = spriteForEntry(char, a, facing, pose, mouth, blink, 0, lift, ph, gs);
     if (spr && typeof ctx.drawImage === 'function') {
       ctx.drawImage(spr, -SPR_OX * SCALE, -SPR_OY * SCALE);
     } else {
       // fallback: desenha direto quando offscreen canvas não está disponível
-      paintFigure(ctx, a, { facing: facing, pose: pose, mouth: mouth ? 1 : 0, blink: blink, gest: 0, seated: !char.isBarman, lift: 0, ph: 0, gs: 1 });
+      paintFigure(ctx, a, { facing: facing, pose: pose, mouth: mouth ? 1 : 0, blink: blink, gest: 0, seated: !char.isBarman, lift: lift, ph: ph / DRINK_STEPS, gs: gs });
     }
     ctx.restore();
   }
