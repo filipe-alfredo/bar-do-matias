@@ -90,6 +90,11 @@
     const needle = normalize(query).replace(/^\s+/, '');
     const seen = new Set();
     const names = [];
+    // "Todos" aparece como opção quando combina com o prefixo.
+    if (!needle || 'todos'.indexOf(needle) === 0) {
+      names.push('Todos');
+      seen.add('todos');
+    }
     listCharacters(characters).forEach(character => {
       const name = characterName(character);
       const norm = normalize(name);

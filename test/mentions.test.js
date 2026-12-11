@@ -67,7 +67,8 @@ test('suggestions: prefixo case/acento-insensível e limite', () => {
   const m = loadMentions();
   eq(m.suggestions('m', CHARACTERS), ['Matias']);
   eq(m.suggestions('jo', CHARACTERS), ['João Pedro']);
-  eq(m.suggestions('', CHARACTERS).slice(0, 4), ['Matias', 'Ana', 'João Pedro', 'Bia']);
+  eq(m.suggestions('to', CHARACTERS)[0], 'Todos');
+  eq(m.suggestions('', CHARACTERS).slice(0, 5), ['Todos', 'Matias', 'Ana', 'João Pedro', 'Bia']);
 });
 
 test('describeTargets: indicador de alvo legível', () => {
