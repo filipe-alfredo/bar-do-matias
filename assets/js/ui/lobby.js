@@ -44,6 +44,9 @@
     document.body.classList.remove('editor-open');
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
     lastFocused = null;
+    try {
+      if (Boteco.app && typeof Boteco.app.onEditorClosed === 'function') Boteco.app.onEditorClosed();
+    } catch (_) {}
   }
 
   function trapFocus(event, panel) {

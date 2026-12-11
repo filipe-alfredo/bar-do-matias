@@ -190,7 +190,7 @@
     // Balão discreto acima da cabeça (não cobre o rosto).
     ctx.save();
     const bx = char.x;
-    const by = char.y - 150 * (char.scale || 1) - (char.bubbleLift || 0);
+    const by = char.y - 170 * (char.scale || 1) - (char.bubbleLift || 0);
     const fontSize = 15;
     const lineHeight = 19;
     const maxWidth = Math.min(240, vp.visW - 32);

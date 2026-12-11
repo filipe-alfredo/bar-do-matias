@@ -1105,7 +1105,7 @@ details.appearance {
 details.appearance > summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-height: 46px;
   padding: 12px 14px;

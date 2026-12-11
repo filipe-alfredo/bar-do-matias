@@ -1,9 +1,10 @@
 (function (Boteco) {
   'use strict';
 
-  var W = 640, H = 360, SCALE = 2;
+  var W = 640, H = 370, SCALE = 2;
   var OUT = '#2a1812';
-  var COUNTER_BACK = 252, COUNTER_FRONT = 266, FACE_END = 348;
+  // Tampo mais profundo (BACK->FRONT) para o copo pousar visualmente sobre a madeira.
+  var COUNTER_BACK = 252, COUNTER_FRONT = 274, FACE_END = 348;
   var BOTTLE_COLS = ['#2f6b4f', '#7a2d2a', '#c58b2b', '#3c4f7a', '#5b3b6e', '#8c9a88', '#a8552e'];
 
   function mk(w, h) { if (typeof document === 'undefined' || !document.createElement) return null; var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -88,18 +89,7 @@ function buildBackground() {
     g.fillStyle = `rgba(255,220,170,${rnd() * .045})`; g.fillRect(x, y, .7, .7);
   }
 
-  // Relógio antigo na parede.
-  g.save();
-  g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
-  g.beginPath(); g.arc(73, 62, 24, 0, Math.PI * 2); g.fillStyle = '#3b281b'; g.fill();
-  g.shadowColor = 'transparent';
-  g.beginPath(); g.arc(73, 62, 20, 0, Math.PI * 2); g.fillStyle = '#e5d2a8'; g.fill();
-  g.lineWidth = 2; g.strokeStyle = '#8f673e'; g.stroke();
-  g.fillStyle = '#4c3521'; g.font = 'bold 4.8px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (var i = 1; i <= 12; i++) { var a = i * Math.PI / 6 - Math.PI / 2; g.fillText(String(i), 73 + Math.cos(a) * 15, 62 + Math.sin(a) * 15); }
-  g.strokeStyle = '#38281a'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(73, 62); g.lineTo(73, 49); g.moveTo(73, 62); g.lineTo(82, 66); g.stroke();
-  g.beginPath(); g.arc(73, 62, 1.7, 0, Math.PI * 2); g.fillStyle = '#8b4d2c'; g.fill();
-  g.restore();
+  // Relógio antigo na parede: desenhado dinamicamente em drawWallClock() (horário do sistema).
 
   // Quadro decorativo simples: natureza-morta de um copo de chope, sem menu ou texto.
   // Moldura de madeira escura, passe-partout quente e ilustração discreta de boteco.
@@ -398,9 +388,11 @@ function buildCounter() {
   top.addColorStop(0, '#d29a62'); top.addColorStop(.35, '#a66c3c'); top.addColorStop(1, '#70411f');
   g.fillStyle = top; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#29170d'; g.stroke();
   g.save(); g.globalAlpha = .25; g.strokeStyle = '#4d2b16'; g.lineWidth = .7;
-  for (var i = 0; i < 9; i++) { var y = COUNTER_BACK + 2 + i * 1.2; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(200, y - 1.1, 420, y + 1.1, W, y); g.stroke(); }
+  for (var i = 0; i < 14; i++) { var y = COUNTER_BACK + 2 + i * 1.4; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(200, y - 1.1, 420, y + 1.1, W, y); g.stroke(); }
   g.restore();
+  // brilho do verniz no fundo do tampo e sombra suave na borda traseira (dá leitura de profundidade)
   g.fillStyle = 'rgba(255,236,203,.38)'; g.fillRect(14, COUNTER_BACK + 1, 612, 1.1);
+  g.fillStyle = 'rgba(35,18,9,.16)'; g.fillRect(14, COUNTER_BACK + 2.5, 612, 2.2);
   var rail = g.createLinearGradient(0, COUNTER_FRONT, 0, COUNTER_FRONT + 7);
   rail.addColorStop(0, '#f6dda0'); rail.addColorStop(.4, '#ce9a4d'); rail.addColorStop(1, '#714519');
   rr(g, -4, COUNTER_FRONT, W + 8, 7, 3); g.fillStyle = rail; g.fill(); g.lineWidth = 1; g.strokeStyle = '#35200e'; g.stroke();
@@ -435,6 +427,67 @@ var ATMOSPHERE = buildAtmosphere();
 
 
 
+  function drawWallClock(ctx) {
+    var now = new Date();
+    var sec = now.getSeconds();
+    var min = now.getMinutes() + sec / 60;
+    var hr = (now.getHours() % 12) + min / 60;
+    var cx = 73, cy = 47;
+    ctx.save();
+    ctx.scale(SCALE, SCALE);
+
+    // Moldura e face (repinta sobre o fundo estático para atualizar os ponteiros).
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.38)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fillStyle = '#3b281b'; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fillStyle = '#e5d2a8'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#8f673e'; ctx.stroke();
+
+    // Marcas de minutos/horas.
+    for (var i = 0; i < 60; i++) {
+      var a = i * Math.PI / 30 - Math.PI / 2;
+      var major = (i % 5 === 0);
+      var r1 = major ? 16.5 : 18.2;
+      var r2 = 19.1;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+      ctx.strokeStyle = major ? '#5a3e27' : 'rgba(76,53,33,.45)';
+      ctx.lineWidth = major ? 0.9 : 0.45;
+      ctx.stroke();
+    }
+
+    // Números com proporção legível (sem achatamento).
+    ctx.fillStyle = '#4c3521';
+    ctx.font = '700 5.4px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var n = 1; n <= 12; n++) {
+      var na = n * Math.PI / 6 - Math.PI / 2;
+      ctx.fillText(String(n), cx + Math.cos(na) * 13.8, cy + Math.sin(na) * 13.8);
+    }
+
+    // Ponteiros (hora/minuto/segundo) com horário do sistema.
+    function hand(angle, length, width, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - Math.cos(angle) * 2, cy - Math.sin(angle) * 2);
+      ctx.lineTo(cx + Math.cos(angle) * length, cy + Math.sin(angle) * length);
+      ctx.stroke();
+    }
+    hand(hr * Math.PI / 6 - Math.PI / 2, 8.5, 1.8, '#38281a');
+    hand(min * Math.PI / 30 - Math.PI / 2, 12.5, 1.2, '#38281a');
+    hand(sec * Math.PI / 30 - Math.PI / 2, 14.2, 0.6, '#8b4d2c');
+
+    ctx.beginPath(); ctx.arc(cx, cy, 1.7, 0, Math.PI * 2); ctx.fillStyle = '#8b4d2c'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, 0.7, 0, Math.PI * 2); ctx.fillStyle = '#d8b07a'; ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
   function boundsFor(vp) {
     var left = vp ? Math.min(0, Math.floor(vp.offsetX)) : 0;
     var top = vp ? Math.min(0, Math.floor(vp.offsetY)) : 0;
@@ -457,6 +510,7 @@ var ATMOSPHERE = buildAtmosphere();
     } else {
       ctx.fillStyle = '#183128'; ctx.fillRect(b.left, b.top, b.width, b.height);
     }
+    drawWallClock(ctx);
   }
 
   function drawCounter(ctx, layout) {

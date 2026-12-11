@@ -12,6 +12,7 @@
   const drinks = Boteco.drinks;
   const random = Boteco.random;
   const charactersMod = Boteco.scene && Boteco.scene.characters;
+  const text = Boteco.text;
 
   function getState() {
     return Boteco.state || state;
@@ -70,21 +71,42 @@
     } catch (_) { /* memória local é best-effort */ }
   }
 
+  function sanitizeAssistantContent(role, content) {
+    let out = String(content || '');
+    if (role === 'assistant') {
+      const strip = text && text.stripRoleplayActions;
+      if (strip) out = strip(out);
+    }
+    return out;
+  }
+
   function recordMessage(role, name, content, agentId, meta) {
     const s = getState();
+    const safeContent = sanitizeAssistantContent(role, content);
     if (history && history.addMessage) {
-      history.addMessage(role, name, content, agentId, meta);
+      // history.addMessage sanitiza limites; garantimos conteúdo limpo antes.
+      history.addMessage(role, name, safeContent, agentId, meta);
+      // Se history.addMessage guardou o conteúdo original sem sanitização de roleplay,
+      // corrigimos a última entrada do assistente.
+      if (role === 'assistant' && s && Array.isArray(s.conversationHistory) && s.conversationHistory.length) {
+        const last = s.conversationHistory[s.conversationHistory.length - 1];
+        if (last && last.role === 'assistant' && last.content !== String(safeContent || '').slice(0, C.LIMITS.MESSAGE_LENGTH)) {
+          last.content = String(safeContent || '').slice(0, C.LIMITS.MESSAGE_LENGTH);
+          if (Boteco.storage && Boteco.storage.saveHistory) Boteco.storage.saveHistory(s.conversationHistory);
+          if (view && view.renderConversation) view.renderConversation(s.conversationHistory);
+        }
+      }
     } else {
       if (!s) return;
       if (!Array.isArray(s.conversationHistory)) s.conversationHistory = [];
-      const message = { role, name: String(name || '').slice(0, C.LIMITS.NAME_LENGTH), content: String(content || '').slice(0, C.LIMITS.MESSAGE_LENGTH), agentId: agentId || null, at: Date.now() };
+      const message = { role, name: String(name || '').slice(0, C.LIMITS.NAME_LENGTH), content: String(safeContent || '').slice(0, C.LIMITS.MESSAGE_LENGTH), agentId: agentId || null, at: Date.now() };
       if (meta && meta.retry) message.retry = true;
       s.conversationHistory.push(message);
       s.conversationHistory = s.conversationHistory.slice(-C.LIMITS.HISTORY_LIMIT);
       if (Boteco.storage && Boteco.storage.saveHistory) Boteco.storage.saveHistory(s.conversationHistory);
       if (view && view.renderConversation) view.renderConversation(s.conversationHistory);
     }
-    maybeUpdateCharacterMemory(role, content, agentId);
+    maybeUpdateCharacterMemory(role, safeContent, agentId);
     if (s && meta && meta.retry) {
       s.lastFailedRequest = {
         message: String(meta.retryMessage || '').slice(0, C.LIMITS.MESSAGE_LENGTH),
@@ -131,10 +153,12 @@
   function deliverReply(character, response) {
     const s = getState();
     if (!character) return;
-    recordMessage('assistant', character.name, response, character.id);
-    character.currentMessage = response;
-    character.faceUntil = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR)) + C.TIMING.FACE_EXTRA_MS;
-    character.messageTimeout = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR));
+    const clean = sanitizeAssistantContent('assistant', response);
+    recordMessage('assistant', character.name, clean, character.id);
+    character.currentMessage = clean;
+    const len = String(clean || '').length;
+    character.faceUntil = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, len * C.TIMING.MESSAGE_MS_PER_CHAR)) + C.TIMING.FACE_EXTRA_MS;
+    character.messageTimeout = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, len * C.TIMING.MESSAGE_MS_PER_CHAR));
   }
 
   async function dispatch(msg, targetId, { signal } = {}) {
@@ -171,11 +195,13 @@
         const typingId = 'typing-' + target.id;
         if (view && view.showTyping) view.showTyping(target, typingId);
         try {
-          const response = api && api.requestAgentReply ? await api.requestAgentReply(target, msg, { signal: effectiveSignal }) : '';
+          const rawResponse = api && api.requestAgentReply ? await api.requestAgentReply(target, msg, { signal: effectiveSignal }) : '';
+          const response = sanitizeAssistantContent('assistant', rawResponse);
           recordMessage('assistant', target.name, response, target.id);
           target.currentMessage = response;
-          target.faceUntil = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR)) + C.TIMING.FACE_EXTRA_MS;
-          target.messageTimeout = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, response.length * C.TIMING.MESSAGE_MS_PER_CHAR));
+          const len = String(response || '').length;
+          target.faceUntil = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, len * C.TIMING.MESSAGE_MS_PER_CHAR)) + C.TIMING.FACE_EXTRA_MS;
+          target.messageTimeout = Date.now() + Math.max(C.TIMING.MESSAGE_MIN_MS, Math.min(C.TIMING.MESSAGE_MAX_MS, len * C.TIMING.MESSAGE_MS_PER_CHAR));
         } catch (error) {
           if (effectiveSignal && effectiveSignal.aborted) {
             // Usuário encerrou a geração: interrompe a rodada sem registrar falha.

@@ -33,5 +33,16 @@
     return message.slice(0, 110).replace(/\s+\S*$/, '') + '…';
   }
 
-  Boteco.text = { escapeHTML, normalizeChatText, escapeRegExp, hasAnyWord, shortMsg };
+  // Remove ações de roleplay entre asteriscos (ex.: *bebe cerveja*), que não devem
+  // aparecer no chat. Conservador: só spans curtos de uma linha.
+  function stripRoleplayActions(value) {
+    const raw = String(value || '');
+    const cleaned = raw
+      .replace(/\s*\*[^*\n]{1,160}\*\s*/g, ' ')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    return cleaned || raw.replace(/\*/g, '').replace(/\s{2,}/g, ' ').trim() || raw.trim();
+  }
+
+  Boteco.text = { escapeHTML, normalizeChatText, escapeRegExp, hasAnyWord, shortMsg, stripRoleplayActions };
 })(window.Boteco = window.Boteco || {});

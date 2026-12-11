@@ -108,7 +108,7 @@ test('main nasce de frente e usa identidade unica; overlays sem fallback Matias 
   assert.ok(main.includes('defaults.resolveIdentity'));
   const ov = read('assets/js/scene/overlays.js');
   assert.ok(ov.includes("(c.isBarman ? 'Matias' : 'Cliente')"));
-  assert.ok(ov.includes('150 * (char.scale || 1)'), 'balao ancorado acima da cabeca com escala');
+  assert.ok(ov.includes('170 * (char.scale || 1)'), 'balao ancorado acima da cabeca com escala');
   assert.ok(ov.includes('Falar com '), 'ficha com acao Falar com');
 });
 
@@ -141,7 +141,7 @@ test('seat34: drawCharacter V15 não lança erro (smoke)', () => {
     get(target, prop) {
       if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => gradient;
       if (prop === 'measureText') return () => ({ width: 10 });
-      if (prop === 'canvas') return { width: 1280, height: 720 };
+      if (prop === 'canvas') return { width: 1280, height: 740 };
       return noop;
     },
     set: () => true

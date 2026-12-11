@@ -46,7 +46,7 @@ LOBBY / TELA INICIAL
       </span>
     </div>
     <div class="lobby-bar-actions">
-      <span class="status-chip"><span class="status-dot"></span> Ollama local · sem chaves remotas</span>
+
       <button type="button" class="btn btn-ghost" id="btn-open-editor-top">Ajustar o bar</button>
     </div>
   </header>
@@ -117,6 +117,8 @@ LOBBY / TELA INICIAL
     <p>Feito para conversas de boteco. Sem cadastro, sem servidor, sem drama.</p>
     <p class="lobby-footer-fine">Nenhuma chave remota é usada. O histórico fica salvo só neste dispositivo.</p>
   </footer>
+
+</div>
 
   <!-- =========================================
   EDITOR EM ABAS
@@ -334,7 +336,6 @@ ollama list</code></pre>
       </footer>
     </div>
   </div>
-</div>
 
 <!-- =========================================
 TELA DO JOGO / CONVERSA
@@ -368,6 +369,7 @@ TELA DO JOGO / CONVERSA
             <span aria-hidden="true">⋯</span>
           </summary>
           <div class="chat-more-menu" role="menu" aria-label="Opções do chat">
+            <button type="button" id="btn-edit-cast" class="chat-more-item" role="menuitem">Editar elenco</button>
             <button type="button" id="btn-clear-chat" class="chat-more-item" role="menuitem">Limpar conversa</button>
             <button type="button" id="btn-back-config" class="chat-more-item" role="menuitem">Voltar ao lobby</button>
           </div>
@@ -378,11 +380,11 @@ TELA DO JOGO / CONVERSA
     <div id="chat-panel-body">
       <div class="chat-controls">
         <div class="chat-actions">
-          <label class="auto-toggle" title="Frequentadores conversam entre si sem parar. A IA decide quem fala, quando mudar de assunto e o que dizer. Usa o Ollama local; desligue quando quiser.">
-            <input type="checkbox" id="auto-toggle" aria-describedby="auto-count auto-help">
+          <button type="button" id="auto-toggle" class="auto-toggle" aria-pressed="false" aria-describedby="auto-count auto-help" title="Frequentadores conversam entre si sem parar. A IA decide quem fala, quando mudar de assunto e o que dizer. Usa o Ollama local; desligue quando quiser.">
+            <span class="auto-toggle-track" aria-hidden="true"><span class="auto-toggle-thumb"></span></span>
             <span class="auto-toggle-label">Papo espontâneo</span>
             <span id="auto-count" aria-live="polite">Desligado</span>
-          </label>
+          </button>
           <span id="auto-help" class="sr-only">Modo contínuo: a conversa segue até você desligar. Sem limite fixo de falas.</span>
         </div>
       </div>

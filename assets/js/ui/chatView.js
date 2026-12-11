@@ -80,11 +80,24 @@ function speakerHue(message) {
   return Math.abs(hash) % 360;
 }
 
+function messageTone(message) {
+  if (!message || message.role === 'user') return null;
+  const id = String(message.characterId || '').trim().toLowerCase();
+  const name = String(message.name || '').trim().toLowerCase();
+  if (id === 'matias' || name === 'matias') return 'matias';
+  const key = id || name || 'unknown';
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
+  return 'c' + ((Math.abs(hash) % 4) + 1);
+}
+
 function messageNode(message, { index = 0, isLastUser = false, grouped = false } = {}) {
     const row = document.createElement('div');
     row.className = `message-row ${messageClass(message)}${grouped ? ' is-grouped' : ''}`;
     row.dataset.index = String(index);
     if (message && message.characterId) row.dataset.characterId = String(message.characterId);
+    const tone = messageTone(message);
+    if (tone) row.dataset.tone = tone;
 
     const meta = document.createElement('div');
     meta.className = `message-meta${grouped ? ' is-grouped' : ''}`;
@@ -233,6 +246,14 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
       renderAll(log, list, lastUserIdx);
     } else {
       clearEmpty(log);
+      // Ao anexar um novo último usuário, remove o botão Editar obsoleto da mensagem anterior.
+      if (lastUserIdx >= rendered) {
+        log.querySelectorAll('[data-edit]').forEach(btn => {
+          const actions = btn.closest('.msg-actions');
+          btn.remove();
+          if (actions && actions.children.length === 0) actions.remove();
+        });
+      }
       const fragment = document.createDocumentFragment();
       list.slice(rendered).forEach((message, i) => {
         const absoluteIndex = rendered + i;
@@ -279,6 +300,8 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     row.setAttribute('aria-hidden', 'true');
     row.innerHTML = `<div class="message-meta">${escapeHTML(character && character.name ? character.name : '')} está pensando…</div><div class="message-bubble">Deixa eu pensar aqui…</div>`;
     if (isGenerating) {
+      const actions = document.createElement('div');
+      actions.className = 'msg-actions';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'msg-action msg-action--abort msg-action--icon-only';
@@ -287,7 +310,8 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
       btn.setAttribute('aria-label', aria);
       btn.setAttribute('title', aria);
       btn.innerHTML = ACTION_ICONS.abort;
-      row.appendChild(btn);
+      actions.appendChild(btn);
+      row.appendChild(actions);
     }
     log.appendChild(row);
     log.setAttribute('aria-busy', 'true');
@@ -309,7 +333,10 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     log.querySelectorAll('.message-row:not(.typing) [data-abort]').forEach(btn => {
       const actions = btn.closest('.msg-actions');
       btn.remove();
-      if (actions && actions.children.length === 0) actions.remove();
+      if (actions) {
+        actions.classList.remove('is-visible');
+        if (actions.children.length === 0) actions.remove();
+      }
     });
   }
 

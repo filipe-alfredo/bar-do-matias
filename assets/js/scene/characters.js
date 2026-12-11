@@ -544,7 +544,7 @@ var YAW = {
   back: 0, front: Math.PI, left: -Math.PI / 2, right: Math.PI / 2,
   threeQuarterLeft: -Math.PI * 0.75, threeQuarterRight: Math.PI * 0.75
 };
-// Plano do tampo do balcão no mundo do cliente (casa com buildCounter: y 252..266 na tela).
+// Plano do tampo do balcão no mundo do cliente (casa com buildCounter: y 252..274 na tela).
 var CTOP = 22, CNEAR = 8.4, CFAR = 34.6;
 var GLASS_X = 27, GLASS_D = 22, GLASS_H = 17, GLASS_W = 11;
 var LU = 22, LF = 19;                                // braço e antebraço (px locais)
@@ -1214,7 +1214,10 @@ function paintSeatedFigure(g, ap, s) {
 
   // cabelo longo: atrás do corpo (ou sobre as costas)
   if (ap.hairStyle === 'long') {
-    var hairRows = [[43, 10.5, 4.2, -6.2], [52, 11.2, 4.4, -6.8], [62, 11.6, 4.4, -7.0], [72, 11.4, 4.6, -6.4], [80, 10.8, 4.6, -4.8]];
+    // Em costas, começa mais baixo para não vazar atrás do queixo/maxilar.
+    var hairRows = back
+      ? [[48, 10.2, 4.0, -5.8], [56, 11.0, 4.2, -6.4], [66, 11.4, 4.4, -6.6], [74, 11.2, 4.4, -6.0], [82, 10.6, 4.4, -4.6]]
+      : [[43, 10.5, 4.2, -6.2], [52, 11.2, 4.4, -6.8], [62, 11.6, 4.4, -7.0], [72, 11.4, 4.6, -6.4], [80, 10.8, 4.6, -4.8]];
     add(back ? -.025 : 7.5, () => {
       var P = projectRows(densify(hairRows, 14), yaw, lift, 30);
       var hair = ap.hairColor, hairD = shade(hair, -.3), hairL = shade(hair, .22);
@@ -1297,7 +1300,15 @@ function paintSeatedFigure(g, ap, s) {
     // Mantemos a profundidade física do rig; forçá-las para d negativo desenhava
     // palma e antebraço por cima da camisa inteira.
     if (h.mode === 'thigh') d = legD[k] - 1;
-    else if (h.mode === 'gesture' || h.mode === 'glass') d = Math.min((h.S[2] + h.W[2]) / 2, meanD);
+    else if (h.mode === 'glass') {
+      d = Math.min((h.S[2] + h.W[2]) / 2, meanD);
+      // Copo indo à boca: braço/mão devem passar na frente do torso (torso d=0).
+      // Também ao colocar o copo de volta (u>=0.88): held já é false, mas o braço
+      // ainda desce do rosto ao tampo e não pode saltar para trás do torso.
+      var placingBack = dr.u >= 0.88 && dr.u < 1.0;
+      if (dr.held || placingBack) d = Math.min(d, -1.5);
+    } else if (h.mode === 'gesture') d = Math.min((h.S[2] + h.W[2]) / 2, meanD);
+    else if (h.mode === 'counter' && !back) d = Math.min(meanD, 0.8);
     armList.push(h);
     add(d, () => {
       // A mão de repouso vista por trás fica recolhida/oculta atrás do antebraço.

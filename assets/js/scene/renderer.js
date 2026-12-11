@@ -13,7 +13,7 @@
   const BARMAN_HEM_TARGET_Y = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y) || 478;
 
   const DESIGN_W = 1280;
-  const DESIGN_H = 720;
+  const DESIGN_H = 740;
   const MAX_DPR = 2;
 
   const motionQuery = (typeof window !== 'undefined' && window.matchMedia)
@@ -112,7 +112,7 @@
       }
       c.x = x;
       c.scale = CLIENT_SCALE;
-      c.y = 672 - 104 * c.scale; // ancora canônica: sola em 672 (V15 floor)
+      c.y = 672 - 104 * c.scale + 10; // ancora canônica +10px para acompanhar banquinho
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
     });
@@ -293,9 +293,17 @@
     }
 
     let focusedIndex = -1;
+    let kbdSceneNav = false;
+    // Modalidade: só navegação por teclado (Tab) ativa o anel de foco.
+    window.addEventListener('keydown', (e) => { if (e.key === 'Tab') kbdSceneNav = true; }, true);
+    window.addEventListener('pointerdown', () => { kbdSceneNav = false; }, true);
 
     canvas.addEventListener('focus', () => {
       state.sceneFocused = true;
+      // Anel de foco de teclado só quando o foco veio por Tab.
+      // Clique/toque no canvas (ex.: ícone "i") não deve selecionar o botão do Matias.
+      if (!kbdSceneNav) return;
+      kbdSceneNav = false;
       const buttons = infoButtons();
       if (buttons.length && focusedIndex < 0) setFocusedIndex(0);
     });
@@ -405,8 +413,8 @@
       for (const sx of STOOL_SEATS) {
         if (scenery && scenery.drawStool) {
           const anchorY = 672 - 104 * STOOL_SCALE;
-          const seatY = anchorY; // topo do assento = âncora do personagem (V15)
-          const floorY = anchorY + 104 * STOOL_SCALE;
+          const seatY = anchorY + 10; // desce 10px; base/pé continuam no piso (floorY)
+          const floorY = 696; // piso real (FACE_END 348 * SCALE) — base do banco encosta no chão
           scenery.drawStool(ctx, sx, seatY, floorY, STOOL_SCALE);
         }
       }

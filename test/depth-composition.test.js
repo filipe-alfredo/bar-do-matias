@@ -65,7 +65,7 @@ test('(a) recorte: base/hem e cintura do barman dentro da faixa do tampo (450-50
 
 test('(a)+(b) renderer.layoutCharacters: V15 barman em pé e clientes sentados no chão', () => {
   const renderer = loadRendererWithLayout(L);
-  const canvas = { width: 1280, height: 720 };
+  const canvas = { width: 1280, height: 740 };
   for (let n = 0; n <= 4; n++) {
     const barman = { isBarman: true, x: 0, y: 0, scale: 1 };
     const clients = Array.from({ length: n }, () => ({ isBarman: false, x: 0, y: 0, scale: 1 }));
@@ -76,8 +76,8 @@ test('(a)+(b) renderer.layoutCharacters: V15 barman em pé e clientes sentados n
     if (n > 0) {
       for (const c of clients) {
         assert.ok(c.scale > 0.4 && c.scale <= 1.2, `n=${n}: escala cliente`);
-        // sola no chão V15 (672)
-        assert.ok(Math.abs(c.y + 104 * c.scale - 672) < 1e-6, `n=${n}: sola em 672`);
+        // sola no chão V15 deslocada +10px (banquinho descido)
+        assert.ok(Math.abs(c.y + 104 * c.scale - 682) < 1e-6, `n=${n}: sola em 682`);
       }
     }
   }

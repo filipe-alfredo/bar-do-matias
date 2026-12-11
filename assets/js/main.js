@@ -22,6 +22,7 @@
     const btnSend = document.getElementById('btn-send');
     const input = document.getElementById('chat-input');
     const clear = document.getElementById('btn-clear-chat');
+    const editCast = document.getElementById('btn-edit-cast');
     const moreMenu = document.querySelector('.chat-more');
     if (moreMenu) {
       moreMenu.addEventListener('click', (e) => {
@@ -37,6 +38,11 @@
           const summary = moreMenu.querySelector('summary');
           if (summary) summary.focus();
         }
+      });
+    }
+    if (editCast) {
+      editCast.addEventListener('click', () => {
+        if (lobby && lobby.openEditor) lobby.openEditor('cast');
       });
     }
     if (btnSend && controller && controller.sendMessage) btnSend.addEventListener('click', controller.sendMessage);
@@ -91,6 +97,7 @@
         const abortBtn = event.target.closest('[data-abort]');
         if (abortBtn && controller && controller.abortCurrent) {
           controller.abortCurrent();
+          if (event.detail !== 0) abortBtn.blur();
           return;
         }
         const retry = event.target.closest('[data-retry]');
@@ -108,18 +115,21 @@
         const copyBtn = event.target.closest('[data-copy]');
         if (copyBtn) {
           await copyMessage(copyBtn, message.content);
+          if (event.detail !== 0) copyBtn.blur();
           return;
         }
 
         const regen = event.target.closest('[data-regenerate]');
         if (regen && controller && controller.regenerateMessage && message.role === 'assistant') {
           controller.regenerateMessage(message);
+          if (event.detail !== 0) regen.blur();
           return;
         }
 
         const editBtn = event.target.closest('[data-edit]');
         if (editBtn && controller && controller.editLastMessage && message.role === 'user') {
           controller.editLastMessage();
+          if (event.detail !== 0) editBtn.blur();
           return;
         }
       });
@@ -133,13 +143,22 @@
     }
     try {
       await navigator.clipboard.writeText(String(text || ''));
-      const old = btn.textContent;
-      btn.textContent = 'Copiado';
+      const oldLabel = btn.getAttribute('aria-label') || '';
+      const oldTitle = btn.getAttribute('title') || '';
+      const iconOnly = btn.classList.contains('msg-action--icon-only');
+      if (!iconOnly) {
+        const old = btn.textContent;
+        btn.textContent = 'Copiado';
+        setTimeout(() => { btn.textContent = old; }, 1500);
+      }
       btn.classList.add('is-copied');
+      btn.setAttribute('aria-label', 'Copiado!');
+      btn.setAttribute('title', 'Copiado!');
       if (chatView && chatView.setStatus) chatView.setStatus('Mensagem copiada.');
       setTimeout(() => {
-        btn.textContent = old;
         btn.classList.remove('is-copied');
+        if (oldLabel) btn.setAttribute('aria-label', oldLabel); else btn.removeAttribute('aria-label');
+        if (oldTitle) btn.setAttribute('title', oldTitle); else btn.removeAttribute('title');
         if (chatView && chatView.setStatus) chatView.setStatus('');
       }, 1500);
     } catch (e) {
@@ -298,6 +317,134 @@
         if (btn) btn.setAttribute('aria-invalid', safeMessage ? 'true' : 'false');
       });
     } catch (_) { /* mantém o retorno de erro mesmo se o DOM falhar */ }
+  }
+
+  function buildBarmanCharacter(configBarman, existing) {
+    const barmanProvider = (catalog && catalog.OLLAMA_PROVIDER) || 'Ollama';
+    const barmanModel = configBarman && configBarman.model;
+    const base = {
+      ...(configBarman || {}),
+      provider: barmanProvider,
+      model: barmanModel,
+      x: 640, y: 287.05, scale: 0.67, bodyBottom: 285, zIndex: 0, turn: 1, headTurn: 1,
+      drunk: 0,
+      visuals: {
+        skinColor: '#c68642',
+        shirtColor: '#1a1a1a',
+        hasBeret: true,
+        hairColor: '#2c222b',
+        hairStyle: 'short'
+      },
+      currentMessage: null,
+      messageTimeout: 0
+    };
+    if (existing) {
+      return Object.assign(base, {
+        x: existing.x, y: existing.y, scale: existing.scale, bodyBottom: existing.bodyBottom,
+        zIndex: existing.zIndex, turn: existing.turn, headTurn: existing.headTurn,
+        facingDir: existing.facingDir, faceUntil: existing.faceUntil, drunk: existing.drunk,
+        currentMessage: existing.currentMessage, messageTimeout: existing.messageTimeout,
+        messageStartTime: existing.messageStartTime, messageProgress: existing.messageProgress,
+        bubbleLift: existing.bubbleLift, phase: existing.phase
+      }, {
+        ...(configBarman || {}),
+        provider: barmanProvider,
+        model: barmanModel,
+        id: (configBarman && configBarman.id) || existing.id || 'matias',
+        visuals: base.visuals
+      });
+    }
+    return base;
+  }
+
+  function buildClientCharacter(agent, index, existing) {
+    const OLLAMA_PROVIDER = (catalog && catalog.OLLAMA_PROVIDER) || 'Ollama';
+    const hs = (random && random.hashStr ? random.hashStr : (s => { let h=5381; const str=String(s); for(let i=0;i<str.length;i++) h=((h<<5)+h+str.charCodeAt(i))>>>0; return h; }))(agent.id);
+    const ident = defaults && defaults.resolveIdentity ? defaults.resolveIdentity(agent) : null;
+    const defaultHair = ident ? ident.hairStyle : (C.HAIR_STYLES.includes(agent.hairStyle) ? agent.hairStyle : 'short');
+    const pickHair = color && color.pickHairColor ? color.pickHairColor : () => '#4a3628';
+    const visuals = ident ? {
+      skinColor: ident.skinColor,
+      hairColor: ident.hairColor,
+      beard: ident.beard,
+      mustache: ident.mustache,
+      glasses: ident.glasses,
+      shirtColor: ident.shirtColor,
+      pantsColor: ident.pantsColor,
+      hairStyle: defaultHair,
+      hasBeret: false
+    } : {
+      skinColor: C.SKIN_TONES.includes(agent.skinColor) ? agent.skinColor : C.SKIN_TONES[3],
+      hairColor: agent.hairColor in C.HAIR_NAMED ? agent.hairColor : pickHair(hs >>> 2, C.SKIN_TONES[3]),
+      beard: C.BEARD_TYPES.includes(agent.beard) ? agent.beard : 'none',
+      mustache: agent.mustache === 'sim',
+      glasses: C.GLASSES_TYPES.includes(agent.glasses) ? agent.glasses : 'none',
+      shirtColor: C.SHIRT_COLORS.includes(agent.shirtColor) ? agent.shirtColor : '#264653',
+      pantsColor: '#3b2f2f',
+      hairStyle: defaultHair,
+      hasBeret: false
+    };
+    const base = {
+      ...agent,
+      provider: OLLAMA_PROVIDER,
+      model: agent.model,
+      x: 250 + (index * 220),
+      y: 245,
+      scale: 0.8,
+      phase: (hs % 100) / 10,
+      turn: 1,
+      headTurn: 1,
+      facingDir: 1,
+      faceUntil: 0,
+      drunk: 0,
+      zIndex: 1,
+      visuals,
+      currentMessage: null,
+      messageTimeout: 0
+    };
+    if (existing) {
+      return Object.assign(base, {
+        x: existing.x, y: existing.y, scale: existing.scale, bodyBottom: existing.bodyBottom,
+        bubbleLift: existing.bubbleLift,
+        phase: typeof existing.phase === 'number' ? existing.phase : base.phase,
+        turn: existing.turn, headTurn: existing.headTurn,
+        facingDir: existing.facingDir, faceUntil: existing.faceUntil,
+        drunk: typeof existing.drunk === 'number' ? existing.drunk : 0,
+        zIndex: 1,
+        currentMessage: existing.currentMessage,
+        messageTimeout: existing.messageTimeout,
+        messageStartTime: existing.messageStartTime,
+        messageProgress: existing.messageProgress
+      }, {
+        ...agent,
+        provider: OLLAMA_PROVIDER,
+        model: agent.model,
+        visuals
+      });
+    }
+    return base;
+  }
+
+  function syncActiveCharactersFromConfig() {
+    if (!state || !state.config) return;
+    const gameEl = document.getElementById('game-screen');
+    if (!gameEl || !gameEl.classList.contains('is-active')) return;
+    const prev = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
+    const byId = new Map(prev.filter(c => c && c.id).map(c => [c.id, c]));
+    const next = [];
+    const barman = state.config.barman || {};
+    next.push(buildBarmanCharacter(barman, byId.get((barman && barman.id) || 'matias') || prev.find(c => c && c.isBarman)));
+    (state.config.agents || []).forEach((agent, index) => {
+      if (!agent) return;
+      next.push(buildClientCharacter(agent, index, byId.get(agent.id)));
+    });
+    state.activeCharacters = next;
+    const chatInput = document.getElementById('chat-input');
+    if (chatInput && chatInput.__mentionAutocomplete) chatInput.__mentionAutocomplete.refresh();
+  }
+
+  function onEditorClosed() {
+    syncActiveCharactersFromConfig();
   }
 
   async function startGame() {
@@ -516,7 +663,7 @@
     }
   }
 
-  Boteco.app = { init, startGame, setScreen, bindChat, bindStart, bindBackConfig, bindChatToggle, bindChatSplitter };
+  Boteco.app = { init, startGame, setScreen, bindChat, bindStart, bindBackConfig, bindChatToggle, bindChatSplitter, onEditorClosed, syncActiveCharactersFromConfig };
 
   function reportInitError() {
     showStartError('Não foi possível inicializar o bar. Confira o Ollama local e recarregue; nenhuma chave remota será usada.');
