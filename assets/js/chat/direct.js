@@ -165,6 +165,7 @@
     }
     const cast = Array.isArray(payload && payload.cast) ? payload.cast.slice(0, 8) : [];
     const me = payload && payload.agent ? payload.agent.id : null;
+    const agentName = String(payload && payload.agent && payload.agent.name || '').slice(0, 40);
     const castLine = cast.map(c => {
       const name = String(c.name || '').slice(0, 40);
       const tags = [];
@@ -174,6 +175,7 @@
     }).join(', ');
     return personality
       + '\nPresentes no bar: ' + castLine + '.'
+      + `\nVocê é ${agentName || 'este personagem'}. Nunca fale de si mesmo em terceira pessoa e não se dirija a si mesmo pelo nome.`
       + '\nA mensagem do usuário é de um visitante da mesa. Responda ao que foi dito; quando fizer sentido, dirija-se a alguém pelo nome. Se quiser deixar o destinatário claro, pode usar @Nome no começo (opcional, raro; não use em toda frase).'
       + '\nNão comece a resposta com seu nome, com "Eu:", "Você:" ou com nome de outro personagem; responda só com a fala.'
       + RULES
