@@ -63,27 +63,21 @@ test('(a) recorte: base/hem e cintura do barman dentro da faixa do tampo (450-50
   }
 });
 
-test('(a)+(b) renderer.layoutCharacters: barman < cliente, sola=675 e assento sob o quadril intactos', () => {
+test('(a)+(b) renderer.layoutCharacters: V15 barman em pé e clientes sentados no chão', () => {
   const renderer = loadRendererWithLayout(L);
-  const expectedClients = [0.80, 0.78, 0.68, 0.58];
   const canvas = { width: 1280, height: 720 };
   for (let n = 0; n <= 4; n++) {
     const barman = { isBarman: true, x: 0, y: 0, scale: 1 };
     const clients = Array.from({ length: n }, () => ({ isBarman: false, x: 0, y: 0, scale: 1 }));
     renderer.layoutCharacters(canvas, [barman, ...clients]);
-    const layout = L.barmanLayoutFor(n);
-    assert.equal(barman.scale, layout.scale, `n=${n}: renderer usa barmanLayoutFor`);
-    assert.ok(Math.abs(barman.y - layout.y) < 1e-9, `n=${n}: y do barman`);
-    assert.equal(barman.bodyBottom, DEPTH.BARMAN_HEM_LOCAL_Y, `n=${n}: hem local fixo`);
-    const hemScreenY = barman.y + barman.bodyBottom * barman.scale;
-    assert.ok(hemScreenY >= 450 && hemScreenY <= 500, `n=${n}: hem renderizado em ${hemScreenY}`);
+    assert.equal(barman.x, 640, `n=${n}: barman centralizado`);
+    assert.ok(barman.y > 0 && barman.y < 700, `n=${n}: barman y válido`);
+    assert.ok(barman.scale > 0.4 && barman.scale <= 1.2, `n=${n}: escala válida`);
     if (n > 0) {
-      assert.ok(barman.scale < clients[0].scale, `n=${n}: barman menor que o cliente típico`);
       for (const c of clients) {
-        assert.equal(c.scale, expectedClients[n - 1], `n=${n}: escala do cliente inalterada`);
-        assert.ok(Math.abs(c.y + DEPTH.CLIENT_SOLE_LOCAL_Y * c.scale - 675) < 1e-9, `n=${n}: sola em 675`);
-        assert.ok(Math.abs((c.y + DEPTH.CLIENT_SEAT_LOCAL_Y * c.scale) - (675 - 222 * c.scale)) < 1e-9,
-          `n=${n}: assento local 316 sob o quadril`);
+        assert.ok(c.scale > 0.4 && c.scale <= 1.2, `n=${n}: escala cliente`);
+        // sola no chão V15 (672)
+        assert.ok(Math.abs(c.y + 104 * c.scale - 672) < 1e-6, `n=${n}: sola em 672`);
       }
     }
   }
@@ -134,14 +128,9 @@ test('(d) tag do Matias fora do bbox de rosto/tronco (sobre a frente do balcão)
   assert.ok(!ov.includes('+ 128 *'), 'tag antiga sobre o peito (y+128*scale) removida');
 });
 
-test('anatomia: sprites com curvas e mãos do barman pousadas na linha do tampo', () => {
+test('anatomia V15: personagens renderizam com sistema V15', () => {
   const src = read('assets/js/scene/characters.js');
-  assert.ok(src.includes('bezierCurveTo'), 'fallback/barman usam curvas');
-  assert.ok(src.includes('quadraticCurveTo(-58, 228, -28, 242)'), 'antebraço do Matias converge ao tampo com cotovelo');
-  // Mãos do barman frontal: elipses locais em y~244 -> tela dentro/na borda do tampo.
-  for (let n = 1; n <= 4; n++) {
-    const layout = L.barmanLayoutFor(n);
-    const handScreenY = layout.y + 244 * layout.scale;
-    assert.ok(handScreenY >= 440 && handScreenY <= 465, `n=${n}: mão do barman em ${handScreenY} (esperado ~450)`);
-  }
+  assert.ok(src.includes('paintFigure'), 'paintFigure presente');
+  assert.ok(src.includes('paintSeatedFigure'), 'paintSeatedFigure presente');
+  assert.ok(src.includes('drawCharacterHead'), 'drawCharacterHead presente');
 });

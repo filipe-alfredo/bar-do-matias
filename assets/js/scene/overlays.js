@@ -86,39 +86,52 @@
       const btnX = baseX + pillW + btnGap;
       const btnY = y + (h - btnSize) / 2;
 
-      // Pill do nome
+      // Pill do nome (clean/premium)
       ctx.save();
-      ctx.fillStyle = (isHovered || isOpen) ? 'rgba(20, 42, 34, 0.94)' : 'rgba(9, 20, 16, 0.8)';
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = (isHovered || isOpen) ? 'rgba(24, 46, 38, 0.96)' : 'rgba(12, 24, 20, 0.84)';
       roundRect(ctx, x, y, pillW, h, radius);
       ctx.fill();
-      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.78)' : (isHovered ? 'rgba(255, 207, 139, 0.55)' : 'rgba(201, 162, 74, 0.32)');
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = isOpen ? 'rgba(255, 214, 150, 0.85)' : (isHovered ? 'rgba(255, 207, 139, 0.60)' : 'rgba(201, 162, 74, 0.30)');
       ctx.lineWidth = (isHovered || isOpen) ? 1.5 : 1;
       ctx.stroke();
-      ctx.fillStyle = (isHovered || isOpen) ? '#fff1cf' : '#f0e0c6';
+      // brilho superior sutil
+      ctx.strokeStyle = 'rgba(255,235,200,0.10)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y + 1);
+      ctx.lineTo(x + pillW - radius, y + 1);
+      ctx.stroke();
+      ctx.fillStyle = (isHovered || isOpen) ? '#fff3d6' : '#f2e4cc';
       ctx.font = `600 ${nameSize}px "Inter", sans-serif`;
       ctx.fillText(nameLabel, x + pillW / 2, y + h / 2 + px(0.5));
       ctx.restore();
 
       // Botão discreto de info (abre/fecha ficha).
       ctx.save();
-      const btnAlpha = isOpen ? 1 : (isHovered ? 0.95 : 0.55);
+      const btnAlpha = isOpen ? 1 : (isHovered ? 0.96 : 0.62);
       ctx.globalAlpha = btnAlpha;
-      ctx.fillStyle = isOpen ? 'rgba(201, 162, 74, 0.22)' : 'rgba(9, 20, 16, 0.72)';
+      ctx.fillStyle = isOpen ? 'rgba(201, 162, 74, 0.26)' : 'rgba(12, 24, 20, 0.78)';
       ctx.beginPath();
       ctx.arc(btnX + btnSize / 2, btnY + btnSize / 2, btnSize / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.9)' : 'rgba(201, 162, 74, 0.7)';
+      ctx.strokeStyle = isOpen ? 'rgba(255, 214, 150, 0.95)' : 'rgba(201, 162, 74, 0.65)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
       // Ícone "i"
-      ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
+      ctx.fillStyle = isOpen ? '#ffe9c2' : '#f0e0c6';
       const icx = btnX + btnSize / 2;
       const icy = btnY + btnSize / 2;
       ctx.beginPath();
       ctx.arc(icx, icy - px(4.2), px(1.5), 0, Math.PI * 2);
       ctx.fill();
       roundRect(ctx, icx - px(1.2), icy - px(1.5), px(2.4), px(7), px(1));
-      ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
+      ctx.fillStyle = isOpen ? '#ffe9c2' : '#f0e0c6';
       ctx.fill();
       ctx.restore();
 

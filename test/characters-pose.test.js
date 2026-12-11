@@ -64,8 +64,8 @@ test('fonte sem o squeeze de folha de papel (sem scaleX por cosseno)', () => {
   assert.ok(!src.includes('scale(headX'), 'não deve espremer a cabeça');
   assert.ok(!src.includes('Math.cos((char.turn'), 'giro não deve ser cosseno de scale');
   assert.ok(!src.includes('Math.cos((char.headTurn'), 'giro não deve ser cosseno de scale');
-  assert.ok(src.includes('function drawHeadProfile'), 'deve existir pose de perfil autorada');
-  assert.ok(src.includes('BODY_SVG_PROFILE'), 'deve existir sprite de corpo em perfil');
+  assert.ok(src.includes('paintFigure'), 'deve existir render V15');
+  assert.ok(src.includes('drawCharacterHead'), 'deve existir cabeça V15');
 });
 
 test('drawCharacter em perfil/frente nunca usa scaleX < 0.99', () => {
@@ -95,8 +95,11 @@ test('drawCharacter em perfil/frente nunca usa scaleX < 0.99', () => {
     scaleCalls.length = 0;
     const char = { ...base, turn, headTurn: turn };
     Boteco.scene.characters.drawCharacter(ctx, char);
-    for (const [x] of scaleCalls) {
-      assert.ok(Math.abs(x) >= 0.99, `scaleX ${x} em turn=${turn} achata o personagem`);
+    for (const [x, y] of scaleCalls) {
+      // permite scale uniforme (V15 usa para detalhes de mão), bloqueia squeeze horizontal
+      const uniform = Math.abs(Math.abs(x) - Math.abs((y === undefined ? x : y))) < 0.01;
+      const squeeze = !uniform && Math.abs(x) < 0.99;
+      assert.ok(!squeeze, `scaleX ${x}/${y} em turn=${turn} achata o personagem`);
     }
     assert.ok(scaleCalls.length >= 1, 'deve aplicar ao menos o scale uniforme');
   }

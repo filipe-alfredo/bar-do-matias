@@ -1,645 +1,516 @@
 (function (Boteco) {
   'use strict';
 
-  const color = Boteco.color;
+  var W = 640, H = 360, SCALE = 2;
+  var OUT = '#2a1812';
+  var COUNTER_BACK = 252, COUNTER_FRONT = 266, FACE_END = 336;
+  var BOTTLE_COLS = ['#2f6b4f', '#7a2d2a', '#c58b2b', '#3c4f7a', '#5b3b6e', '#8c9a88', '#a8552e'];
 
-  const W = 1280;
-  const H = 720;
-
-  const background = {
-    image: new Image(),
-    ready: false,
-    failed: false
-  };
-  background.image.onload = () => { background.ready = true; };
-  background.image.onerror = () => { background.failed = true; };
-  background.image.src = 'assets/scene/bar-back.svg';
-
-  const DUST = Array.from({ length: 24 }, (_, i) => ({
-    x: (i * 157 + 83) % W,
-    y: 110 + ((i * 211) % 400),
-    r: 0.5 + (i % 4) * 0.35,
-    phase: i * 0.73
-  }));
-
-  function roundRect(ctx, x, y, w, h, r) {
-    const radius = Math.min(r, w / 2, h / 2);
-    if (ctx.roundRect) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, radius);
-      return;
-    }
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + w, y, x + w, y + h, radius);
-    ctx.arcTo(x + w, y + h, x, y + h, radius);
-    ctx.arcTo(x, y + h, x, y, radius);
-    ctx.arcTo(x, y, x + w, y, radius);
-    ctx.closePath();
+  function mk(w, h) { if (typeof document === 'undefined' || !document.createElement) return null; var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function mulberry32(a) { return function() { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function rgb(hex) { var n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function toHex(r, g, b) { return '#' + [r, g, b].map(function(v){ return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'); }).join(''); }
+  function shade(hex, f) { var c = rgb(hex); var r=c[0],g=c[1],b=c[2]; return f >= 0 ? toHex(r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f) : toHex(r * (1 + f), g * (1 + f), b * (1 + f)); }
+  function rr(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
   }
 
-  function drawSignText(ctx) {
-    // Letreiro desenhado no canvas (o SVG é <img> e não acessa Fraunces).
-    // Ajusta o tamanho da fonte para caber na placa (x 432..848, centro 640).
-    const cx = 640;
-    const maxW = 318;
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+function bottle(g, x, base, w, h, col) {
+  var top = base - h;
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+  var bg = g.createLinearGradient(x, 0, x + w, 0);
+  bg.addColorStop(0, shade(col, -0.48)); bg.addColorStop(.22, shade(col, -.04));
+  bg.addColorStop(.48, shade(col, .28)); bg.addColorStop(1, shade(col, -.52));
+  rr(g, x, top + h * .28, w, h * .72, 2.6); g.fillStyle = bg; g.fill();
+  g.shadowColor = 'transparent'; g.lineWidth = .8; g.strokeStyle = '#160f0a'; g.stroke();
+  rr(g, x + w * .34, top, w * .32, h * .34, 1.2); g.fillStyle = shade(col, -.16); g.fill(); g.stroke();
+  rr(g, x + w * .29, top - 1.2, w * .42, 3, .8); g.fillStyle = '#bd9255'; g.fill();
+  g.fillStyle = '#e8d6a8'; rr(g, x + 1.1, top + h * .51, w - 2.2, h * .22, .8); g.fill();
+  g.fillStyle = '#72502d'; g.font = 'bold 3.8px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('M', x + w / 2, top + h * .62);
+  g.fillStyle = 'rgba(255,255,255,.42)'; g.fillRect(x + 1.4, top + h * .36, 1, h * .45);
+  g.restore();
+}
 
-    let size = 40;
-    const setFont = () => { ctx.font = '700 ' + size + 'px Fraunces, Georgia, serif'; };
-    setFont();
-    while (size > 20 && ctx.measureText('BAR DO MATIAS').width > maxW) { size -= 1; setFont(); }
+function buildBackground() {
+  var c = mk(W * SCALE, H * SCALE), g = c.getContext('2d');
+  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  var rnd = mulberry32(11);
 
-    ctx.shadowColor = 'rgba(255, 176, 92, 0.85)';
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = '#ffd9a0';
-    ctx.fillText('BAR DO MATIAS', cx, 50);
-    ctx.shadowBlur = 0;
-
-    // Subtítulo com espaçamento (letterSpacing quando disponível).
-    const sub = 'BOTECO · DESDE 1987';
-    ctx.font = '600 12px Inter, system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255, 183, 101, 0.92)';
-    if ('letterSpacing' in ctx) {
-      ctx.letterSpacing = '6px';
-      ctx.fillText(sub, cx, 82);
-      ctx.letterSpacing = '0px';
-    } else {
-      ctx.fillText(sub, cx, 82);
-    }
-    ctx.restore();
+  // Parede verde garrafa, com painéis antigos e luz quente de salão.
+  var wall = g.createLinearGradient(0, 0, 0, H);
+  wall.addColorStop(0, '#263f34'); wall.addColorStop(.52, '#183128'); wall.addColorStop(1, '#0b1b15');
+  g.fillStyle = wall; g.fillRect(0, 0, W, H);
+  for (var x = 0; x < W; x += 48) {
+    g.fillStyle = 'rgba(0,0,0,.075)'; g.fillRect(x, 0, 1.2, 254);
+    g.fillStyle = 'rgba(255,227,178,.025)'; g.fillRect(x + 2, 0, 1, 254);
   }
+  g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 1;
+  for (var y = 74; y < 154; y += 18) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  var glow = g.createRadialGradient(320, 145, 18, 320, 145, 360);
+  glow.addColorStop(0, 'rgba(255,184,100,.22)'); glow.addColorStop(.55, 'rgba(239,155,83,.075)'); glow.addColorStop(1, 'rgba(255,190,110,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+
+  // Molduras verticais e pequenos detalhes de parede.
+  g.strokeStyle = 'rgba(221,183,123,.12)'; g.lineWidth = 1;
+  [18, 622].forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 252); g.stroke(); });
+  for (var i = 0; i < 120; i++) {
+    var x = rnd() * W, y = rnd() * 250;
+    g.fillStyle = `rgba(255,220,170,${rnd() * .045})`; g.fillRect(x, y, .7, .7);
+  }
+
+  // Relógio antigo na parede.
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  g.beginPath(); g.arc(73, 62, 24, 0, Math.PI * 2); g.fillStyle = '#3b281b'; g.fill();
+  g.shadowColor = 'transparent';
+  g.beginPath(); g.arc(73, 62, 20, 0, Math.PI * 2); g.fillStyle = '#e5d2a8'; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#8f673e'; g.stroke();
+  g.fillStyle = '#4c3521'; g.font = 'bold 4.8px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (var i = 1; i <= 12; i++) { var a = i * Math.PI / 6 - Math.PI / 2; g.fillText(String(i), 73 + Math.cos(a) * 15, 62 + Math.sin(a) * 15); }
+  g.strokeStyle = '#38281a'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(73, 62); g.lineTo(73, 49); g.moveTo(73, 62); g.lineTo(82, 66); g.stroke();
+  g.beginPath(); g.arc(73, 62, 1.7, 0, Math.PI * 2); g.fillStyle = '#8b4d2c'; g.fill();
+  g.restore();
+
+  // Quadro decorativo simples: natureza-morta de um copo de chope, sem menu ou texto.
+  // Moldura de madeira escura, passe-partout quente e ilustração discreta de boteco.
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.42)'; g.shadowBlur = 8; g.shadowOffsetY = 3;
+  rr(g, 526, 14, 83, 70, 3); g.fillStyle = '#3c2819'; g.fill();
+  g.shadowColor = 'transparent';
+  var frameWood = g.createLinearGradient(526, 14, 609, 84);
+  frameWood.addColorStop(0, '#9a7042'); frameWood.addColorStop(.22, '#5a3a22'); frameWood.addColorStop(.52, '#795331'); frameWood.addColorStop(1, '#342115');
+  rr(g, 528, 16, 79, 66, 2); g.fillStyle = frameWood; g.fill();
+  g.strokeStyle = 'rgba(244,215,166,.45)'; g.lineWidth = .7; g.stroke();
+  rr(g, 533, 21, 69, 56, 1.5);
+  var artPaper = g.createLinearGradient(0, 21, 0, 77);
+  artPaper.addColorStop(0, '#d8c59d'); artPaper.addColorStop(1, '#a98c60');
+  g.fillStyle = artPaper; g.fill(); g.strokeStyle = 'rgba(63,42,24,.5)'; g.lineWidth = .6; g.stroke();
+  // fundo pictórico com halo suave
+  var artGlow = g.createRadialGradient(565, 43, 2, 565, 43, 31);
+  artGlow.addColorStop(0, 'rgba(245,215,157,.55)'); artGlow.addColorStop(1, 'rgba(103,119,81,.04)');
+  g.fillStyle = artGlow; g.fillRect(535, 23, 65, 52);
+  // pequeno ramo de lúpulo à esquerda
+  g.strokeStyle = '#536246'; g.lineWidth = 1.1; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(546, 67); g.quadraticCurveTo(546, 53, 553, 39); g.stroke();
+  for (var [hx,hy,rot] of [[549,48,-.55],[546,56,.55],[552,40,-.35]]) {
+    g.save(); g.translate(hx,hy); g.rotate(rot); g.beginPath(); g.ellipse(0,0,2.1,4.1,0,0,Math.PI*2); g.fillStyle = '#71805a'; g.fill(); g.strokeStyle = 'rgba(47,63,39,.55)'; g.lineWidth=.45; g.stroke(); g.restore();
+  }
+  // caneca de chope central, com corpo translúcido e espuma
+  g.fillStyle = 'rgba(76,51,31,.25)'; g.beginPath(); g.ellipse(570, 68, 13, 2.2, 0, 0, Math.PI*2); g.fill();
+  g.beginPath(); g.moveTo(560, 39); g.lineTo(562, 66); g.quadraticCurveTo(568, 70, 576, 66); g.lineTo(578, 39); g.closePath();
+  var beerArt = g.createLinearGradient(560, 0, 578, 0);
+  beerArt.addColorStop(0, '#a96b27'); beerArt.addColorStop(.28, '#f0c15a'); beerArt.addColorStop(.68, '#d99632'); beerArt.addColorStop(1, '#8a5423');
+  g.fillStyle = beerArt; g.fill(); g.strokeStyle = '#604323'; g.lineWidth = 1; g.stroke();
+  g.beginPath(); g.moveTo(578, 44); g.quadraticCurveTo(590, 41, 588, 52); g.quadraticCurveTo(587, 63, 577, 61);
+  g.strokeStyle = '#76502c'; g.lineWidth = 2.2; g.stroke();
+  g.strokeStyle = 'rgba(255,247,216,.75)'; g.lineWidth = 1; g.beginPath(); g.moveTo(578, 47); g.quadraticCurveTo(584, 45, 584, 52); g.quadraticCurveTo(584, 58, 578, 57); g.stroke();
+  g.fillStyle = '#f4e4bb'; g.beginPath(); g.moveTo(560, 40); g.quadraticCurveTo(558, 34, 562, 34); g.quadraticCurveTo(566, 30, 569, 34); g.quadraticCurveTo(574, 30, 577, 35); g.quadraticCurveTo(580, 37, 578, 41); g.quadraticCurveTo(569, 44, 560, 40); g.fill();
+  g.strokeStyle = 'rgba(255,251,229,.58)'; g.lineWidth = .75; g.beginPath(); g.moveTo(563, 45); g.lineTo(564, 62); g.stroke();
+  g.restore();
+
+  // Letreiro principal com moldura trabalhada e brilho âmbar.
+  var signGlow = g.createRadialGradient(320, 35, 12, 320, 35, 170);
+  signGlow.addColorStop(0, 'rgba(255,184,103,.20)'); signGlow.addColorStop(1, 'rgba(255,184,103,0)');
+  g.fillStyle = signGlow; g.fillRect(150, 0, 340, 120);
+  g.save(); g.shadowColor = 'rgba(242,163,83,.34)'; g.shadowBlur = 13;
+  rr(g, 186, 12, 268, 54, 6); g.fillStyle = '#25170f'; g.fill();
+  g.shadowColor = 'transparent';
+  var plaque = g.createLinearGradient(0, 13, 0, 65); plaque.addColorStop(0, '#684328'); plaque.addColorStop(.15, '#2d1b11'); plaque.addColorStop(1, '#1b120d');
+  rr(g, 190, 15, 260, 48, 4); g.fillStyle = plaque; g.fill();
+  g.lineWidth = 2; g.strokeStyle = '#d2a05d'; g.stroke();
+  rr(g, 196, 20, 248, 38, 2); g.lineWidth = .8; g.strokeStyle = 'rgba(245,210,150,.56)'; g.stroke();
+  g.fillStyle = '#f6d59b'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.shadowColor = 'rgba(255,190,105,.6)'; g.shadowBlur = 7;
+  g.font = 'bold 19px Georgia, serif'; g.fillText('BAR DO MATIAS', 320, 42);
+  g.shadowBlur = 0; g.fillStyle = '#d5a66a'; g.font = 'bold 6.8px system-ui'; g.letterSpacing = '1.5px'; g.fillText('BOTECO  ·  DESDE 1987', 320, 54);
+  g.letterSpacing = '0px';
+  for (var x of [199, 441]) for (var y of [24, 53]) { g.beginPath(); g.arc(x, y, 1.5, 0, Math.PI * 2); g.fillStyle = '#edc982'; g.fill(); }
+  g.restore();
+
+  // Espelho fumê atrás das garrafas.
+  rr(g, 35, 158, 570, 94, 5);
+  var mg = g.createLinearGradient(0, 158, 0, 252);
+  mg.addColorStop(0, '#315a4b'); mg.addColorStop(.45, '#1e4235'); mg.addColorStop(1, '#10261d');
+  g.fillStyle = mg; g.fill();
+  g.save(); rr(g, 35, 158, 570, 94, 5); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.055)';
+  for (var x = -80; x < W; x += 65) { g.beginPath(); g.moveTo(x, 158); g.lineTo(x + 33, 158); g.lineTo(x - 15, 252); g.lineTo(x - 48, 252); g.closePath(); g.fill(); }
+  g.strokeStyle = 'rgba(235,220,180,.07)'; g.lineWidth = 1;
+  for (var x = 50; x < 620; x += 46) { g.beginPath(); g.moveTo(x, 160); g.lineTo(x + 5, 250); g.stroke(); }
+  g.restore();
+  g.lineWidth = 4; g.strokeStyle = '#714a2b'; rr(g, 35, 158, 570, 94, 5); g.stroke();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(242,202,137,.32)'; rr(g, 39, 162, 562, 86, 3); g.stroke();
+
+  // Garrafas variadas, com rótulos e reflexos. Prateleiras rebaixadas para liberar o relógio.
+  [124, 166].forEach((sy, row) => {
+    var x = 17 + (row ? 10 : 0);
+    while (x < W - 22) {
+      var bw = 8 + Math.floor(rnd() * 3), bh = 21 + Math.floor(rnd() * 13);
+      bottle(g, x, sy, bw, bh, BOTTLE_COLS[Math.floor(rnd() * BOTTLE_COLS.length)]);
+      x += bw + 4 + Math.floor(rnd() * 3);
+    }
+    rr(g, 10, sy, 620, 5, 2);
+    var sh = g.createLinearGradient(0, sy, 0, sy + 5);
+    sh.addColorStop(0, '#b17a43'); sh.addColorStop(.45, '#764a28'); sh.addColorStop(1, '#3a2415');
+    g.fillStyle = sh; g.fill(); g.lineWidth = 1; g.strokeStyle = '#21150d'; g.stroke();
+    g.fillStyle = 'rgba(255,226,173,.22)'; g.fillRect(14, sy + 1, 612, .7);
+  });
+
+  // Suportes de parede para taças: agora afastados do eixo central do Matias.
+  // Os suportes são mais largos e as taças são desenhadas como cristais invertidos,
+  // com pé, haste, bojo, borda aberta e reflexos independentes.
+  function wallGlassRack(cx, y) {
+    g.save();
+    var rackW = 178;
+    // Sombra de contato sobre a parede, concentrada atrás da madeira.
+    g.fillStyle = 'rgba(0,0,0,.30)';
+    rr(g, cx-rackW/2+1, y+2.8, rackW-2, 10, 2.8); g.fill();
+
+    // Placa de madeira escura, com veio horizontal e bordas chanfradas.
+    var wood = g.createLinearGradient(cx-rackW/2, y-3, cx+rackW/2, y+7);
+    wood.addColorStop(0, '#24170f');
+    wood.addColorStop(.12, '#654126');
+    wood.addColorStop(.34, '#94663c');
+    wood.addColorStop(.52, '#a87949');
+    wood.addColorStop(.78, '#674326');
+    wood.addColorStop(1, '#28190f');
+    rr(g, cx-rackW/2, y-4, rackW, 10.5, 2.6); g.fillStyle = wood; g.fill();
+    g.strokeStyle = '#21150e'; g.lineWidth = .9; g.stroke();
+    g.strokeStyle = 'rgba(255,225,178,.28)'; g.lineWidth = .6;
+    g.beginPath(); g.moveTo(cx-rackW/2+7, y-1.2); g.quadraticCurveTo(cx, y+.1, cx+rackW/2-7, y-1.2); g.stroke();
+    g.strokeStyle = 'rgba(32,18,9,.33)'; g.lineWidth = .55;
+    g.beginPath(); g.moveTo(cx-rackW/2+8, y+3.3); g.quadraticCurveTo(cx, y+4.7, cx+rackW/2-8, y+3.3); g.stroke();
+
+    // Fixadores de latão nas extremidades e dois pontos intermediários.
+    for (var dx of [-84, -28, 28, 84]) {
+      g.fillStyle = '#3b2818'; g.beginPath(); g.arc(cx+dx, y+.1, 2.0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#d5ad70'; g.beginPath(); g.arc(cx+dx, y-.25, 1.05, 0, Math.PI*2); g.fill();
+      g.strokeStyle = 'rgba(255,229,184,.48)'; g.lineWidth = .45;
+      g.beginPath(); g.moveTo(cx+dx-.45, y-.65); g.lineTo(cx+dx+.25, y-.05); g.stroke();
+    }
+
+    // Canaleta dupla de latão, deixando o pé de cada taça firme e alinhado.
+    var brass = g.createLinearGradient(0, y+5, 0, y+12);
+    brass.addColorStop(0, '#f3dfb0'); brass.addColorStop(.22, '#c99b58');
+    brass.addColorStop(.58, '#8a6031'); brass.addColorStop(1, '#3c2817');
+    rr(g, cx-rackW/2+4, y+5.0, rackW-8, 4.8, 1.8); g.fillStyle = brass; g.fill();
+    g.strokeStyle = 'rgba(255,235,193,.55)'; g.lineWidth = .55; g.stroke();
+    g.strokeStyle = 'rgba(38,24,12,.72)'; g.lineWidth = .65;
+    g.beginPath(); g.moveTo(cx-rackW/2+6, y+9.2); g.lineTo(cx+rackW/2-6, y+9.2); g.stroke();
+
+    // Nove taças de vinho invertidas em cada suporte, com espaçamento constante.
+    var slots = [-78,-58.5,-39,-19.5,0,19.5,39,58.5,78];
+    for (var i=0; i<slots.length; i++) {
+      var x = cx + slots[i];
+      var size = (i===2 || i===6) ? .96 : .93; // taças cerca de 7% menores, com leve variação individual
+      g.save(); g.translate(x, y); g.scale(size, size);
+
+      // Pé chato da taça (preso ao trilho), com espessura e dois anéis de luz.
+      var foot = g.createLinearGradient(-5.2, 0, 5.2, 0);
+      foot.addColorStop(0, 'rgba(183,211,207,.25)');
+      foot.addColorStop(.28, 'rgba(246,251,239,.78)');
+      foot.addColorStop(.58, 'rgba(177,205,199,.30)');
+      foot.addColorStop(1, 'rgba(239,247,238,.62)');
+      g.beginPath(); g.ellipse(0, y-y+6.55, 5.15, 1.18, 0, 0, Math.PI*2);
+      g.fillStyle = foot; g.fill(); g.strokeStyle = 'rgba(239,249,241,.86)'; g.lineWidth = .62; g.stroke();
+      g.beginPath(); g.ellipse(0, 6.35, 3.7, .48, 0, Math.PI, Math.PI*2);
+      g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = .45; g.stroke();
+
+      // Haste fina, ligeiramente cônica, com reflexo central.
+      var stem = g.createLinearGradient(-.9, 0, .9, 0);
+      stem.addColorStop(0, 'rgba(180,207,203,.26)');
+      stem.addColorStop(.42, 'rgba(255,255,249,.88)');
+      stem.addColorStop(.7, 'rgba(195,220,214,.38)');
+      stem.addColorStop(1, 'rgba(255,255,255,.72)');
+      g.fillStyle = stem;
+      g.beginPath(); g.moveTo(-.78, 7.1); g.lineTo(-.52, 13.1); g.quadraticCurveTo(0, 13.65, .52, 13.1); g.lineTo(.78, 7.1); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(248,252,242,.68)'; g.lineWidth = .42;
+      g.beginPath(); g.moveTo(-.28, 7.4); g.lineTo(-.14, 12.7); g.stroke();
+
+      // Bojo invertido: ombro arredondado, paredes finas e boca circular aberta.
+      var bowlTop = 12.7, bowlLip = 25.2;
+      g.beginPath();
+      g.moveTo(-1.0, bowlTop);
+      g.bezierCurveTo(-1.35, 15.7, -4.2, 17.2, -5.35, 20.25);
+      g.quadraticCurveTo(-6.45, 22.5, -5.95, bowlLip);
+      g.quadraticCurveTo(0, bowlLip+1.05, 5.95, bowlLip);
+      g.quadraticCurveTo(6.45, 22.5, 5.35, 20.25);
+      g.bezierCurveTo(4.2, 17.2, 1.35, 15.7, 1.0, bowlTop);
+      g.closePath();
+      var crystal = g.createLinearGradient(-6, 0, 6, 0);
+      crystal.addColorStop(0, 'rgba(170,205,199,.22)');
+      crystal.addColorStop(.18, 'rgba(245,251,242,.44)');
+      crystal.addColorStop(.48, 'rgba(207,231,224,.12)');
+      crystal.addColorStop(.78, 'rgba(255,255,250,.37)');
+      crystal.addColorStop(1, 'rgba(162,196,190,.20)');
+      g.fillStyle = crystal; g.fill();
+      g.strokeStyle = 'rgba(226,241,231,.86)'; g.lineWidth = .78; g.stroke();
+
+      // Refratação, brilho de borda e reflexos internos do cristal.
+      g.save(); g.beginPath();
+      g.moveTo(-1.0, bowlTop); g.bezierCurveTo(-1.35,15.7,-4.2,17.2,-5.35,20.25);
+      g.quadraticCurveTo(-6.45,22.5,-5.95,bowlLip); g.quadraticCurveTo(0,bowlLip+1.05,5.95,bowlLip);
+      g.quadraticCurveTo(6.45,22.5,5.35,20.25); g.bezierCurveTo(4.2,17.2,1.35,15.7,1.0,bowlTop); g.closePath(); g.clip();
+      var inner = g.createLinearGradient(0, 13, 0, 26);
+      inner.addColorStop(0, 'rgba(255,255,255,.02)'); inner.addColorStop(.65, 'rgba(208,235,227,.06)'); inner.addColorStop(1, 'rgba(255,255,255,.12)');
+      g.fillStyle = inner; g.fillRect(-7, 13, 14, 14);
+      g.strokeStyle = 'rgba(255,255,255,.68)'; g.lineWidth = .62; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-4.65,20.0); g.quadraticCurveTo(-5.3,22,-4.9,24.1); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = .42;
+      g.beginPath(); g.moveTo(3.8,18.4); g.quadraticCurveTo(5.1,21,4.7,23.6); g.stroke();
+      g.restore();
+
+      // Borda aberta em elipse: distingue claramente a boca da taça invertida.
+      g.beginPath(); g.ellipse(0, bowlLip, 5.95, 1.05, 0, 0, Math.PI*2);
+      g.strokeStyle = 'rgba(247,252,244,.92)'; g.lineWidth = .72; g.stroke();
+      g.beginPath(); g.ellipse(0, bowlLip+.12, 4.85, .48, 0, .08, Math.PI-.08);
+      g.strokeStyle = 'rgba(170,202,194,.55)'; g.lineWidth = .42; g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+  // Os suportes foram afastados do centro para liberar a silhueta e a boina do Matias.
+  // Cada trilho contém nove taças (18 no total), com maior largura e espaçamento visual.
+  wallGlassRack(202, 188);
+  wallGlassRack(438, 188);
+
+  // Luminárias pendentes de cobre: canopla, cabo, cúpula repuxada, aro e difusor.
+  // A luz é construída em camadas: halo amplo, cone suave na parede e fonte quente sob a cúpula.
+  [150, 490].forEach(lx => {
+    // halo difuso projetado na parede
+    g.save();
+    var glow = g.createRadialGradient(lx, 52, 3, lx, 59, 112);
+    glow.addColorStop(0, 'rgba(255,209,139,.23)');
+    glow.addColorStop(.28, 'rgba(255,187,111,.12)');
+    glow.addColorStop(.68, 'rgba(255,176,96,.035)');
+    glow.addColorStop(1, 'rgba(255,176,96,0)');
+    g.fillStyle = glow; g.fillRect(lx-116, 0, 232, 190);
+    // feixe descendente muito suave, mais largo perto das prateleiras
+    g.beginPath(); g.moveTo(lx-7, 45); g.quadraticCurveTo(lx-25, 87, lx-62, 150);
+    g.quadraticCurveTo(lx, 164, lx+62, 150); g.quadraticCurveTo(lx+25, 87, lx+7, 45); g.closePath();
+    var beam = g.createLinearGradient(lx, 45, lx, 158);
+    beam.addColorStop(0, 'rgba(255,211,151,.11)'); beam.addColorStop(.45, 'rgba(255,190,119,.045)'); beam.addColorStop(1, 'rgba(255,181,104,0)');
+    g.fillStyle = beam; g.fill();
+    g.restore();
+
+    // canopla de teto e cabo trançado
+    var canopy = g.createLinearGradient(lx-6,0,lx+6,0);
+    canopy.addColorStop(0,'#342218'); canopy.addColorStop(.45,'#bd8750'); canopy.addColorStop(1,'#392319');
+    g.beginPath(); g.ellipse(lx, 1.2, 6.2, 1.8, 0, 0, Math.PI*2); g.fillStyle=canopy; g.fill();
+    g.strokeStyle='rgba(12,9,7,.85)'; g.lineWidth=1.4; g.beginPath(); g.moveTo(lx,2.5); g.lineTo(lx,22); g.stroke();
+    g.strokeStyle='rgba(239,202,151,.38)'; g.lineWidth=.45; g.beginPath(); g.moveTo(lx-.7,3); g.lineTo(lx-.7,20); g.stroke();
+    // copo de fixação e pescoço metálico
+    g.fillStyle='#6b4228'; rr(g,lx-3.3,18,6.6,5,1.5); g.fill();
+    g.fillStyle='#c28b55'; g.fillRect(lx-2.3,20,4.6,1);
+
+    // cúpula de cobre com variação especular
+    var shadeMetal = g.createLinearGradient(lx-27,0,lx+27,0);
+    shadeMetal.addColorStop(0,'#4b2b19'); shadeMetal.addColorStop(.16,'#9a5c32');
+    shadeMetal.addColorStop(.34,'#d38b4c'); shadeMetal.addColorStop(.52,'#f0bb77');
+    shadeMetal.addColorStop(.72,'#a76539'); shadeMetal.addColorStop(1,'#422617');
+    g.beginPath();
+    g.moveTo(lx-25,42); g.bezierCurveTo(lx-24,31,lx-14,22,lx,22);
+    g.bezierCurveTo(lx+14,22,lx+24,31,lx+25,42);
+    g.quadraticCurveTo(lx+14,49,lx,49); g.quadraticCurveTo(lx-14,49,lx-25,42); g.closePath();
+    g.fillStyle=shadeMetal; g.fill(); g.strokeStyle='#29190f'; g.lineWidth=1.15; g.stroke();
+    // linha de brilho curvo na parte superior
+    g.strokeStyle='rgba(255,224,178,.62)'; g.lineWidth=.85; g.lineCap='round';
+    g.beginPath(); g.moveTo(lx-16,34); g.quadraticCurveTo(lx-8,26,lx+1,26); g.stroke();
+    g.strokeStyle='rgba(64,35,19,.58)'; g.lineWidth=.75; g.beginPath();
+    g.moveTo(lx-20,41); g.quadraticCurveTo(lx,47,lx+20,41); g.stroke();
+    // aro duplo e interior refletivo
+    g.beginPath(); g.ellipse(lx,43,25,5.2,0,0,Math.PI*2); g.fillStyle='#6f4327'; g.fill();
+    g.beginPath(); g.ellipse(lx,42.5,22.5,3.5,0,0,Math.PI*2); g.fillStyle='#f0bf7c'; g.fill();
+    g.beginPath(); g.ellipse(lx,42.2,17.2,2.35,0,0,Math.PI*2); g.fillStyle='#fff0ce'; g.fill();
+    // bulbo quente e brilho pontual
+    var bulb = g.createRadialGradient(lx,43,0,lx,43,13);
+    bulb.addColorStop(0,'rgba(255,249,220,.96)'); bulb.addColorStop(.22,'rgba(255,226,163,.72)'); bulb.addColorStop(1,'rgba(255,192,115,0)');
+    g.fillStyle=bulb; g.beginPath(); g.arc(lx,43,13,0,Math.PI*2); g.fill();
+    g.fillStyle='rgba(255,255,231,.92)'; g.beginPath(); g.ellipse(lx,42.4,4.4,1.2,0,0,Math.PI*2); g.fill();
+  });
+
+  // Rodapé da parede e piso de madeira envelhecida.
+  g.fillStyle = '#0b1711'; g.fillRect(0, 250, W, 6);
+  g.fillStyle = 'rgba(225,183,117,.18)'; g.fillRect(0, 250, W, 1);
+  var fl = g.createLinearGradient(0, FACE_END, 0, H);
+  fl.addColorStop(0, '#49301c'); fl.addColorStop(.42, '#2d1b10'); fl.addColorStop(1, '#130b06');
+  g.fillStyle = fl; g.fillRect(0, FACE_END, W, H - FACE_END);
+  g.strokeStyle = 'rgba(0,0,0,.38)'; g.lineWidth = 1;
+  for (var x = -40; x < W; x += 60) { g.beginPath(); g.moveTo(x, FACE_END); g.lineTo(x + 20, H); g.stroke(); }
+  g.strokeStyle = 'rgba(226,177,112,.11)';
+  for (var y = FACE_END + 18; y < H; y += 23) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  return c;
+}
+function buildCounter() {
+  var c = mk(W * SCALE, H * SCALE), g = c.getContext('2d');
+  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+  // Frente do balcão: madeira escura, painéis emoldurados e luz baixa.
+  var face = g.createLinearGradient(0, COUNTER_FRONT, 0, FACE_END);
+  face.addColorStop(0, '#93613a'); face.addColorStop(.2, '#714526'); face.addColorStop(1, '#29170d');
+  g.fillStyle = face; g.fillRect(0, COUNTER_FRONT, W, FACE_END - COUNTER_FRONT);
+  for (var x = 10; x < W; x += 96) {
+    rr(g, x, COUNTER_FRONT + 9, 82, 56, 4);
+    g.fillStyle = 'rgba(28,14,7,.34)'; g.fill();
+    g.lineWidth = 1.1; g.strokeStyle = 'rgba(236,194,134,.24)'; g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x + 7, COUNTER_FRONT + 16); g.lineTo(x + 7, FACE_END - 8); g.stroke();
+    g.fillStyle = 'rgba(230,185,126,.08)'; g.fillRect(x + 10, COUNTER_FRONT + 12, 76, 1);
+  }
+  g.fillStyle = 'rgba(0,0,0,.42)'; g.fillRect(0, FACE_END - 7, W, 7);
+  g.fillStyle = 'rgba(241,194,130,.22)'; g.fillRect(0, COUNTER_FRONT + 1, W, 1);
+
+  // Tampo com veio horizontal, brilho de verniz e quina de latão.
+  g.beginPath(); g.moveTo(12, COUNTER_BACK); g.lineTo(628, COUNTER_BACK); g.lineTo(W + 4, COUNTER_FRONT); g.lineTo(-4, COUNTER_FRONT); g.closePath();
+  var top = g.createLinearGradient(0, COUNTER_BACK, 0, COUNTER_FRONT);
+  top.addColorStop(0, '#d29a62'); top.addColorStop(.35, '#a66c3c'); top.addColorStop(1, '#70411f');
+  g.fillStyle = top; g.fill(); g.lineWidth = 1.4; g.strokeStyle = '#29170d'; g.stroke();
+  g.save(); g.globalAlpha = .25; g.strokeStyle = '#4d2b16'; g.lineWidth = .7;
+  for (var i = 0; i < 9; i++) { var y = COUNTER_BACK + 2 + i * 1.2; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(200, y - 1.1, 420, y + 1.1, W, y); g.stroke(); }
+  g.restore();
+  g.fillStyle = 'rgba(255,236,203,.38)'; g.fillRect(14, COUNTER_BACK + 1, 612, 1.1);
+  var rail = g.createLinearGradient(0, COUNTER_FRONT, 0, COUNTER_FRONT + 7);
+  rail.addColorStop(0, '#f6dda0'); rail.addColorStop(.4, '#ce9a4d'); rail.addColorStop(1, '#714519');
+  rr(g, -4, COUNTER_FRONT, W + 8, 7, 3); g.fillStyle = rail; g.fill(); g.lineWidth = 1; g.strokeStyle = '#35200e'; g.stroke();
+  // Plaquinha removida: frente do balcão mantida limpa, com madeira aparente.
+  return c;
+}
+function buildAtmosphere() {
+  var c = mk(W * SCALE, H * SCALE), g = c.getContext('2d');
+  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  // Vinheta cinematográfica muito sutil, preservando o foco no balcão.
+  var vignette = g.createRadialGradient(320, 165, 82, 320, 165, 390);
+  vignette.addColorStop(0, 'rgba(3,8,5,0)');
+  vignette.addColorStop(.62, 'rgba(3,8,5,.08)');
+  vignette.addColorStop(1, 'rgba(2,5,3,.48)');
+  g.fillStyle = vignette; g.fillRect(0, 0, W, H);
+  var floorGlow = g.createRadialGradient(320, 334, 8, 320, 334, 190);
+  floorGlow.addColorStop(0, 'rgba(238,168,91,.10)');
+  floorGlow.addColorStop(1, 'rgba(238,168,91,0)');
+  g.fillStyle = floorGlow; g.fillRect(110, 250, 420, 110);
+  var rnd = mulberry32(73);
+  for (var i = 0; i < 460; i++) {
+    var x = rnd() * W, y = rnd() * H;
+    g.fillStyle = rnd() > .52 ? 'rgba(255,234,195,.035)' : 'rgba(0,0,0,.045)';
+    g.fillRect(x, y, rnd() > .8 ? 1 : .55, rnd() > .8 ? 1 : .55);
+  }
+  return c;
+}
+
+var BG = buildBackground();
+var COUNTER = buildCounter();
+var ATMOSPHERE = buildAtmosphere();
+
+
 
   function boundsFor(vp) {
-    const left = vp ? Math.min(0, Math.floor(vp.offsetX)) : 0;
-    const top = vp ? Math.min(0, Math.floor(vp.offsetY)) : 0;
-    const right = vp ? Math.max(W, Math.ceil(vp.offsetX + vp.visW)) : W;
-    const bottom = vp ? Math.max(H, Math.ceil(vp.offsetY + vp.visH)) : H;
-    return { left, top, right, bottom, width: right - left, height: bottom - top };
+    var left = vp ? Math.min(0, Math.floor(vp.offsetX)) : 0;
+    var top = vp ? Math.min(0, Math.floor(vp.offsetY)) : 0;
+    var right = vp ? Math.max(W*SCALE, Math.ceil(vp.offsetX + vp.visW)) : W*SCALE;
+    var bottom = vp ? Math.max(H*SCALE, Math.ceil(vp.offsetY + vp.visH)) : H*SCALE;
+    return { left: left, top: top, right: right, bottom: bottom, width: right - left, height: bottom - top };
   }
 
-  function layoutMod() {
-    return (Boteco.scene && Boteco.scene.sceneryLayout) || null;
-  }
-
-  // Camada fina de garrafas: offscreen cacheado (2x) a partir dos slots do
-  // sceneryLayout (fonte única). O SVG de fundo mantém parede, prateleiras,
-  // luminárias e letreiro — as garrafas são desenhadas aqui por cima, na
-  // ordem parede -> prateleiras -> garrafas -> balcão -> copos -> personagens.
-  const bottleLayer = { canvas: null };
-  function bottleLayerCanvas() {
-    if (typeof document === 'undefined' || !document.createElement) return null;
-    if (bottleLayer.canvas) return bottleLayer.canvas;
-    const L = layoutMod();
-    if (!L) return null;
-    const SSR = 2;
-    const c = document.createElement('canvas');
-    c.width = W * SSR; c.height = H * SSR;
-    const g = c.getContext && c.getContext('2d');
-    if (!g) return null;
-    g.scale(SSR, SSR);
-    const drawBottle = rect => {
-      const def = L.bottleDef(rect.type);
-      const s = rect.scale;
-      g.save();
-      g.translate(rect.x, rect.shelfTopY);
-      g.scale(s, s);
-      g.fillStyle = rect.color;
-      g.beginPath();
-      if (rect.type === 'wine' || rect.type === 'tequila') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -62);
-        g.bezierCurveTo(def.maxX, -74, 27, -77, 27, -91); g.lineTo(27, def.minY + 5);
-        g.lineTo(13, def.minY + 5); g.lineTo(13, -91);
-        g.bezierCurveTo(13, -77, def.minX, -74, def.minX, -62); g.closePath();
-      } else if (rect.type === 'whiskey') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -52);
-        g.bezierCurveTo(def.maxX, -58, 32, -60, 32, -66); g.lineTo(32, def.minY + 5);
-        g.lineTo(8, def.minY + 5); g.lineTo(8, -66);
-        g.bezierCurveTo(8, -60, def.minX, -58, def.minX, -52); g.closePath();
-      } else if (rect.type === 'gin') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -66);
-        g.bezierCurveTo(def.maxX, -72, 31, -74, 31, -82); g.lineTo(31, def.minY + 5);
-        g.lineTo(9, def.minY + 5); g.lineTo(9, -82);
-        g.bezierCurveTo(9, -74, def.minX, -72, def.minX, -66); g.closePath();
-      } else if (rect.type === 'beer') {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0); g.lineTo(def.maxX, -58);
-        g.bezierCurveTo(def.maxX, -66, 28, -68, 28, -78); g.lineTo(28, def.minY + 5);
-        g.lineTo(12, def.minY + 5); g.lineTo(12, -78);
-        g.bezierCurveTo(12, -68, def.minX, -66, def.minX, -58); g.closePath();
-      } else {
-        g.moveTo(def.minX, 0); g.lineTo(def.maxX, 0);
-        g.bezierCurveTo(def.maxX, -34, 28, -44, 27, -58); g.lineTo(27, def.minY + 12);
-        g.lineTo(13, def.minY + 12); g.lineTo(13, -58);
-        g.bezierCurveTo(12, -44, def.minX, -34, def.minX, 0); g.closePath();
-      }
-      g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.18)';
-      g.fillRect(def.minX + 4, -52, 4, 48);
-      g.fillStyle = '#f3e2c2';
-      g.globalAlpha = 0.92;
-      g.fillRect(def.minX + 5, -54, Math.max(8, def.maxX - def.minX - 12), 20);
-      g.globalAlpha = 1;
-      g.restore();
-    };
-    [...L.topShelfBottles(), ...L.bottomShelfBottles()].forEach(drawBottle);
-    bottleLayer.canvas = c;
-    return c;
-  }
-
-  function drawBottleLayer(ctx, vp) {
-    const b = boundsFor(vp);
-    const c = bottleLayerCanvas();
-    if (c) {
-      ctx.drawImage(c, 0, 0, c.width, c.height, Math.min(0, b.left), Math.min(0, b.top), W, H);
-      return;
+  function drawBackground(ctx, w, h, vp) {
+    var b = boundsFor(vp);
+    if (BG) {
+      ctx.drawImage(BG, 0, 0);
+    } else {
+      ctx.fillStyle = '#183128'; ctx.fillRect(b.left, b.top, b.width, b.height);
     }
-    // Fallback sem DOM (testes): retângulos nos mesmos slots.
-    const L = layoutMod();
-    if (!L) return;
+  }
+
+  function drawCounter(ctx, layout) {
+    if (COUNTER) ctx.drawImage(COUNTER, 0, 0);
+  }
+
+  function drawCounterTop(ctx, layout) {
+    // balcão já está no canvas COUNTER (tampo+frente); no-op para não duplicar
+  }
+
+  function drawBottleLayer(ctx) {
+    // garrafas já estão no background; no-op
+  }
+
+  function drawAmbience(ctx, time) {
+    // atmosfera estática V15
+    if (ATMOSPHERE) ctx.drawImage(ATMOSPHERE, 0, 0);
+  }
+
+  function drawLighting(ctx, time) {
+    // luz quente sutil animada (complementa atmosfera)
+    var t = (time || 0) * 0.001;
+    var pulse = 0.5 + 0.5 * Math.sin(t * 0.7);
     ctx.save();
-    [...L.topShelfBottles(), ...L.bottomShelfBottles()].forEach(rect => {
-      ctx.fillStyle = rect.color;
-      ctx.fillRect(rect.left, rect.top, rect.width, rect.height);
-    });
-    ctx.restore();
-  }
-
-  function drawBackground(ctx, vp) {
-    const b = boundsFor(vp);
-    if (background.ready) {
-      // Preenche bordas (quando viewport mostra além da cena) com cor da parede.
-      ctx.fillStyle = '#0a1411';
-      ctx.fillRect(b.left, b.top, b.width, b.height);
-      ctx.drawImage(background.image, 0, 0, W, H);
-      drawSignText(ctx);
-      return true;
-    }
-
-    const wall = ctx.createLinearGradient(0, b.top, 0, b.bottom);
-    wall.addColorStop(0, '#163029');
-    wall.addColorStop(0.58, '#10241e');
-    wall.addColorStop(1, '#060c0a');
-    ctx.fillStyle = wall;
-    ctx.fillRect(b.left, b.top, b.width, b.height);
-
-    // Prateleiras do fallback nas MESMAS cotas do SVG/layout (238/374).
-    ctx.fillStyle = 'rgba(90, 53, 33, 0.55)';
-    ctx.fillRect(b.left, 238, b.width, 18);
-    ctx.fillRect(b.left, 374, b.width, 18);
-    ctx.fillRect(b.left, 430, b.width, 18);
-
-    ctx.fillStyle = 'rgba(255, 207, 139, 0.12)';
-    ctx.font = '700 34px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('BAR DO MATIAS', W / 2, 86);
-    ctx.textAlign = 'start';
-  }
-
-  function drawAmbience(ctx, canvas, time) {
-    const t = (time == null ? performance.now() : time) / 1000;
-
-    [330, 950].forEach((x, index) => {
-      const flicker = 0.9 + 0.1 * Math.sin(t * 5.1 + index * 2.2) * Math.sin(t * 1.7 + index);
-      const glow = ctx.createRadialGradient(x, 150, 4, x, 150, 220);
-      glow.addColorStop(0, `rgba(255, 214, 140, ${0.11 * flicker})`);
-      glow.addColorStop(0.5, `rgba(255, 175, 85, ${0.045 * flicker})`);
-      glow.addColorStop(1, 'rgba(255, 160, 70, 0)');
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - 230, 0, 460, 400);
-      ctx.globalCompositeOperation = 'source-over';
-    });
-
-    const neonOn = Math.sin(t * 11.7) > -0.9;
-    const neon = ctx.createRadialGradient(640, 76, 20, 640, 76, 220);
-    neon.addColorStop(0, `rgba(255, 208, 138, ${neonOn ? 0.1 : 0.025})`);
-    neon.addColorStop(1, 'rgba(255, 159, 67, 0)');
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = neon;
-    ctx.fillRect(400, 0, 480, 260);
-    ctx.globalCompositeOperation = 'source-over';
-
-    DUST.forEach(particle => {
-      const x = particle.x + Math.sin(t * 0.24 + particle.phase) * 16;
-      const y = particle.y + Math.cos(t * 0.17 + particle.phase) * 10;
-      const alpha = 0.05 + 0.04 * Math.sin(t * 1.1 + particle.phase);
-      ctx.fillStyle = `rgba(255, 226, 174, ${alpha})`;
-      ctx.beginPath();
-      ctx.arc(x, y, particle.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  }
-
-  // Só o topo da bancada (450-500), redesenhado após os clientes para
-  // ocluir quadril/coxas de quem está sentado ao balcão.
-  function drawCounterTop(ctx, vp) {
-    const b = boundsFor(vp);
-    const topY = 450;
-    const frontY = 500;
-    const top = ctx.createLinearGradient(0, topY, 0, frontY);
-    top.addColorStop(0, '#7c4a2c');
-    top.addColorStop(0.16, '#5a3521');
-    top.addColorStop(0.8, '#3a2114');
-    top.addColorStop(1, '#24130c');
-    ctx.fillStyle = top;
-    ctx.fillRect(b.left, topY, b.width, frontY - topY);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-    ctx.lineWidth = 1;
-    for (let x = Math.floor(b.left / 160) * 160 + 80; x < b.right; x += 160) {
-      ctx.beginPath();
-      ctx.moveTo(x, topY + 4);
-      ctx.lineTo(x, frontY);
-      ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255, 214, 150, 0.2)';
-    ctx.fillRect(b.left, topY, b.width, 3);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(b.left, frontY - 3, b.width, 3);
-  }
-
-  function drawCounter(ctx, vp) {
-    const b = boundsFor(vp);
-    const topY = 450;
-    const frontY = 500;
-    const floorY = 675;
-
-    const top = ctx.createLinearGradient(0, topY, 0, frontY);
-    top.addColorStop(0, '#7c4a2c');
-    top.addColorStop(0.16, '#5a3521');
-    top.addColorStop(0.8, '#3a2114');
-    top.addColorStop(1, '#24130c');
-    ctx.fillStyle = top;
-    ctx.fillRect(b.left, topY, b.width, frontY - topY);
-
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
-    ctx.lineWidth = 1;
-    for (let x = Math.floor(b.left / 160) * 160 + 80; x < b.right; x += 160) {
-      ctx.beginPath();
-      ctx.moveTo(x, topY + 4);
-      ctx.lineTo(x, frontY);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = 'rgba(255, 214, 150, 0.2)';
-    ctx.fillRect(b.left, topY, b.width, 3);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    ctx.fillRect(b.left, frontY - 3, b.width, 3);
-
-    const front = ctx.createLinearGradient(0, frontY, 0, floorY);
-    front.addColorStop(0, '#2e190f');
-    front.addColorStop(0.45, '#1e0e08');
-    front.addColorStop(1, '#140a06');
-    ctx.fillStyle = front;
-    ctx.fillRect(b.left, frontY, b.width, floorY - frontY);
-
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
-    ctx.lineWidth = 3;
-    for (let x = Math.floor(b.left / 170) * 170 + 120; x < b.right; x += 170) {
-      ctx.beginPath();
-      ctx.moveTo(x, frontY + 8);
-      ctx.lineTo(x, floorY);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(201, 138, 74, 0.08)';
-    ctx.lineWidth = 1.5;
-    for (let x = Math.floor(b.left / 170) * 170 + 128; x < b.right; x += 170) {
-      ctx.beginPath();
-      ctx.moveTo(x, frontY + 8);
-      ctx.lineTo(x, floorY);
-      ctx.stroke();
-    }
-
-    const rail = ctx.createLinearGradient(0, 516, 0, 526);
-    rail.addColorStop(0, '#e8c987');
-    rail.addColorStop(0.4, '#c99a4a');
-    rail.addColorStop(1, '#6b4a1c');
-    ctx.fillStyle = rail;
-    ctx.fillRect(b.left, 516, b.width, 7);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.fillRect(b.left, 523, b.width, 2);
-
-    // Chão do salão (lado dos clientes) — dá apoio visual ao elenco.
-    const floor = ctx.createLinearGradient(0, floorY, 0, b.bottom);
-    floor.addColorStop(0, '#3b2a1d');
-    floor.addColorStop(0.18, '#2a1c14');
-    floor.addColorStop(1, '#120c09');
-    ctx.fillStyle = floor;
-    ctx.fillRect(b.left, floorY, b.width, Math.max(0, b.bottom - floorY));
-
-    // Perspectiva simples das tábuas do piso.
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-    ctx.lineWidth = 1;
-    for (let x = Math.floor(b.left / 140) * 140; x < b.right; x += 140) {
-      ctx.beginPath();
-      ctx.moveTo(x, floorY);
-      ctx.lineTo(x + 18, b.bottom);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(255, 214, 150, 0.05)';
-    for (let y = floorY + 12; y < b.bottom; y += 18) {
-      ctx.beginPath();
-      ctx.moveTo(b.left, y);
-      ctx.lineTo(b.right, y);
-      ctx.stroke();
-    }
-
-    // Rodapé/sombra na base do balcão.
-    ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(b.left, floorY - 2, b.width, 5);
-    ctx.fillStyle = 'rgba(255,214,150,0.08)';
-    ctx.fillRect(b.left, floorY, b.width, 1);
-
-    // Itens do balcão removidos por hora (a pedido).
-    // drawBeerTap(ctx, 104, topY);
-    // drawStillLife(ctx, 1128, topY);
-    // drawNapkins(ctx, 300, topY);
-    // drawNapkins(ctx, 978, topY);
-    // drawBarmanGlass(ctx, 640, 474);
-  }
-
-  function drawBarmanGlass(ctx, x, baseY) {
-    ctx.save();
-    ctx.translate(x, baseY);
-
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 24, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e8d8bd';
-    roundRect(ctx, -22, -2, 44, 6, 2);
-    ctx.fill();
-    ctx.fillStyle = '#c9a24a';
-    roundRect(ctx, -22, -3, 44, 2, 1);
-    ctx.fill();
-
-    const glass = ctx.createLinearGradient(-14, 0, 14, 0);
-    glass.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
-    glass.addColorStop(0.5, 'rgba(255, 255, 255, 0.06)');
-    glass.addColorStop(1, 'rgba(255, 255, 255, 0.18)');
-    ctx.fillStyle = glass;
-    ctx.beginPath();
-    ctx.moveTo(-14, 0);
-    ctx.lineTo(-11, -52);
-    ctx.lineTo(11, -52);
-    ctx.lineTo(14, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(232, 163, 61, 0.92)';
-    ctx.beginPath();
-    ctx.moveTo(-12, -2);
-    ctx.lineTo(-9.5, -40);
-    ctx.lineTo(9.5, -40);
-    ctx.lineTo(12, -2);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#fff1cf';
-    ctx.beginPath();
-    ctx.ellipse(0, -41, 10.5, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-14, 0);
-    ctx.lineTo(-11, -52);
-    ctx.lineTo(11, -52);
-    ctx.lineTo(14, 0);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-7, -8);
-    ctx.lineTo(-5, -44);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  function drawBeerTap(ctx, x, baseY) {
-    ctx.save();
-    ctx.translate(x, baseY);
-
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-    roundRect(ctx, -30, -7, 60, 9, 4);
-    ctx.fill();
-    ctx.fillStyle = '#c99a4a';
-    roundRect(ctx, -26, -9, 52, 5, 2);
-    ctx.fill();
-
-    const tower = ctx.createLinearGradient(-13, 0, 13, 0);
-    tower.addColorStop(0, '#6b4a1c');
-    tower.addColorStop(0.28, '#e8c987');
-    tower.addColorStop(0.55, '#c99a4a');
-    tower.addColorStop(1, '#5c3f16');
-    ctx.fillStyle = tower;
-    roundRect(ctx, -12, -92, 24, 86, 9);
-    ctx.fill();
-
-    ctx.fillStyle = '#f4d99a';
-    ctx.beginPath();
-    ctx.ellipse(0, -93, 14, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = tower;
-    roundRect(ctx, -3, -58, 24, 9, 4);
-    ctx.fill();
-    ctx.fillStyle = '#2a160d';
-    roundRect(ctx, 18, -57, 6, 7, 2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#3a2114';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, -94);
-    ctx.lineTo(0, -120);
-    ctx.stroke();
-    ctx.fillStyle = '#e8c987';
-    ctx.beginPath();
-    ctx.arc(0, -122, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  function drawStillLife(ctx, x, baseY) {
-    ctx.save();
-    ctx.translate(x, baseY);
-
-    // Copo de chope
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.beginPath();
-    ctx.moveTo(-34, 0);
-    ctx.lineTo(-28, -54);
-    ctx.lineTo(8, -54);
-    ctx.lineTo(14, 0);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(232, 163, 61, 0.9)';
-    ctx.beginPath();
-    ctx.moveTo(-30, -3);
-    ctx.lineTo(-25, -42);
-    ctx.lineTo(5, -42);
-    ctx.lineTo(10, -3);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#fff1cf';
-    ctx.beginPath();
-    ctx.ellipse(-10, -43, 16, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-34, 0);
-    ctx.lineTo(-28, -54);
-    ctx.lineTo(8, -54);
-    ctx.lineTo(14, 0);
-    ctx.stroke();
-
-    // Garrafa
-    ctx.fillStyle = '#2f5d3a';
-    ctx.beginPath();
-    ctx.moveTo(30, 0);
-    ctx.lineTo(30, -52);
-    ctx.bezierCurveTo(30, -60, 36, -62, 36, -70);
-    ctx.lineTo(36, -92);
-    ctx.lineTo(46, -92);
-    ctx.lineTo(46, -70);
-    ctx.bezierCurveTo(46, -62, 52, -60, 52, -52);
-    ctx.lineTo(52, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.fillRect(34, -48, 4, 42);
-    ctx.fillStyle = '#f3e2c2';
-    ctx.fillRect(34, -46, 14, 18);
-    ctx.fillStyle = '#c9a24a';
-    ctx.fillRect(35, -95, 12, 5);
-
-    ctx.restore();
-  }
-
-  function drawNapkins(ctx, x, baseY) {
-    ctx.save();
-    ctx.translate(x, baseY);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.beginPath();
-    ctx.ellipse(0, 2, 26, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e8d8bd';
-    roundRect(ctx, -22, -8, 44, 8, 3);
-    ctx.fill();
-    ctx.fillStyle = '#c9a24a';
-    roundRect(ctx, -22, -10, 44, 4, 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawLighting(ctx, vp) {
-    const b = boundsFor(vp);
-    const warm = ctx.createRadialGradient(W / 2, 230, 40, W / 2, 230, 720);
-    warm.addColorStop(0, 'rgba(255, 179, 71, 0.08)');
-    warm.addColorStop(0.55, 'rgba(255, 159, 67, 0.025)');
-    warm.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = warm;
-    ctx.fillRect(b.left, b.top, b.width, b.height);
-
-    [330, 950].forEach(x => {
-      const pool = ctx.createRadialGradient(x, 470, 8, x, 470, 210);
-      pool.addColorStop(0, 'rgba(255, 207, 139, 0.1)');
-      pool.addColorStop(1, 'rgba(255, 159, 67, 0)');
-      ctx.fillStyle = pool;
-      ctx.fillRect(x - 220, 360, 440, 260);
-    });
-    ctx.globalCompositeOperation = 'source-over';
-
-    const vignette = ctx.createRadialGradient(W / 2, 320, 240, W / 2, 320, 820);
-    vignette.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vignette.addColorStop(0.62, 'rgba(0, 0, 0, 0.16)');
-    vignette.addColorStop(1, 'rgba(0, 0, 0, 0.58)');
-    ctx.fillStyle = vignette;
-    ctx.fillRect(b.left, b.top, b.width, b.height);
-
-    const topShade = ctx.createLinearGradient(0, b.top, 0, 90);
-    topShade.addColorStop(0, 'rgba(0, 0, 0, 0.32)');
-    topShade.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = topShade;
-    ctx.fillRect(b.left, b.top, b.width, Math.max(0, 90 - b.top));
-  }
-
-  // Banco ALTO de bar, no chão: assento em `seatY`, pés no piso em `floorY`
-  // (coordenadas de design da cena). Pernas longas em madeira com aro de
-  // latão para os pés — desenhado atrás do cliente sentado.
-  function drawStool(ctx, x, seatY, floorY, scale) {
-    const s = scale || 1;
-    const h = Math.max(40, floorY - seatY);
-    ctx.save();
-    ctx.translate(x, seatY);
-    ctx.scale(s, s);
-    const legLen = h / s;
-    // sombra de contato: projetada sob o assento (sobre a frente do balcao) + no piso
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath(); ctx.ellipse(0, 10, 62, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.beginPath(); ctx.ellipse(0, legLen, 56, 9, 0, 0, Math.PI * 2); ctx.fill();
-    // pernas traseiras (mais escuras)
-    ctx.strokeStyle = '#4a2e1a';
-    ctx.lineWidth = 6;
-    ctx.lineCap = 'round';
-    [[-22, 4, -30, legLen], [22, 4, 30, legLen]].forEach(([x1, y1, x2, y2]) => {
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    });
-    // aro de apoio dos pés (latão)
-    ctx.strokeStyle = '#8a643f';
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.ellipse(0, legLen * 0.72, 46, 8, 0, 0, Math.PI * 2); ctx.stroke();
-    // pernas dianteiras
-    ctx.strokeStyle = '#5a3a22';
-    ctx.lineWidth = 7;
-    [[-40, 2, -50, legLen], [40, 2, 50, legLen]].forEach(([x1, y1, x2, y2]) => {
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    });
-    // assento (topo do banco em seatY)
-    const seat = ctx.createLinearGradient(0, -14, 0, 10);
-    seat.addColorStop(0, '#8a5a35');
-    seat.addColorStop(1, '#4a2e1a');
-    ctx.fillStyle = seat;
-    ctx.beginPath(); ctx.ellipse(0, 0, 54, 12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,207,139,0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#6b4328';
-    ctx.beginPath(); ctx.ellipse(0, -3, 48, 9, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
-
-  // Copo sobre o balcao em frente ao cliente (camada simples, apos o cliente).
-  function drawCounterGlass(ctx, x, baseY) {
-    ctx.save(); ctx.translate(x, baseY || 498);
-    ctx.fillStyle = 'rgba(0,0,0,0.30)';
-    ctx.beginPath(); ctx.ellipse(0, 2, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
-    const g = ctx.createLinearGradient(-10, 0, 10, 0);
-    g.addColorStop(0, 'rgba(255,255,255,0.28)'); g.addColorStop(0.5, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(255,255,255,0.20)');
+    ctx.globalAlpha = 0.04 + pulse * 0.03;
+    var g = ctx.createRadialGradient(640, 290, 40, 640, 290, 520);
+    g.addColorStop(0, 'rgba(255,200,120,0.35)');
+    g.addColorStop(1, 'rgba(255,160,80,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(232,163,61,0.92)';
-    ctx.beginPath(); ctx.moveTo(-7.5, -2); ctx.lineTo(-6, -27); ctx.lineTo(6, -27); ctx.lineTo(7.5, -2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff1cf';
-    ctx.beginPath(); ctx.ellipse(0, -28, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-7, -34); ctx.lineTo(7, -34); ctx.lineTo(9, 0); ctx.stroke();
+    ctx.fillRect(0, 0, W*SCALE, H*SCALE);
     ctx.restore();
   }
 
+  function drawStool(ctx, x, y, scale) {
+    // V15 stool: desenhado em coords 640-space, posição fixa vertical, x do assento.
+    // x vem em 1280-space. y/scale usados para leve ajuste.
+    var sx = x / 2;
+    ctx.save();
+    ctx.scale(SCALE, SCALE); // 640 -> 1280
+    // base e haste cromada
+    ctx.fillStyle = '#3a3a3a';
+    ctx.beginPath(); ctx.ellipse(sx, 335, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
+    var pole = ctx.createLinearGradient(sx - 2, 0, sx + 2, 0);
+    pole.addColorStop(0, '#6b6b6b'); pole.addColorStop(0.5, '#e6e6e6'); pole.addColorStop(1, '#5a5a5a');
+    ctx.fillStyle = pole; ctx.fillRect(sx - 1.5, 294, 3, 40);
+    // apoio para os pés
+    ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(sx, 316, 11, 2.6, 0, 0, Math.PI * 2); ctx.stroke();
+    // assento de couro
+    var leather = ctx.createLinearGradient(sx - 14, 0, sx + 14, 0);
+    leather.addColorStop(0, '#6a1f1a'); leather.addColorStop(0.5, '#b8463a'); leather.addColorStop(1, '#6a1f1a');
+    ctx.fillStyle = leather;
+    ctx.beginPath(); ctx.ellipse(sx, 290, 14, 5.2, 0, 0, Math.PI); ctx.lineTo(sx - 14, 286); ctx.ellipse(sx, 286, 14, 5.2, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = leather;
+    ctx.beginPath(); ctx.ellipse(sx, 286, 14, 5.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,220,180,.25)';
+    ctx.beginPath(); ctx.ellipse(sx - 3, 284.5, 5, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCounterGlass(ctx, slot, style) {
+    if (!slot) return;
+    // copo simples no tampo (V15 drawGlassAt é para mão; aqui tampo)
+    var x = slot.x;
+    var y = (slot.y != null ? slot.y : 498);
+    ctx.save();
+    ctx.fillStyle = 'rgba(220,240,236,0.25)';
+    ctx.strokeStyle = '#4a2b14';
+    ctx.lineWidth = 1;
+    var w0 = 5, w1 = 6.5, h = 20;
+    ctx.beginPath(); ctx.moveTo(x - w0, y); ctx.lineTo(x - w1, y - h); ctx.lineTo(x + w1, y - h); ctx.lineTo(x + w0, y); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = (style && style.liquid) || 'rgba(200,150,60,0.55)';
+    ctx.fillRect(x - w1 + 1, y - h * 0.7, (w1 - 1) * 2, h * 0.7 - 1);
+    ctx.restore();
+  }
+
+  // Exports
   Boteco.scene = Boteco.scene || {};
-  Boteco.scene.scenery = { drawBackground, drawAmbience, drawCounter, drawCounterTop, drawBottleLayer, drawLighting, drawStool, drawCounterGlass };
+  Boteco.scene.scenery = {
+    drawBackground: drawBackground,
+    drawAmbience: drawAmbience,
+    drawCounter: drawCounter,
+    drawCounterTop: drawCounterTop,
+    drawBottleLayer: drawBottleLayer,
+    drawLighting: drawLighting,
+    drawStool: drawStool,
+    drawCounterGlass: drawCounterGlass
+  };
 })(window.Boteco = window.Boteco || {});

@@ -201,6 +201,7 @@
     const shirtColor = C.SHIRT_COLORS.includes(a.shirtColor) ? a.shirtColor : defaultShirtColor(idStr);
     const pantsList = C.PANTS_COLORS || [];
     const pantsColor = pantsList.includes(a.pantsColor) ? a.pantsColor : defaultPantsColor(idStr);
+    const mustache = a.mustache === true || a.mustache === 'sim' ? 'sim' : 'nao';
     return {
       id: idStr,
       name: typeof a.name === 'string' ? a.name.slice(0, C.LIMITS.MAX_NAME_LENGTH) : 'Cliente',
@@ -209,7 +210,7 @@
       hairStyle: C.HAIR_STYLES.includes(a.hairStyle) ? a.hairStyle : 'auto',
       hairColor,
       beard: C.BEARD_TYPES.includes(a.beard) ? a.beard : 'none',
-      mustache: a.mustache === 'sim' ? 'sim' : 'nao',
+      mustache,
       glasses: C.GLASSES_TYPES.includes(a.glasses) ? a.glasses : 'none',
       shirtColor,
       pantsColor,

@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="description" content="Um boteco virtual com personagens personalizáveis, skills e conversas com IA no Ollama local.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1512">
+  <meta name="theme-color" content="#0b100e">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' http://127.0.0.1:11434 http://localhost:11434; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <title>Bar do Matias</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1512'/%3E%3Cpath d='M17 22h24v26a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z' fill='%23ffd08a'/%3E%3Cpath d='M41 27h5a6 6 0 0 1 0 12h-5' fill='none' stroke='%23ffd08a' stroke-width='4'/%3E%3Cpath d='M15 18h28' stroke='%23fff6e9' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1512'/%3E%3Cpath d='M17 22h24v26a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z' fill='%23e2b36f'/%3E%3Cpath d='M41 27h5a6 6 0 0 1 0 12h-5' fill='none' stroke='%23e2b36f' stroke-width='4'/%3E%3Cpath d='M15 18h28' stroke='%23f4ead6' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="assets/scene/bar-back.svg">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/game.css">
@@ -31,29 +31,21 @@ LOBBY / TELA INICIAL
 
   <header class="lobby-bar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="34" height="34" fill="none">
-          <circle cx="24" cy="24" r="22" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5"/>
-          <path d="M13 15h18v15a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z" fill="currentColor"/>
-          <path d="M31 19h3.5a4.5 4.5 0 0 1 0 9H31" stroke="currentColor" stroke-width="2.5"/>
-          <path d="M11 12h22" stroke="#fff6e9" stroke-width="3.5" stroke-linecap="round"/>
-          <path d="M18 8.5c0-1.5 1-2.5 2-3.5M24 8.5c0-1.5 1-2.5 2-3.5" stroke="#ffcf8b" stroke-width="1.6" stroke-linecap="round" stroke-opacity=".8"/>
-        </svg>
-      </span>
+      <span class="brand-mark" aria-hidden="true">M</span>
       <span class="brand-word">
-        <span class="brand-name">Bar do Matias</span>
-        <span class="brand-tag">boteco virtual · desde 1987</span>
+        <span class="brand-kicker">Boteco virtual · desde 1987</span>
+        <span class="brand-name">Bar do <em>Matias</em></span>
       </span>
     </div>
     <div class="lobby-bar-actions">
-      <span class="status-chip"><span class="status-dot"></span> Ollama local · sem chaves remotas</span>
+      <span class="status-chip"><span class="status-dot"></span> O balcão está aberto</span>
       <button type="button" class="btn btn-ghost" id="btn-open-editor-top">Ajustar o bar</button>
     </div>
   </header>
 
   <main class="lobby-main">
     <section class="lobby-hero" aria-labelledby="lobby-title">
-      <p class="eyebrow"><span class="eyebrow-rule"></span> Conversa com IA · sem backend</p>
+      <p class="eyebrow"><span class="eyebrow-rule"></span> 01 / Experiência interativa · Salão principal</p>
       <h1 class="lobby-title" id="lobby-title">O simulador<br><em>oficial</em> da saideira.</h1>
       <p class="lobby-lead">Escolha quem senta no balcão, defina o jeito de cada um e abra o bar. O Matias serve, puxa papo e mantém a noite andando — direto no seu navegador.</p>
 
@@ -75,8 +67,9 @@ LOBBY / TELA INICIAL
     <aside class="house-card" aria-labelledby="house-title">
       <div class="house-card-head">
         <div>
-          <p class="house-kicker">A mesa de hoje</p>
+          <p class="house-kicker eyebrow"><span class="eyebrow-rule"></span> 02 / Quem chegou</p>
           <p class="house-title" id="house-title"><span id="lobby-client-count">0</span> clientes + Matias</p>
+          <p class="house-subtitle">Gente no balcão</p>
         </div>
         <span class="house-badge" id="lobby-readiness">Pronto</span>
       </div>
@@ -97,17 +90,17 @@ LOBBY / TELA INICIAL
 
   <section class="lobby-steps" aria-label="Como funciona">
     <article class="step-card">
-      <span class="step-number">01</span>
+      <span class="step-number">01 / Elenco</span>
       <h2>Monte o elenco</h2>
       <p>Dê nome, rosto e assuntos para até quatro clientes. O Matias já está atrás do balcão.</p>
     </article>
     <article class="step-card">
-      <span class="step-number">02</span>
-      <h2>Ollama local</h2>
+      <span class="step-number">02 / Ollama</span>
+      <h2>Conexão local</h2>
       <p>Somente Ollama local: nenhuma chave remota é usada. Os modelos instalados vêm de <code>http://127.0.0.1:11434/api/tags</code>.</p>
     </article>
     <article class="step-card">
-      <span class="step-number">03</span>
+      <span class="step-number">03 / Conversa</span>
       <h2>Puxe a cadeira</h2>
       <p>Converse com todos, peça uma rodada e deixe o papo espontâneo acontecer. O bar faz o resto.</p>
     </article>
@@ -144,7 +137,8 @@ LOBBY / TELA INICIAL
         <section class="editor-section" role="tabpanel" id="panel-cast" aria-labelledby="tab-cast">
           <div class="panel-intro">
             <div>
-              <h3>Quem senta no balcão</h3>
+              <p class="eyebrow"><span class="eyebrow-rule"></span> 01 / Quem chegou</p>
+              <h3>Gente no balcão</h3>
               <p>O Matias é fixo. Os clientes são seus: até quatro pessoas com histórias diferentes.</p>
             </div>
           </div>
@@ -174,10 +168,11 @@ LOBBY / TELA INICIAL
 
           <div class="cast-section-head">
             <div>
+              <p class="eyebrow"><span class="eyebrow-rule"></span> Elenco da noite</p>
               <h3>Clientes</h3>
               <p class="muted">Cada cliente tem nome, aparência, modelo e assuntos próprios.</p>
             </div>
-            <span class="pill"><span id="client-count">0</span> / 4</span>
+            <span class="pill count-pill"><span id="client-count">0</span> / 4 pessoas</span>
           </div>
           <div id="clients-container" class="clients-grid"></div>
           <button type="button" id="btn-add-client" class="btn btn-secondary btn-block">+ Adicionar cliente</button>
@@ -342,20 +337,34 @@ TELA DO JOGO / CONVERSA
 ========================================= -->
 <div id="game-screen">
   <div id="game-view">
-    <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa." tabindex="0"></canvas>
-    <p id="scene-status" class="sr-only" role="status" aria-live="polite"></p>
-    <div class="scene-chip" aria-hidden="true"><span class="live-dot"></span> Ao vivo no balcão</div>
+    <div class="stage-topline" aria-hidden="true">
+      <span class="stage-label">Experiência interativa · Salão principal</span>
+      <span class="stage-code">Cena 01 / Boteco brasileiro</span>
+    </div>
+    <div class="stage-frame">
+      <canvas id="game-canvas" width="1280" height="720" role="img" aria-label="Salão do bar com Matias, o barman, e os clientes; as falas também aparecem no registro de conversa." tabindex="0"></canvas>
+      <p id="scene-status" class="sr-only" role="status" aria-live="polite"></p>
+      <div class="scene-chip" aria-hidden="true"><span class="live-dot"></span> Ao vivo no balcão</div>
+    </div>
+    <div class="stage-footline" aria-hidden="true">
+      <span><strong>Uma boa conversa sempre começa no balcão.</strong></span>
+      <span class="foot-right">Made with boa prosa</span>
+    </div>
   </div>
 
   <div id="chat-splitter" class="chat-splitter" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel de conversa" tabindex="0"></div>
 
   <aside id="chat-interface" aria-label="Conversa do bar">
     <div class="chat-header">
-      <div class="chat-heading">
-        <p class="chat-kicker">Balcão aberto</p>
-        <span class="chat-title">Conversa</span>
+      <div class="chat-brand-row">
+        <div class="chat-brand-mark" aria-hidden="true">M</div>
+        <div class="chat-heading">
+          <p class="chat-kicker">O balcão está aberto</p>
+          <span class="chat-title">Bar do <em>Matias</em></span>
+        </div>
       </div>
       <div class="chat-header-actions">
+        <span class="open-pill" aria-hidden="true">Cena ao vivo</span>
         <button type="button" id="btn-toggle-chat" class="chat-toggle" aria-expanded="true" aria-controls="chat-panel-body">Recolher</button>
         <button type="button" id="btn-back-config" class="btn btn-ghost btn-sm">Voltar ao lobby</button>
       </div>
@@ -363,6 +372,12 @@ TELA DO JOGO / CONVERSA
 
     <div id="chat-panel-body">
       <div class="chat-controls">
+        <div class="chat-section-heading">
+          <div>
+            <span class="eyebrow"><span class="eyebrow-rule"></span> 03 / Puxe assunto</span>
+            <strong class="chat-section-title">Conversa do balcão</strong>
+          </div>
+        </div>
         <div class="chat-actions">
           <label class="auto-toggle" title="Frequentadores conversam entre si sem parar. A IA decide quem fala, quando mudar de assunto e o que dizer. Usa o Ollama local; desligue quando quiser.">
             <input type="checkbox" id="auto-toggle" aria-describedby="auto-count auto-help">
@@ -379,9 +394,10 @@ TELA DO JOGO / CONVERSA
       <p id="chat-status" class="sr-only" role="status" aria-live="polite"></p>
 
       <div class="chat-input-area">
-        <textarea id="chat-input" aria-label="Mensagem para o bar" placeholder="Digite sua mensagem… Ex: @Matias, me desce uma gelada!"></textarea>
-        <button type="button" id="btn-send" aria-label="Enviar mensagem" aria-busy="false">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+        <textarea id="chat-input" aria-label="Mensagem para o bar" placeholder="Escreva algo para a mesa… Ex: @Matias, me desce uma gelada!"></textarea>
+        <button type="button" id="btn-send" class="btn-send" aria-label="Enviar mensagem" aria-busy="false">
+          <span class="btn-send-label">Enviar</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
             <path d="M3.4 20.4 21 12 3.4 3.6l0 6.6 11.6 1.8L3.4 13.8z" fill="currentColor"></path>
           </svg>
         </button>

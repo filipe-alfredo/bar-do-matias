@@ -101,10 +101,8 @@
         ? depthLayout.barmanLayoutFor(n, fitScale)
         : null;
       barman.x = DESIGN_W / 2;
-      barman.scale = barmanLayout ? barmanLayout.scale
-        : Math.round(clientTypicalScale * BARMAN_RATIO * 100) / 100;
-      barman.y = barmanLayout ? barmanLayout.y : (BARMAN_HEM_TARGET_Y - BARMAN_HEM_LOCAL_Y * barman.scale);
-      // Hem local fixo: termina dentro do tampo, sem depender do viewport.
+      barman.scale = 1; // V15 MATIAS_SCALE
+      barman.y = 520; // V15 MATIAS_ANCHOR*2 (standing behind counter)
       barman.bodyBottom = BARMAN_HEM_LOCAL_Y;
       barman.bubbleLift = 0;
     }
@@ -115,7 +113,7 @@
       c.x = start + index * spacing;
       // Ancora canonica: sola local 538 no piso de design 675; assento local 316.
       c.scale = Math.max(0.58, Math.min(SCALE_BY_N[Math.min(n, 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
-      c.y = 675 - 538 * c.scale;
+      c.y = 672 - 104 * c.scale; // V15: seat anchor, sole +104, floor 672
       // Com muita gente, alterna a altura das bolhas para não empilhar.
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);

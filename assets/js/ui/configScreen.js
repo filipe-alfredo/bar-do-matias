@@ -347,6 +347,20 @@
     }).join('');
   }
 
+  function swatchesHTML(field, index, values, current, labels, autoValue) {
+    const items = [];
+    if (autoValue) {
+      const selected = current === autoValue ? ' is-selected' : '';
+      items.push(`<button type="button" class="swatch swatch-auto${selected}" data-swatch-field="${escapeValue(field)}" data-swatch-value="${escapeValue(autoValue)}" data-index="${index}" aria-label="Automático" aria-pressed="${current === autoValue ? 'true' : 'false'}" title="Automático">A</button>`);
+    }
+    (Array.isArray(values) ? values : []).forEach((value, i) => {
+      const selected = current === value ? ' is-selected' : '';
+      const label = (labels && labels[i]) || value;
+      items.push(`<button type="button" class="swatch${selected}" data-swatch-field="${escapeValue(field)}" data-swatch-value="${escapeValue(value)}" data-index="${index}" data-swatch="${escapeValue(value)}" aria-label="${escapeValue(label)}" aria-pressed="${current === value ? 'true' : 'false'}" title="${escapeValue(label)}"></button>`);
+    });
+    return `<div class="swatch-group" role="group" aria-label="${escapeValue(field)}">${items.join('')}</div>`;
+  }
+
   function clientModelOptions(provider, model) {
     const models = installedOllamaModels();
     const currentModel = provider === OLLAMA_PROVIDER && typeof model === 'string' ? model : '';
@@ -386,15 +400,25 @@
       const skillTags = Array.isArray(agent.skills)
         ? agent.skills.map(s => `<span class="tag">${escapeValue(s)}<button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escapeValue(s)}" aria-label="Remover assunto ${escapeValue(s)}">×</button></span>`).join('')
         : '';
+      const skillSummary = (Array.isArray(agent.skills) && agent.skills.length)
+        ? agent.skills.slice(0, 2).join(' · ')
+        : 'Sem assuntos ainda';
+      const modelLabel = (agent.provider === OLLAMA_PROVIDER && agent.model) ? shortModelName(agent.model) : 'Modelo pendente';
+      const hairNamedValues = Object.keys(C.HAIR_NAMED || {});
+      const hairNamedLabels = hairNamedValues.map(v => (C.HAIR_NAMED || {})[v]);
+      const skinLabels = C.SKIN_LABELS || [];
+      const mustacheChecked = agent.mustache === 'sim' ? 'checked' : '';
       return `<article class="client-card" data-client-index="${index}">
         <div class="client-card-head">
           <span class="avatar" data-client-avatar="${index}" aria-hidden="true">${avatarSVG(agent)}</span>
           <div class="client-card-id">
-            <p class="cast-role">Cliente ${index + 1}</p>
+            <p class="cast-role">Cliente do balcão</p>
             <input class="client-name-input" type="text" id="${baseId}-name" maxlength="${C.LIMITS.MAX_NAME_LENGTH}" value="${escapeValue(agent.name || '')}" data-field="name" data-index="${index}" aria-label="Nome do cliente ${index + 1}" autocomplete="off">
+            <p class="cast-meta client-meta">${escapeValue(skillSummary)} · ${escapeValue(modelLabel)}</p>
           </div>
-          <button type="button" class="client-duplicate" data-action="duplicate-client" data-index="${index}" aria-label="Duplicar ${escapeValue(agent.name || 'cliente')}">⧉</button>
-          <button type="button" class="client-remove" data-action="remove-client" data-index="${index}" aria-label="Remover ${escapeValue(agent.name || 'cliente')}">×</button>
+          <button type="button" class="btn btn-ghost btn-small client-edit-toggle" data-action="toggle-edit" data-index="${index}" aria-expanded="false" aria-controls="${baseId}-appearance">Editar</button>
+          <button type="button" class="client-duplicate" data-action="duplicate-client" data-index="${index}" aria-label="Duplicar ${escapeValue(agent.name || 'cliente')}" title="Duplicar">⧉</button>
+          <button type="button" class="client-remove" data-action="remove-client" data-index="${index}" aria-label="Remover ${escapeValue(agent.name || 'cliente')}" title="Remover">×</button>
         </div>
 
         <div class="client-fields">
@@ -407,10 +431,8 @@
             </select>
           </div>
           <div class="field">
-            <label for="${baseId}-skin">Tom de pele</label>
-            <select id="${baseId}-skin" data-field="skinColor" data-index="${index}">
-              ${(C.SKIN_TONES || []).map((tone, toneIndex) => `<option value="${escapeValue(tone)}" ${agent.skinColor === tone ? 'selected' : ''}>${escapeValue((C.SKIN_LABELS && C.SKIN_LABELS[toneIndex]) || '')}</option>`).join('')}
-            </select>
+            <span class="field-label" id="${baseId}-skin-label">Tom de pele</span>
+            ${swatchesHTML('skinColor', index, C.SKIN_TONES || [], agent.skinColor, skinLabels)}
           </div>
           <div class="field field-wide">
             <label for="${baseId}-model">Modelo Ollama</label>
@@ -421,28 +443,35 @@
           </div>
         </div>
 
-        <details class="appearance">
+        <details class="appearance" id="${baseId}-appearance">
           <summary>Aparência de ${escapeValue(agent.name || 'cliente')}</summary>
           <div class="appearance-body">
             <div class="field">
-              <label for="${baseId}-hair">Cabelo</label>
+              <label for="${baseId}-hair">Estilo de cabelo</label>
               <select id="${baseId}-hair" data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select>
             </div>
             <div class="field">
-              <label for="${baseId}-hair-color">Cor do cabelo</label>
-              <select id="${baseId}-hair-color" data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select>
+              <span class="field-label" id="${baseId}-hair-color-label">Cor do cabelo</span>
+              ${swatchesHTML('hairColor', index, hairNamedValues, agent.hairColor || 'auto', hairNamedLabels, 'auto')}
             </div>
             <div class="field">
               <label for="${baseId}-beard">Barba</label>
               <select id="${baseId}-beard" data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select>
             </div>
             <div class="field">
-              <label for="${baseId}-mustache">Bigode</label>
-              <select id="${baseId}-mustache" data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select>
+              <span class="field-label">Bigode</span>
+              <label class="toggle-check" for="${baseId}-mustache">
+                <input type="checkbox" id="${baseId}-mustache" data-field="mustache" data-index="${index}" ${mustacheChecked}>
+                <span>Usar bigode</span>
+              </label>
             </div>
             <div class="field">
-              <label for="${baseId}-shirt">Camisa</label>
-              <select id="${baseId}-shirt" data-field="shirtColor" data-index="${index}">${(C.SHIRT_COLORS || []).map(c => `<option value="${escapeValue(c)}" ${agent.shirtColor === c ? 'selected' : ''}>${escapeValue(c)}</option>`).join('')}</select>
+              <span class="field-label" id="${baseId}-shirt-label">Camisa</span>
+              ${swatchesHTML('shirtColor', index, C.SHIRT_COLORS || [], agent.shirtColor, C.SHIRT_COLORS || [])}
+            </div>
+            <div class="field">
+              <span class="field-label" id="${baseId}-pants-label">Calça</span>
+              ${swatchesHTML('pantsColor', index, C.PANTS_COLORS || [], agent.pantsColor, C.PANTS_COLORS || [])}
             </div>
             <div class="field field-wide">
               <label for="${baseId}-glasses">Óculos</label>
@@ -948,6 +977,36 @@
         if (dupBtn) { duplicateClient(Number(dupBtn.dataset.index)); return; }
         const applyBtn = event.target.closest('[data-action="apply-model-all"]');
         if (applyBtn) { applyModelToAll(Number(applyBtn.dataset.index)); return; }
+        const toggleEdit = event.target.closest('[data-action="toggle-edit"]');
+        if (toggleEdit) {
+          const idx = Number(toggleEdit.dataset.index);
+          const details = container.querySelector('#client-' + idx + '-appearance');
+          if (details) {
+            details.open = !details.open;
+            toggleEdit.textContent = details.open ? 'Fechar' : 'Editar';
+            toggleEdit.setAttribute('aria-expanded', details.open ? 'true' : 'false');
+          }
+          return;
+        }
+        const swatch = event.target.closest('[data-swatch-field]');
+        if (swatch) {
+          const idx = Number(swatch.dataset.index);
+          const field = swatch.dataset.swatchField;
+          const value = swatch.dataset.swatchValue;
+          if (Number.isFinite(idx) && field) {
+            updateClient(idx, field, value);
+            // atualiza seleção visual dos swatches no mesmo grupo
+            const group = swatch.closest('.swatch-group');
+            if (group) {
+              group.querySelectorAll('[data-swatch-field]').forEach(btn => {
+                const on = btn === swatch;
+                btn.classList.toggle('is-selected', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+              });
+            }
+          }
+          return;
+        }
         const removeButton = event.target.closest('[data-action="remove-client"]');
         if (removeButton) {
           if (removeButton.dataset.armed !== 'true') {
@@ -972,9 +1031,13 @@
         const index = Number(idx);
         if (field === 'model') {
           updateClientModel(index, event.target.value);
-        } else {
-          updateClient(index, field, event.target.value);
+          return;
         }
+        if (field === 'mustache') {
+          updateClient(index, field, event.target.checked ? 'sim' : 'nao');
+          return;
+        }
+        updateClient(index, field, event.target.value);
       });
       container.addEventListener('input', (event) => {
         const field = event.target.dataset.field;
@@ -991,6 +1054,16 @@
           input.value = '';
         }
       });
+      container.addEventListener('toggle', (event) => {
+        const details = event.target;
+        if (!details || !details.classList || !details.classList.contains('appearance')) return;
+        const card = details.closest('[data-client-index]');
+        const btn = card && card.querySelector('[data-action="toggle-edit"]');
+        if (btn) {
+          btn.textContent = details.open ? 'Fechar' : 'Editar';
+          btn.setAttribute('aria-expanded', details.open ? 'true' : 'false');
+        }
+      }, true);
     }
 
     if (barmanSkills) {
