@@ -417,7 +417,14 @@ var ATMOSPHERE = buildAtmosphere();
   }
 
   function drawBackground(ctx, w, h, vp) {
-    var b = boundsFor(vp);
+    // Compat: renderer chama drawBackground(ctx, vp)
+    var view = vp;
+    if (w && typeof w === 'object' && (w.scale !== undefined || w.offsetX !== undefined || w.visW !== undefined)) {
+      view = w;
+    } else if (!view && h && typeof h === 'object') {
+      view = h;
+    }
+    var b = boundsFor(view);
     if (BG) {
       ctx.drawImage(BG, 0, 0);
     } else {
@@ -437,14 +444,17 @@ var ATMOSPHERE = buildAtmosphere();
     // garrafas já estão no background; no-op
   }
 
-  function drawAmbience(ctx, time) {
+  function drawAmbience(ctx, timeOrCanvas, maybeTime) {
+    // Compat: renderer chama drawAmbience(ctx, canvas, timeMs)
+    var _time = (typeof timeOrCanvas === 'number') ? timeOrCanvas : (typeof maybeTime === 'number' ? maybeTime : 0);
+    void _time;
     // atmosfera estática V15
     if (ATMOSPHERE) ctx.drawImage(ATMOSPHERE, 0, 0);
   }
 
-  function drawLighting(ctx, time) {
-    // luz quente sutil animada (complementa atmosfera)
-    var t = (time || 0) * 0.001;
+  function drawLighting(ctx, timeOrVp) {
+    // Compat: renderer chama drawLighting(ctx, vp). Só anima quando recebe tempo numérico.
+    var t = (typeof timeOrVp === 'number' ? timeOrVp : 0) * 0.001;
     var pulse = 0.5 + 0.5 * Math.sin(t * 0.7);
     ctx.save();
     ctx.globalAlpha = 0.04 + pulse * 0.03;
@@ -452,52 +462,70 @@ var ATMOSPHERE = buildAtmosphere();
     g.addColorStop(0, 'rgba(255,200,120,0.35)');
     g.addColorStop(1, 'rgba(255,160,80,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W*SCALE, H*SCALE);
+    ctx.fillRect(0, 0, W * SCALE, H * SCALE);
     ctx.restore();
   }
 
-  function drawStool(ctx, x, y, scale) {
-    // V15 stool: desenhado em coords 640-space, posição fixa vertical, x do assento.
-    // x vem em 1280-space. y/scale usados para leve ajuste.
-    var sx = x / 2;
+  function drawStool(ctx, x, seatYOrY, floorYOrScale, scaleMaybe) {
+    // Compat: renderer chama drawStool(ctx, x, seatY, floorY, scale) em coords 1280-space.
+    // V15: banquinho com posição vertical fixa no chão do bar.
+    var sx = (typeof x === 'number') ? x : 0;
+    var seatTop = 572; // 286 * 2
+    var floorY = 670;  // 335 * 2
+    // Se chamado no formato antigo (ctx,x,y,scale) com y em 640-space, converte.
+    if (typeof scaleMaybe !== 'number' && typeof floorYOrScale === 'number' && typeof seatYOrY === 'number' && seatYOrY < 400) {
+      // formato antigo interno: (ctx, x, y, scale) 640-space
+      seatTop = (typeof seatYOrY === 'number' ? seatYOrY : 286) * 2;
+      floorY = 670;
+    }
     ctx.save();
-    ctx.scale(SCALE, SCALE); // 640 -> 1280
     // base e haste cromada
     ctx.fillStyle = '#3a3a3a';
-    ctx.beginPath(); ctx.ellipse(sx, 335, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
-    var pole = ctx.createLinearGradient(sx - 2, 0, sx + 2, 0);
+    ctx.beginPath(); ctx.ellipse(sx, floorY, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+    var pole = ctx.createLinearGradient(sx - 4, 0, sx + 4, 0);
     pole.addColorStop(0, '#6b6b6b'); pole.addColorStop(0.5, '#e6e6e6'); pole.addColorStop(1, '#5a5a5a');
-    ctx.fillStyle = pole; ctx.fillRect(sx - 1.5, 294, 3, 40);
+    ctx.fillStyle = pole; ctx.fillRect(sx - 3, 588, 6, 80);
     // apoio para os pés
-    ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.ellipse(sx, 316, 11, 2.6, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.ellipse(sx, 632, 22, 5.2, 0, 0, Math.PI * 2); ctx.stroke();
     // assento de couro
-    var leather = ctx.createLinearGradient(sx - 14, 0, sx + 14, 0);
+    var leather = ctx.createLinearGradient(sx - 28, 0, sx + 28, 0);
     leather.addColorStop(0, '#6a1f1a'); leather.addColorStop(0.5, '#b8463a'); leather.addColorStop(1, '#6a1f1a');
     ctx.fillStyle = leather;
-    ctx.beginPath(); ctx.ellipse(sx, 290, 14, 5.2, 0, 0, Math.PI); ctx.lineTo(sx - 14, 286); ctx.ellipse(sx, 286, 14, 5.2, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx, 580, 28, 10.4, 0, 0, Math.PI); ctx.lineTo(sx - 28, seatTop); ctx.ellipse(sx, seatTop, 28, 10.4, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
     ctx.fillStyle = leather;
-    ctx.beginPath(); ctx.ellipse(sx, 286, 14, 5.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(sx, seatTop, 28, 10.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.fillStyle = 'rgba(255,220,180,.25)';
-    ctx.beginPath(); ctx.ellipse(sx - 3, 284.5, 5, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx - 6, seatTop - 3, 10, 3.2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
-  function drawCounterGlass(ctx, slot, style) {
-    if (!slot) return;
-    // copo simples no tampo (V15 drawGlassAt é para mão; aqui tampo)
-    var x = slot.x;
-    var y = (slot.y != null ? slot.y : 498);
+  function drawCounterGlass(ctx, slotOrX, styleOrY, styleMaybe) {
+    // Compat: renderer chama drawCounterGlass(ctx, x, y)
+    var x, y, style;
+    if (typeof slotOrX === 'number') {
+      x = slotOrX;
+      y = (typeof styleOrY === 'number') ? styleOrY : 498;
+      style = (styleMaybe && typeof styleMaybe === 'object') ? styleMaybe : null;
+    } else if (slotOrX && typeof slotOrX === 'object') {
+      x = slotOrX.x;
+      y = (slotOrX.y != null ? slotOrX.y : 498);
+      style = (styleOrY && typeof styleOrY === 'object') ? styleOrY : null;
+    } else {
+      return;
+    }
+    if (typeof x !== 'number' || !Number.isFinite(x)) return;
+    var topY = (typeof y === 'number' && Number.isFinite(y)) ? y : 498;
     ctx.save();
     ctx.fillStyle = 'rgba(220,240,236,0.25)';
     ctx.strokeStyle = '#4a2b14';
     ctx.lineWidth = 1;
     var w0 = 5, w1 = 6.5, h = 20;
-    ctx.beginPath(); ctx.moveTo(x - w0, y); ctx.lineTo(x - w1, y - h); ctx.lineTo(x + w1, y - h); ctx.lineTo(x + w0, y); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(x - w0, topY); ctx.lineTo(x - w1, topY - h); ctx.lineTo(x + w1, topY - h); ctx.lineTo(x + w0, topY); ctx.closePath();
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = (style && style.liquid) || 'rgba(200,150,60,0.55)';
-    ctx.fillRect(x - w1 + 1, y - h * 0.7, (w1 - 1) * 2, h * 0.7 - 1);
+    ctx.fillRect(x - w1 + 1, topY - h * 0.7, (w1 - 1) * 2, h * 0.7 - 1);
     ctx.restore();
   }
 

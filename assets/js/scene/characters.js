@@ -1449,21 +1449,20 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     return poseForValue(t, prev, dir);
   }
 
-  function updateFacing(ctx, c, pointing, talkingToBarman, cursor, focusedId) {
+  function updateFacingOne(c, now, focusedId) {
     if (!c) return;
-    var now = Date.now();
     if (c.isBarman) {
       c.turn = 1; c.headTurn = 1; c.facingDir = 1; c.pose = 'front'; c.facing = 'front';
       return;
     }
-    if (focusedId && focusedId === c.id) { c.faceUntil = Math.max(c.faceUntil||0, now + 200); }
+    if (focusedId && focusedId === c.id) { c.faceUntil = Math.max(c.faceUntil || 0, now + 200); }
     var talking = c.currentMessage && c.messageTimeout && c.messageTimeout > now;
-    if (talking) { c.faceUntil = Math.max(c.faceUntil||0, c.messageTimeout); }
+    if (talking) { c.faceUntil = Math.max(c.faceUntil || 0, c.messageTimeout); }
     if (c.faceUntil && c.faceUntil > now) {
-      c.turn = 1; c.headTurn = 1; c.facing = 'threeQuarterRight'; c.pose = 'seat34';
+      c.turn = 1; c.headTurn = 1; c.facing = normalizeFacingDir(c) < 0 ? 'threeQuarterLeft' : 'threeQuarterRight'; c.pose = 'seat34';
       return;
     }
-    var idleTarget = (Math.sin((now/1000) * 0.35 + (c.phase||0) * 2) > 0) ? 1 : -1;
+    var idleTarget = (Math.sin((now / 1000) * 0.35 + (c.phase || 0) * 2) > 0) ? 1 : -1;
     c.facingDir = idleTarget;
     var targetTurn = 0.5;
     if (typeof c.turn !== 'number') c.turn = targetTurn;
@@ -1471,6 +1470,18 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     c.headTurn = c.turn;
     c.pose = poseForValue(c.turn, c.pose, c.facingDir);
     c.facing = c.facingDir < 0 ? 'left' : 'right';
+  }
+
+  // Compat: renderer chama updateFacing(charsArray, dt). Assinatura legada:
+  // updateFacing(ctx, char, pointing, talkingToBarman, cursor, focusedId).
+  function updateFacing(ctxOrChars, cOrDt, pointing, talkingToBarman, cursor, focusedId) {
+    var now = Date.now();
+    if (Array.isArray(ctxOrChars)) {
+      for (var i = 0; i < ctxOrChars.length; i++) updateFacingOne(ctxOrChars[i], now);
+      return;
+    }
+    var c = cOrDt;
+    if (c && typeof c === 'object') updateFacingOne(c, now, focusedId);
   }
 
   var faceTargets = {};
@@ -1496,6 +1507,7 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     setContext(ctx);
     if (!char) return;
     ctx.save();
+    if (typeof ctx.translate === 'function') ctx.translate(char.x || 0, char.y || 0);
     // garante scale uniforme (sem squeeze) — compat com testes
     if (typeof ctx.scale === 'function') ctx.scale(1, 1);
     var ap = visualsToAppearance(char);
@@ -1515,6 +1527,8 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
     if (!char.nextBlink || now > char.nextBlink) { char.blinkUntil = now + 120; char.nextBlink = now + 1800 + Math.random()*2600; }
     if (char.blinkUntil && now < char.blinkUntil) blink = true;
     var pose = poseForCharacter(char);
+    char._bodyPose = pose;
+    char._headPose = pose === 'seat34' ? 'head34' : pose;
     var facing = 'front';
     if (char.isBarman) {
       facing = 'front';

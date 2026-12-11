@@ -172,7 +172,12 @@
     if (!splitter || !gameEl) return;
 
     const minW = 300;
-    const maxW = () => Math.max(minW, Math.floor(gameEl.clientWidth * 0.62));
+    const minStageW = 360;
+    const splitterW = () => (splitter.offsetWidth || 10);
+    const maxW = () => {
+      const available = gameEl.clientWidth - splitterW() - minStageW;
+      return Math.max(minW, Math.floor(available));
+    };
 
     function setWidth(px) {
       const clamped = Math.max(minW, Math.min(maxW(), Math.round(px)));
@@ -183,6 +188,17 @@
     function clearWidth() {
       gameEl.style.removeProperty('--chat-width');
     }
+
+    function clampToBounds() {
+      if (gameEl.classList.contains('chat-collapsed')) return;
+      if (window.matchMedia('(max-width: 980px)').matches) return;
+      const raw = getComputedStyle(gameEl).getPropertyValue('--chat-width');
+      const current = parseInt(raw, 10);
+      if (!Number.isFinite(current)) return;
+      setWidth(current);
+    }
+
+    window.addEventListener('resize', clampToBounds);
 
     let dragging = false;
 
