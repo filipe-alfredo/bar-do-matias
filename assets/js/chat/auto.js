@@ -115,6 +115,7 @@
   function buildDirectorMessage(opts) {
     const repairReason = opts && opts.repairReason;
     const badOutput = opts && opts.badOutput;
+    const preferredSpeakerId = opts && opts.preferredSpeakerId ? String(opts.preferredSpeakerId) : '';
     const roster = castRoster();
     const rosterText = roster.map(function (c) {
       return '- ' + c.name + ' (id: ' + c.id + (c.isBarman ? ', barman' : '') + '; traços: ' + ((c.skills || []).join(', ') || 'conversa de boteco') + ')';
@@ -130,8 +131,11 @@
       '- action="fala" para continuar/reagir; action="encerra_assunto" para encerrar o assunto atual com naturalidade; action="propoe_novo_assunto" para puxar um assunto novo de forma orgânica.\n' +
       '- Se o assunto anterior parece ter encerrado naturalmente, proponha um novo assunto em text (action "propoe_novo_assunto").\n' +
       '- Mantenha coerência com o contexto e as personalidades. Evite falas genéricas, motivacionais ou vazias; prefira algo concreto.\n' +
-      '- O campo text deve conter só fala/conversa (sem ações, gestos ou encenação entre asteriscos).\n' +
-      '- Responda SOMENTE com JSON válido, sem markdown, sem texto fora do JSON, neste formato:\n'
+      '- O campo text deve conter só fala/conversa (sem ações, gestos ou encenação entre asteriscos).\n';
+    if (preferredSpeakerId) {
+      msg += '- Neste turno, o speaker_id DEVE ser "' + preferredSpeakerId + '" (Matias/barman). Puxe assunto ou retome a conversa de forma natural com base no contexto.\n';
+    }
+    msg += '- Responda SOMENTE com JSON válido, sem markdown, sem texto fora do JSON, neste formato:\n' +
       '{"speaker_id":"<id do elenco>","action":"fala|encerra_assunto|propoe_novo_assunto","text":"<fala em pt-BR>"}';
     if (repairReason) {
       msg += '\n\nCORREÇÃO DE FORMATO: sua resposta anterior não pôde ser usada (' + repairReason + '). Responda novamente SOMENTE com o JSON válido no formato pedido.';
@@ -193,11 +197,12 @@
     const signal = opts && opts.signal;
     const repairReason = opts && opts.repairReason;
     const badOutput = opts && opts.badOutput;
+    const preferredSpeakerId = opts && opts.preferredSpeakerId;
     const engine = engineCharacter();
     if (!engine) throw new Error('Nenhum personagem ativo para conduzir o papo.');
     const direct = Boteco.chat && Boteco.chat.direct;
     if (!direct || !direct.callDirect) throw new Error('Cliente de IA não carregado.');
-    const message = buildDirectorMessage({ repairReason: repairReason, badOutput: badOutput });
+    const message = buildDirectorMessage({ repairReason: repairReason, badOutput: badOutput, preferredSpeakerId: preferredSpeakerId });
     // Payload neutro de direção (sem persona de conteúdo); usa modelo/provider do personagem motor.
     // director:true faz o direct.js usar system prompt mínimo (sem RULES de "1-3 frases"),
     // evitando conflito com o contrato JSON pedido na mensagem.
@@ -220,15 +225,19 @@
     return direct.callDirect(payload, { signal: signal });
   }
 
-  async function decideTurn(signal) {
+  async function decideTurn(signal, opts) {
+    const preferredSpeakerId = opts && opts.preferredSpeakerId ? String(opts.preferredSpeakerId) : '';
     const maxRepairs = (C.AUTO && C.AUTO.MAX_FORMAT_RETRIES != null) ? C.AUTO.MAX_FORMAT_RETRIES : 2;
     var repairReason = '';
     var badOutput = '';
     for (var attempt = 0; attempt <= maxRepairs; attempt++) {
-      const raw = await requestDirectorTurn({ signal: signal, repairReason: repairReason, badOutput: badOutput });
+      const raw = await requestDirectorTurn({ signal: signal, repairReason: repairReason, badOutput: badOutput, preferredSpeakerId: preferredSpeakerId });
       const parsed = extractJsonObject(raw);
       const validated = validateTurn(parsed);
-      if (validated.value) return validated.value;
+      if (validated.value) {
+        if (preferredSpeakerId) validated.value.speaker_id = preferredSpeakerId;
+        return validated.value;
+      }
       repairReason = validated.error;
       badOutput = String(raw || '');
     }
@@ -290,7 +299,18 @@
             try { chatController.setActiveAbortController(auto.controller); } catch (_) {}
           }
 
-          const turn = await decideTurn(signal);
+          var preferredSpeakerId = auto.kickoffPreferredSpeakerId || null;
+          if (preferredSpeakerId) {
+            var prefOk = false;
+            var prefChars = activeCharacters();
+            for (var p = 0; p < prefChars.length; p++) { if (String(prefChars[p].id) === String(preferredSpeakerId) && prefChars[p].isBarman) { prefOk = true; break; } }
+            if (!prefOk) {
+              preferredSpeakerId = null;
+              auto.kickoffPreferredSpeakerId = null;
+            }
+          }
+          const turn = await decideTurn(signal, preferredSpeakerId ? { preferredSpeakerId: preferredSpeakerId } : null);
+          if (preferredSpeakerId) auto.kickoffPreferredSpeakerId = null;
           if (isAborted(auto, signal)) break;
 
           const chars = activeCharacters();
@@ -360,9 +380,13 @@
       if (e.target.checked) {
         state.auto.aborted = false;
         state.auto.paused = false;
+        var hasHistory = Array.isArray(state.conversationHistory) && state.conversationHistory.length > 0;
+        var barman = activeCharacters().find(function (c) { return c.isBarman; });
+        state.auto.kickoffPreferredSpeakerId = (hasHistory && barman) ? barman.id : null;
         setAutoCount(state.auto.count || 0);
         run();
       } else {
+        state.auto.kickoffPreferredSpeakerId = null;
         abortCurrent();
         setAutoCount(state.auto.count || 0);
       }
