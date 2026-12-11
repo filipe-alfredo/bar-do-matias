@@ -6,15 +6,15 @@
 #game-screen {
   display: none;
   min-height: 100vh;
-  height: 100vh;
+  height: 100dvh;
   background: var(--ink);
   color: var(--cream);
   overflow: hidden;
-  --chat-width: clamp(340px, 30vw, 460px);
+  --chat-width: clamp(320px, 28vw, 420px);
 }
 #game-screen.is-active {
   display: grid;
-  grid-template-columns: minmax(360px, 1fr) 10px minmax(320px, var(--chat-width));
+  grid-template-columns: minmax(0, 1fr) 10px minmax(300px, var(--chat-width));
 }
 
 /* ---------- Palco ---------- */
@@ -26,12 +26,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  padding: 28px clamp(18px, 3.2vw, 52px);
+  gap: 10px;
+  padding: clamp(8px, 1.2vw, 18px);
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 50% 44%, rgba(46,75,58,.26), transparent 52%),
-    linear-gradient(145deg, #101b16 0%, #0a100d 72%);
+    radial-gradient(ellipse at 50% 42%, rgba(46,75,58,.22), transparent 56%),
+    linear-gradient(160deg, #0f1915 0%, #0a100d 78%);
 }
 #game-view::before,
 #game-view::after {
@@ -41,20 +41,20 @@
 }
 #game-view::before {
   inset: 0;
-  background-image: linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(255,255,255,.014) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.014) 1px, transparent 1px);
   background-size: 46px 46px;
-  mask-image: linear-gradient(to bottom, transparent, black 16%, black 80%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 18%, black 84%, transparent);
 }
 #game-view::after {
-  width: 55vw; height: 55vw;
-  border: 1px solid rgba(224,179,111,.05);
+  width: 52vw; height: 52vw;
+  border: 1px solid rgba(224,179,111,.04);
   border-radius: 50%;
-  box-shadow: 0 0 0 50px rgba(224,179,111,.018), 0 0 0 100px rgba(224,179,111,.012);
+  box-shadow: 0 0 0 46px rgba(224,179,111,.014), 0 0 0 92px rgba(224,179,111,.01);
   left: 50%; top: 50%; transform: translate(-50%, -50%);
 }
 
 .stage-topline, .stage-footline {
-  width: min(100%, calc((100vh - 190px) * 16 / 9));
+  width: min(100%, 1600px, calc((100dvh - 112px) * 16 / 9));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -80,13 +80,15 @@
 
 .stage-frame {
   position: relative;
-  width: min(100%, calc((100vh - 190px) * 16 / 9));
+  /* P0.1/P2.9: frame V15 (prioridade ao palco, dvh, margem menor). */
+  width: min(100%, 1600px, calc((100dvh - 112px) * 16 / 9));
+  max-width: 100%;
   aspect-ratio: 16 / 9;
-  padding: 9px;
+  padding: clamp(4px, 0.65vw, 9px);
   border: 1px solid rgba(231,190,128,.30);
-  border-radius: 22px;
+  border-radius: clamp(10px, 1.3vw, 22px);
   background: linear-gradient(145deg, rgba(245,214,164,.17), rgba(255,255,255,.025) 38%, rgba(0,0,0,.65));
-  box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 26px 80px rgba(0,0,0,.6), 0 0 80px rgba(219,153,76,.08);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.7), 0 22px 70px rgba(0,0,0,.58), 0 0 70px rgba(219,153,76,.07);
   z-index: 1;
 }
 .stage-frame::before {
@@ -94,7 +96,7 @@
   position: absolute;
   inset: 3px;
   border: 1px solid rgba(245,214,164,.10);
-  border-radius: 16px;
+  border-radius: clamp(7px, 1vw, 16px);
   pointer-events: none;
   z-index: 2;
 }
@@ -102,7 +104,7 @@
   width: 100%;
   height: 100%;
   display: block;
-  border-radius: 13px;
+  border-radius: clamp(6px, 1vw, 13px);
   background: #14251d;
   box-shadow: inset 0 0 35px rgba(0,0,0,.5);
 }
@@ -472,22 +474,22 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
-  #game-screen { --chat-width: clamp(320px, 34vw, 400px); }
-  .stage-topline, .stage-footline, .stage-frame { width: min(100%, calc((100vh - 170px) * 16 / 9)); }
+  #game-screen { --chat-width: clamp(300px, 32vw, 380px); }
+  .stage-topline, .stage-footline, .stage-frame { width: min(100%, 1600px, calc((100dvh - 96px) * 16 / 9)); }
 }
 @media (max-width: 980px) {
   #game-screen.is-active {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, auto) minmax(320px, 1fr);
     height: auto;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow: auto;
   }
   #chat-splitter { display: none; }
   #game-view {
     min-height: auto;
-    padding: 20px 14px 18px;
-    gap: 12px;
+    padding: 12px 10px 10px;
+    gap: 8px;
   }
   .stage-topline, .stage-footline, .stage-frame { width: min(100%, 960px); }
   .stage-topline { font-size: 9px; letter-spacing: 0.12em; }
@@ -501,7 +503,7 @@
   #game-screen.chat-collapsed #chat-interface { min-height: auto; }
 }
 @media (max-width: 680px) {
-  .stage-frame { padding: 6px; border-radius: 15px; }
+  .stage-frame { padding: clamp(4px, 1.2vw, 6px); border-radius: 14px; }
   .stage-frame::before { border-radius: 10px; inset: 2px; }
   #game-canvas { border-radius: 8px; }
   .stage-topline { flex-direction: column; align-items: flex-start; gap: 6px; }

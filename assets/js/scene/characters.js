@@ -1489,14 +1489,15 @@ function spriteFor(c, facing, pose, mouth, blink, gest, lift = 0, ph = 0, gs = 1
   var spriteCache = new Map();
   function spriteForEntry(char, ap, facing, pose, mouth, blink, gest, lift, ph, gs) {
     var seated = !char.isBarman;
-    var key = [char.__apKey || '', seated ? 1 : 0, (char.scale||1).toFixed(2), facing, pose, mouth ? 1 : 0, blink ? 1 : 0, gest, lift, ph, gs].join('|');
+    var sc = (typeof char.scale === 'number' && Number.isFinite(char.scale)) ? char.scale : 1;
+    var key = [char.__apKey || '', seated ? 1 : 0, sc.toFixed(3), facing, pose, mouth ? 1 : 0, blink ? 1 : 0, gest, lift, ph, gs].join('|');
     var spr = spriteCache.get(key);
     if (spr) { spriteCache.delete(key); spriteCache.set(key, spr); return spr; }
     spr = mk(SPR_LW * SCALE, SPR_LH * SCALE);
     if (!spr) return null;
     var g = spr.getContext('2d');
     if (!g || typeof g.setTransform !== 'function') return null;
-    g.setTransform(SCALE, 0, 0, SCALE, SPR_OX * SCALE, SPR_OY * SCALE);
+    g.setTransform(SCALE * sc, 0, 0, SCALE * sc, SPR_OX * SCALE, SPR_OY * SCALE);
     paintFigure(g, ap, { facing: facing, pose: pose, mouth: mouth, blink: blink, gest: gest, seated: seated, lift: lift || 0, ph: 0, gs: 1 });
     spriteCache.set(key, spr);
     if (spriteCache.size > 180) spriteCache.delete(spriteCache.keys().next().value);

@@ -468,36 +468,59 @@ var ATMOSPHERE = buildAtmosphere();
 
   function drawStool(ctx, x, seatYOrY, floorYOrScale, scaleMaybe) {
     // Compat: renderer chama drawStool(ctx, x, seatY, floorY, scale) em coords 1280-space.
-    // V15: banquinho com posição vertical fixa no chão do bar.
+    // P0.3: respeita âncora/escala do cliente (ou modelo fixo V15).
     var sx = (typeof x === 'number') ? x : 0;
-    var seatTop = 572; // 286 * 2
-    var floorY = 670;  // 335 * 2
-    // Se chamado no formato antigo (ctx,x,y,scale) com y em 640-space, converte.
-    if (typeof scaleMaybe !== 'number' && typeof floorYOrScale === 'number' && typeof seatYOrY === 'number' && seatYOrY < 400) {
-      // formato antigo interno: (ctx, x, y, scale) 640-space
-      seatTop = (typeof seatYOrY === 'number' ? seatYOrY : 286) * 2;
-      floorY = 670;
+    var seatTop = 572; // V15 286*2
+    var floorY = 670;  // V15 335*2
+    var sc = 1;
+    if (typeof scaleMaybe === 'number') {
+      // Formato atual: (ctx, x, seatY, floorY, scale)
+      seatTop = (typeof seatYOrY === 'number') ? seatYOrY : seatTop;
+      floorY = (typeof floorYOrScale === 'number') ? floorYOrScale : floorY;
+      sc = scaleMaybe || 1;
+    } else if (typeof floorYOrScale === 'number' && typeof seatYOrY === 'number' && seatYOrY < 400) {
+      // Formato legado: (ctx, x, y640, scale)
+      seatTop = seatYOrY * 2;
+      sc = floorYOrScale || 1;
+      floorY = seatTop + 98 * sc;
+    } else if (typeof seatYOrY === 'number' && typeof floorYOrScale === 'number') {
+      // (ctx, x, seatY, floorY) sem scale
+      seatTop = seatYOrY;
+      floorY = floorYOrScale;
+      sc = Math.max(0.5, (floorY - seatTop) / 98);
     }
+
+    // Geometria V15 escalada a partir de (seatTop,floorY,sc).
+    var baseHalfW = 24 * sc;
+    var baseHalfH = 6 * sc;
+    var seatHalfW = 28 * sc;
+    var seatHalfH = 10.4 * sc;
+    var seatBottom = seatTop + 8 * sc;
+    var poleTop = seatBottom + 8 * sc;
+    var poleBottom = floorY - 2 * sc;
+    var poleW = 3 * sc;
+    var ringY = seatTop + 60 * sc; // 286+30 = 316
+
     ctx.save();
     // base e haste cromada
     ctx.fillStyle = '#3a3a3a';
-    ctx.beginPath(); ctx.ellipse(sx, floorY, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
-    var pole = ctx.createLinearGradient(sx - 4, 0, sx + 4, 0);
+    ctx.beginPath(); ctx.ellipse(sx, floorY, baseHalfW, baseHalfH, 0, 0, Math.PI * 2); ctx.fill();
+    var pole = ctx.createLinearGradient(sx - 4 * sc, 0, sx + 4 * sc, 0);
     pole.addColorStop(0, '#6b6b6b'); pole.addColorStop(0.5, '#e6e6e6'); pole.addColorStop(1, '#5a5a5a');
-    ctx.fillStyle = pole; ctx.fillRect(sx - 3, 588, 6, 80);
+    ctx.fillStyle = pole; ctx.fillRect(sx - poleW, poleTop, poleW * 2, Math.max(0, poleBottom - poleTop));
     // apoio para os pés
-    ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.ellipse(sx, 632, 22, 5.2, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 3.2 * sc;
+    ctx.beginPath(); ctx.ellipse(sx, ringY, 22 * sc, 5.2 * sc, 0, 0, Math.PI * 2); ctx.stroke();
     // assento de couro
-    var leather = ctx.createLinearGradient(sx - 28, 0, sx + 28, 0);
+    var leather = ctx.createLinearGradient(sx - seatHalfW, 0, sx + seatHalfW, 0);
     leather.addColorStop(0, '#6a1f1a'); leather.addColorStop(0.5, '#b8463a'); leather.addColorStop(1, '#6a1f1a');
     ctx.fillStyle = leather;
-    ctx.beginPath(); ctx.ellipse(sx, 580, 28, 10.4, 0, 0, Math.PI); ctx.lineTo(sx - 28, seatTop); ctx.ellipse(sx, seatTop, 28, 10.4, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx, seatBottom, seatHalfW, seatHalfH, 0, 0, Math.PI); ctx.lineTo(sx - seatHalfW, seatTop); ctx.ellipse(sx, seatTop, seatHalfW, seatHalfH, 0, Math.PI, 0, true); ctx.closePath(); ctx.fill();
     ctx.fillStyle = leather;
-    ctx.beginPath(); ctx.ellipse(sx, seatTop, 28, 10.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(sx, seatTop, seatHalfW, seatHalfH, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = OUT; ctx.lineWidth = 2.2 * sc; ctx.stroke();
     ctx.fillStyle = 'rgba(255,220,180,.25)';
-    ctx.beginPath(); ctx.ellipse(sx - 6, seatTop - 3, 10, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(sx - 6 * sc, seatTop - 3 * sc, 10 * sc, 3.2 * sc, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
