@@ -261,22 +261,20 @@
   async function sendMessage() {
     const s = getState();
     if (!s) return;
-    // Enviar uma mensagem encerra imediatamente qualquer papo espontâneo em voo.
-    try {
-      const autoState = s.auto;
-      const autoRunning = Boolean(autoState && (autoState.running || autoState.controller));
-      if (autoRunning && Boteco.chat && Boteco.chat.auto && Boteco.chat.auto.abortCurrent) {
-        Boteco.chat.auto.abortCurrent();
-        // Libera o lock do auto (o finally do loop limpa async; não podemos perder a msg do usuário).
-        s.isSendingMessage = false;
-        const autoToggle = document.getElementById('auto-toggle');
-        if (autoToggle) autoToggle.checked = false;
-        if (Boteco.chat.auto.setAutoCount) Boteco.chat.auto.setAutoCount(autoState.count || 0);
-      }
-    } catch (_) {}
     const input = document.getElementById('chat-input');
     const msg = input ? input.value.trim() : '';
     if (!msg) return;
+    // Se um turno automático estiver em andamento, interrompe só esse turno para
+    // o envio do usuário não conflitar. Não desliga o toggle: o auto retoma depois.
+    // Só interrompe se a mensagem vai realmente entrar (sem pending já ocupado).
+    // (Entre turnos, o loop do auto já espera isSendingMessage ficar livre.)
+    try {
+      const autoState = s.auto;
+      const autoMidTurn = Boolean(autoState && autoState.running && s.isSendingMessage && autoState.controller);
+      if (autoMidTurn && !s.pendingUserMessage && Boteco.chat && Boteco.chat.auto && Boteco.chat.auto.interruptForUser) {
+        Boteco.chat.auto.interruptForUser();
+      }
+    } catch (_) {}
     // Menções viram a lista de alvos; sem menção, todos (D1).
     const chars = Array.isArray(s.activeCharacters) ? s.activeCharacters : [];
     const mentioned = mentions && mentions.parseTargets ? mentions.parseTargets(msg, chars) : [];
@@ -333,6 +331,7 @@
     chooseResponders,
     recordMessage,
     deliverReply,
+    drainPending,
     beginSending,
     endSending
   };

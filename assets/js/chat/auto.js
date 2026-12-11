@@ -40,6 +40,19 @@
     try { if (auto.controller && auto.controller.abort) auto.controller.abort(); } catch (_) {}
   }
 
+  // Interrompe apenas o turno automático em andamento (para o usuário falar),
+  // sem desligar o toggle nem marcar o auto como abortado pelo usuário.
+  function interruptForUser() {
+    const state = Boteco.state;
+    const auto = state && state.auto;
+    if (!auto) return;
+    auto.yieldToUser = true;
+    clearTimeout(auto.timer);
+    auto.timer = null;
+    try { if (auto.queue && auto.queue.abort) auto.queue.abort(); } catch (_) {}
+    try { if (auto.controller && auto.controller.abort) auto.controller.abort(); } catch (_) {}
+  }
+
   function makeAbortError() {
     const tq = turnQueueMod();
     if (tq && tq.abortError) return tq.abortError();
@@ -155,6 +168,52 @@
     return null;
   }
 
+  function stripSpeakerPrefix(text, selfName) {
+    const base = ['Eu', 'Você', 'Voce', 'You'];
+    const castNames = castRoster().map(function (c) { return String((c && c.name) || ''); });
+    const allNames = base.concat(castNames);
+    let out = String(text || '');
+    for (let pass = 0; pass < 2; pass++) {
+      let next = out;
+      for (let i = 0; i < allNames.length; i++) {
+        const n = String(allNames[i] || '').trim();
+        if (!n) continue;
+        const esc = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp('^' + esc + '\\s*:\\s*', 'i');
+        if (re.test(next)) { next = next.replace(re, '').trimStart(); break; }
+      }
+      if (next === out) break;
+      out = next;
+    }
+
+    // Corta falas embutidas de OUTRO personagem (ex.: "texto\nCarlos: ...").
+    // Heurística conservadora: só corta em marcador de turno claro (nova linha,
+    // ou após pontuação final + espaço) seguido de "Nome:" conhecido.
+    // Limitação: não distingue menção nominal de turno no meio da frase sem
+    // marcador forte; pode não cortar casos ambíguos.
+    const selfKey = String(selfName || '').trim().toLowerCase();
+    const others = [];
+    const seen = Object.create(null);
+    base.concat(castNames).forEach(function (n) {
+      const name = String(n || '').trim();
+      const key = name.toLowerCase();
+      if (!name || !key || seen[key]) return;
+      seen[key] = true;
+      const isBase = base.some(function (b) { return b.toLowerCase() === key; });
+      if (!isBase && selfKey && key === selfKey) return;
+      others.push(name);
+    });
+    if (!others.length) return out;
+    const nameAlt = others.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|');
+    const marker = new RegExp('(?:\\r?\\n\\s*|[.!?…]\\s+)(' + nameAlt + ')\\s*:', 'i');
+    const m = out.match(marker);
+    if (m && m.index != null && m.index >= 1) {
+      const head = out.slice(0, m.index).trimEnd();
+      if (head) out = head;
+    }
+    return out;
+  }
+
   function validateTurn(obj) {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: 'JSON de objeto ausente' };
     const roster = castRoster();
@@ -166,7 +225,9 @@
     const allowed = ['fala', 'encerra_assunto', 'propoe_novo_assunto'];
     const action = allowed.indexOf(actionRaw) !== -1 ? actionRaw : (actionRaw ? null : 'fala');
     if (!action) return { error: 'action inválida' };
-    const text = String(obj.text || '').replace(/\s+/g, ' ').trim();
+    var speakerName = '';
+    for (var i = 0; i < roster.length; i++) { if (roster[i].id === speakerId) { speakerName = String(roster[i].name || ''); break; } }
+    const text = stripSpeakerPrefix(String(obj.text || '').replace(/\s+/g, ' ').trim(), speakerName);
     if (!text) return { error: 'text vazio' };
     return { value: { speaker_id: speakerId, action: action, text: text.slice(0, C.LIMITS.MESSAGE_LENGTH) } };
   }
@@ -363,10 +424,30 @@
       auto.running = false;
       auto.queue = null;
       auto.controller = null;
+      const yieldedForUser = Boolean(auto.yieldToUser);
+      auto.yieldToUser = false;
       const st2 = Boteco.state;
       if (st2) st2.isSendingMessage = false;
       const tgl2 = document.getElementById('auto-toggle');
-      if (!tgl2 || !tgl2.checked) setAutoCount(auto.count || 0, { paused: Boolean(auto.paused) });
+      if (yieldedForUser) {
+        // Entrega a mensagem do usuário pendente (se houver) e retoma o auto.
+        Promise.resolve().then(async function () {
+          try {
+            const ctrl = Boteco.chat && Boteco.chat.controller;
+            if (ctrl && ctrl.drainPending) await ctrl.drainPending();
+          } catch (_) {}
+          const st3 = Boteco.state;
+          const auto3 = st3 && st3.auto;
+          const tgl3 = document.getElementById('auto-toggle');
+          if (tgl3 && tgl3.checked && auto3 && !auto3.aborted && !auto3.running) {
+            try { run(); } catch (_) {}
+          } else if (!tgl3 || !tgl3.checked) {
+            setAutoCount((auto3 && auto3.count) || 0, { paused: Boolean(auto3 && auto3.paused) });
+          }
+        });
+      } else if (!tgl2 || !tgl2.checked) {
+        setAutoCount(auto.count || 0, { paused: Boolean(auto.paused) });
+      }
     }
   }
 
@@ -394,5 +475,5 @@
   }
 
   Boteco.chat = Boteco.chat || {};
-  Boteco.chat.auto = { schedule: run, run: run, speak: speak, bindToggle: bindToggle, setAutoCount: setAutoCount, abortCurrent: abortCurrent };
+  Boteco.chat.auto = { schedule: run, run: run, speak: speak, bindToggle: bindToggle, setAutoCount: setAutoCount, abortCurrent: abortCurrent, interruptForUser: interruptForUser };
 })(window.Boteco = window.Boteco || {});
