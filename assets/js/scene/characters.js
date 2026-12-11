@@ -1263,7 +1263,8 @@ function paintSeatedFigure(g, ap, s) {
   }
 
   // Cabelo comprido/médio (comprimento extra abaixo da cabeça).
-  // Por cima de tudo em costas/lateral; quando vira de frente, fica atrás dos elementos do personagem.
+  // Frente e lateral (perfil): atrás dos elementos do personagem, como na visão de frente.
+  // Costas/três-quartos: por cima, para o volume aparecer.
   if (ap.hairStyle === 'long' || ap.hairStyle === 'medium') {
     var isLong = ap.hairStyle === 'long';
     // Em costas, começa mais baixo para não vazar atrás do queixo/maxilar.
@@ -1274,8 +1275,8 @@ function paintSeatedFigure(g, ap, s) {
       : (back
         ? [[48, 10.4, 4.0, -5.8], [54, 11.0, 4.2, -6.2], [60, 11.2, 4.2, -6.0], [66, 10.8, 4.0, -4.8]]
         : [[43, 10.8, 4.2, -6.2], [50, 11.4, 4.4, -6.6], [57, 11.6, 4.4, -6.2], [64, 11.0, 4.2, -4.8]]);
-    // Frente: atrás dos elementos do personagem. Costas/lateral/três-quartos: por cima.
-    var hairDepth = (s.facing === 'front') ? 10 : -1000;
+    // Frente/lateral: atrás dos elementos do personagem. Costas/três-quartos: por cima.
+    var hairDepth = (s.facing === 'front' || s.facing === 'left' || s.facing === 'right') ? 10 : -1000;
     add(hairDepth, () => {
       var P = projectRows(densify(hairRows, isLong ? 16 : 12), yaw, lift, 30);
       var hair = ap.hairColor, hairD = shade(hair, -.3), hairL = shade(hair, .22);
