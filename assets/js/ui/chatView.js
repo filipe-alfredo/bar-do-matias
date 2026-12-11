@@ -17,6 +17,7 @@
   };
 
   const ACTION_ICONS = {
+    copy: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5" width="6.5" height="8" rx="1.2"/><path d="M4 11H3.8A1.3 1.3 0 0 1 2.5 9.7V4.3A1.3 1.3 0 0 1 3.8 3H8.7A1.3 1.3 0 0 1 10 4.3V5"/></svg>',
     regenerate: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 3.5v2.5H5"/></svg>',
     abort: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>'
   };
