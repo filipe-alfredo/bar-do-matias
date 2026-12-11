@@ -413,8 +413,8 @@
       for (const sx of STOOL_SEATS) {
         if (scenery && scenery.drawStool) {
           const anchorY = 672 - 104 * STOOL_SCALE;
-          const seatY = anchorY + 30; // desce 20px adicionais (total +30) junto com personagens; base/pé continuam no piso (floorY)
-          const floorY = 696; // piso real (FACE_END 348 * SCALE) — base do banco encosta no chão
+          const seatY = anchorY + 30; // desce 20px adicionais (total +30) junto com personagens
+          const floorY = 718; // base/haste esticadas para baixo (piso real = 696); assento não muda
           scenery.drawStool(ctx, sx, seatY, floorY, STOOL_SCALE);
         }
       }
