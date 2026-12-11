@@ -9,6 +9,18 @@
   // Reflete se há uma geração de IA em voo (controlado por setSending).
   let isGenerating = false;
 
+  const ACTION_ARIA_LABELS = {
+    copy: 'Copiar mensagem',
+    regenerate: 'Regenerar resposta',
+    edit: 'Editar última mensagem',
+    abort: 'Parar geração'
+  };
+
+  const ACTION_ICONS = {
+    regenerate: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9"/><path d="M2.5 3.5v2.5H5"/></svg>',
+    abort: '<svg class="msg-action-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>'
+  };
+
   function getLogEl() {
     return document.getElementById('conversation-log');
   }
@@ -122,21 +134,23 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
 
     const hasContent = Boolean(message && String(message.content || '').trim());
 
-    const ARIA_LABELS = {
-      copy: 'Copiar mensagem',
-      regenerate: 'Regenerar resposta',
-      edit: 'Editar última mensagem',
-      abort: 'Parar geração'
-    };
-
     function action(kind, label) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `msg-action msg-action--${kind}`;
       btn.dataset[kind] = '';
-      btn.textContent = label;
-      const aria = ARIA_LABELS[kind];
-      if (aria) btn.setAttribute('aria-label', aria);
+      const aria = ACTION_ARIA_LABELS[kind];
+      if (aria) {
+        btn.setAttribute('aria-label', aria);
+        btn.setAttribute('title', aria);
+      }
+      const icon = ACTION_ICONS[kind];
+      if (icon) {
+        btn.className += ' msg-action--icon-only';
+        btn.innerHTML = icon;
+      } else {
+        btn.textContent = label;
+      }
       return btn;
     }
 
@@ -263,10 +277,12 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     if (isGenerating) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'msg-action msg-action--abort';
+      btn.className = 'msg-action msg-action--abort msg-action--icon-only';
       btn.dataset.abort = '';
-      btn.textContent = 'Parar';
-      btn.setAttribute('aria-label', 'Parar geração');
+      const aria = ACTION_ARIA_LABELS.abort;
+      btn.setAttribute('aria-label', aria);
+      btn.setAttribute('title', aria);
+      btn.innerHTML = ACTION_ICONS.abort;
       row.appendChild(btn);
     }
     log.appendChild(row);

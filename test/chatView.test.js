@@ -174,11 +174,14 @@ test('chatView action botões têm aria-label descritivo em PT-BR', () => {
   assert.equal(asstCopy.getAttribute('aria-label'), 'Copiar mensagem');
   assert.equal(asstRegen.getAttribute('aria-label'), 'Regenerar resposta');
 
-  // textContent preservado (versão curta)
+  // textContent preservado (versão curta) para ações textuais
   assert.equal(userCopy.textContent, 'Copiar');
   assert.equal(userEdit.textContent, 'Editar');
   assert.equal(asstCopy.textContent, 'Copiar');
-  assert.equal(asstRegen.textContent, 'Regenerar');
+  // Regenerar virou ícone discreto (sem texto visível), com acessibilidade preservada.
+  assert.equal(asstRegen.textContent, '');
+  assert.equal(asstRegen.getAttribute('title'), 'Regenerar resposta');
+  assert.match(asstRegen.innerHTML, /<svg[\s>]/);
 });
 
 test('chatView botão de aborto injetado em showTyping tem aria-label', () => {
@@ -194,7 +197,9 @@ test('chatView botão de aborto injetado em showTyping tem aria-label', () => {
   const abortBtn = row.querySelector('[data-abort]');
   assert.ok(abortBtn, 'botão de aborto deve ser injetado em showTyping');
   assert.equal(abortBtn.getAttribute('aria-label'), 'Parar geração');
-  assert.equal(abortBtn.textContent, 'Parar');
+  assert.equal(abortBtn.getAttribute('title'), 'Parar geração');
+  assert.equal(abortBtn.textContent, '');
+  assert.match(abortBtn.innerHTML, /<svg[\s>]/);
 });
 
 test('chatView agrupa mensagens consecutivas do mesmo falante e preserva ações', () => {

@@ -425,6 +425,19 @@ canvas.is-hovering {
   /* Outline teal no foco vem do :focus-visible global (base.css:132). */
 }
 
+.msg-action--icon-only {
+  padding: 0;
+  min-width: 32px;
+}
+
+.msg-action-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
 @media (pointer: coarse) {
   .msg-action { min-height: 44px; min-width: 44px; }
 }
