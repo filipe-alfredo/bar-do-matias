@@ -322,6 +322,7 @@
     state.activeCharacters = [];
     const barmanProvider = OLLAMA_PROVIDER;
     const barmanModel = config.barman.model;
+    const chatIsClean = !Array.isArray(state.conversationHistory) || state.conversationHistory.length === 0;
     state.activeCharacters.push({
       ...config.barman,
       provider: barmanProvider,
@@ -336,8 +337,8 @@
         hairColor: '#2c222b',
         hairStyle: 'short'
       },
-      currentMessage: 'Boa noite! O que vão beber hoje?',
-      messageTimeout: Date.now() + 5000
+      currentMessage: chatIsClean ? 'Boa noite! O que vão beber hoje?' : null,
+      messageTimeout: chatIsClean ? Date.now() + 5000 : 0
     });
     const startX = 250;
     const spacing = 220;
