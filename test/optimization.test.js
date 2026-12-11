@@ -409,7 +409,7 @@ function setOllamaModelsOn(Boteco, models = ['llama3.1:8b']) {
   models.forEach(model => Boteco.catalog.MODEL_SHORT_NAMES.set(model, model));
 }
 
-test('janela deslizante: 8 falas no fio, formato compacto e teto de tokens', async () => {
+test('janela deslizante: 8 falas no fio, histórico preserva identidade do falante e teto de tokens', async () => {
   const { Boteco, calls } = loadClientDirect({
     fetchImpl: async () => ({
       ok: true, status: 200,
@@ -429,8 +429,11 @@ test('janela deslizante: 8 falas no fio, formato compacto e teto de tokens', asy
   assert.equal(body.max_tokens, 320);
   const sent = body.messages.slice(1, -1);
   assert.equal(sent.length, 8);
-  assert.match(sent[0].content, /^Você: mensagem numero 4/);
-  assert.match(sent[1].content, /^João: mensagem numero 5/);
+  // Nome do falante preservado no content para o modelo distinguir quem falou.
+  assert.equal(sent[0].content, 'Você: mensagem numero 4 do bar');
+  assert.equal(sent[0].role, 'user');
+  assert.equal(sent[1].content, 'João: mensagem numero 5 do bar');
+  assert.equal(sent[1].role, 'assistant');
 });
 
 test('modo econômico: janela de 4 e max_tokens 160', async () => {
