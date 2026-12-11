@@ -91,8 +91,9 @@
     parts.push(`<rect width="80" height="80" rx="40" fill="#193028"/>`);
     parts.push(`<circle cx="40" cy="31" r="27" fill="${escapeValue(skin)}" opacity=".07"/>`);
 
-    if (!barman && (hairStyle === 'long' || hairStyle === 'curly')) {
-      parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v25c0 7-4 12-9 12H30c-5 0-9-5-9-12z" fill="${escapeValue(hairColor)}"/>`);
+    if (!barman && (hairStyle === 'long' || hairStyle === 'curly' || hairStyle === 'medium')) {
+      const backLen = hairStyle === 'long' ? 25 : hairStyle === 'medium' ? 14 : 25;
+      parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v${backLen}c0 7-4 10-9 10H30c-5 0-9-3-9-10z" fill="${escapeValue(hairColor)}"/>`);
     }
 
     parts.push(`<path d="M31 52h18v16c0 4-4 7-9 7s-9-3-9-7z" fill="${escapeValue(skin)}"/>`);
@@ -104,10 +105,14 @@
 
     if (hairStyle === 'short') {
       parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-7-8-11-16-11s-13 4-16 11z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'medium') {
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-6-8-9-16-9s-13 3-16 9z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M23 32c-3 8-2 15 1 20h6c-3-7-4-13-2-19z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M57 32c3 8 2 15-1 20h-6c3-7 4-13 2-19z" fill="${escapeValue(hairColor)}"/>`);
     } else if (hairStyle === 'long') {
       parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-6-8-9-16-9s-13 3-16 9z" fill="${escapeValue(hairColor)}"/>`);
-      parts.push(`<path d="M24 30c-3 10-2 21 1 29h6c-3-9-4-19-2-27z" fill="${escapeValue(hairColor)}"/>`);
-      parts.push(`<path d="M56 30c3 10 2 21-1 29h-6c3-9 4-19 2-27z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M24 30c-3 10-2 24 1 34h6c-3-10-4-22-2-32z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M56 30c3 10 2 24-1 34h-6c3-10 4-22 2-32z" fill="${escapeValue(hairColor)}"/>`);
     } else if (hairStyle === 'curly') {
       parts.push(`<circle cx="28" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="40" cy="19" r="9" fill="${escapeValue(hairColor)}"/><circle cx="52" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="23" cy="34" r="6" fill="${escapeValue(hairColor)}"/><circle cx="57" cy="34" r="6" fill="${escapeValue(hairColor)}"/>`);
     } else if (hairStyle === 'spiky') {

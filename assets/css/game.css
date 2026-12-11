@@ -81,9 +81,9 @@
 .stage-frame {
   position: relative;
   /* P0.1/P2.9: frame V15 (prioridade ao palco, dvh, margem menor). */
-  width: min(100%, 1600px, calc((100dvh - 112px) * 1280 / 740));
+  width: min(100%, 1600px, calc((100dvh - 112px) * 1280 / 760));
   max-width: 100%;
-  aspect-ratio: 1280 / 740;
+  aspect-ratio: 1280 / 760;
   padding: clamp(4px, 0.65vw, 9px);
   border: 1px solid rgba(231,190,128,.30);
   border-radius: clamp(10px, 1.3vw, 22px);

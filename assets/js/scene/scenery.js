@@ -1,7 +1,7 @@
 (function (Boteco) {
   'use strict';
 
-  var W = 640, H = 370, SCALE = 2;
+  var W = 640, H = 380, SCALE = 2;
   var OUT = '#2a1812';
   // Tampo mais profundo (BACK->FRONT) para o copo pousar visualmente sobre a madeira.
   var COUNTER_BACK = 252, COUNTER_FRONT = 274, FACE_END = 348;

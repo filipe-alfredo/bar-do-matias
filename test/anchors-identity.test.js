@@ -141,7 +141,7 @@ test('seat34: drawCharacter V15 não lança erro (smoke)', () => {
     get(target, prop) {
       if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => gradient;
       if (prop === 'measureText') return () => ({ width: 10 });
-      if (prop === 'canvas') return { width: 1280, height: 740 };
+      if (prop === 'canvas') return { width: 1280, height: 760 };
       return noop;
     },
     set: () => true

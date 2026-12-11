@@ -175,6 +175,9 @@
           return await Boteco.chat.group.run(msg, { signal: signal || (groupCtrl && groupCtrl.signal) });
         } finally {
           if (groupOwn) clearActiveAbortController(groupCtrl);
+          // dispatch() retorna cedo no caminho de grupo; sem este drain a
+          // mensagem pendente (fila) ficava presa e nunca era escrita no chat.
+          try { await drainPending(); } catch (_) {}
         }
       }
     }

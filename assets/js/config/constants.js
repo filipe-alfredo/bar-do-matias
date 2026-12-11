@@ -143,7 +143,7 @@
   const HAIR_COLORS = ['#090806', '#2c222b', '#4a3628', '#71635a', '#b7a69e', '#e3ccb8', '#8f2b2b', '#422c1b'];
   const SHIRT_COLORS = ['#264653', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#1d3557', '#457b9d', '#555555', '#5e548e'];
   const PANTS_COLORS = ['#3b2f2f', '#264653', '#4a3628', '#2f3e2e', '#3d2b4f', '#5c4a2d'];
-  const HAIR_STYLES = ['short', 'long', 'curly', 'bald', 'spiky'];
+  const HAIR_STYLES = ['short', 'medium', 'long', 'curly', 'bald', 'spiky'];
   const HAIR_NAMED = {
     '#090806': 'Preto',
     '#2c222b': 'Preto suave',
@@ -157,7 +157,7 @@
   };
   const BEARD_TYPES = ['none', 'stubble', 'full', 'goatee'];
   const GLASSES_TYPES = ['none', 'round', 'square'];
-  const HAIR_STYLE_OPTS = [['auto', 'Automático'], ['short', 'Curto'], ['long', 'Longo'], ['curly', 'Cacheado'], ['spiky', 'Espetado'], ['bald', 'Careca']];
+  const HAIR_STYLE_OPTS = [['auto', 'Automático'], ['short', 'Curto'], ['medium', 'Médio (chanel)'], ['long', 'Longo'], ['curly', 'Cacheado'], ['spiky', 'Espetado'], ['bald', 'Careca']];
   const BEARD_OPTS = [['none', 'Sem barba'], ['stubble', 'Barba por fazer'], ['full', 'Barba cheia'], ['goatee', 'Cavanhaque']];
   const GLASSES_OPTS = [['none', 'Sem óculos'], ['round', 'Redondos'], ['square', 'Quadrados']];
 

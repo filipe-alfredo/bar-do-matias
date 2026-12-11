@@ -29,6 +29,7 @@
     var s = v.hairStyle || 'short';
     if (s === 'careca' || s === 'bald') return 'bald';
     if (s === 'curto' || s === 'short') return 'short';
+    if (s === 'medio' || s === 'médio' || s === 'medium' || s === 'chanel') return 'medium';
     if (s === 'longo' || s === 'long') return 'long';
     if (s === 'cacheado' || s === 'curly') return 'curly';
     if (s === 'espigado' || s === 'spiky') return 'spiky';
@@ -291,12 +292,24 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 18.5); g.quadraticCurveTo(9, HY - 20, 12.5, HY - 12);
       g.quadraticCurveTo(15.5, HY - 3, 12.5, HY + 5); g.quadraticCurveTo(10.5, HY + 9, 6.5, HY + 8.2);
       g.quadraticCurveTo(0, HY + 11, -6.5, HY + 8.2); g.quadraticCurveTo(-10.8, HY + 9, -12.5, HY + 5);
+    } else if (hs === 'medium') {
+      // Chanel/bob: volume arredondado na altura do queixo/pescoço, mais curto que o longo.
+      g.moveTo(-13.0, HY + 6); g.quadraticCurveTo(-16.5, HY - 4, -10.5, HY - 14);
+      g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 18);
+      g.quadraticCurveTo(10, HY - 18.5, 13.2, HY - 10);
+      g.quadraticCurveTo(16.2, HY - 1, 13.0, HY + 7);
+      g.quadraticCurveTo(11.2, HY + 14, 5.5, HY + 15);
+      g.quadraticCurveTo(0, HY + 17, -6.0, HY + 15);
+      g.quadraticCurveTo(-11.2, HY + 13, -13.0, HY + 6);
     } else {
-      g.moveTo(-12, HY + 5); g.quadraticCurveTo(-16, HY - 5, -10, HY - 14);
-      g.quadraticCurveTo(-5, HY - 19, 2, HY - 17);
-      g.quadraticCurveTo(12, HY - 16, 13, HY - 7);
-      g.quadraticCurveTo(15, HY + 3, 9, HY + 10);
-      g.quadraticCurveTo(0, HY + 14, -9, HY + 10);
+      // Longo: um pouco mais comprido, caindo além do pescoço.
+      g.moveTo(-12.5, HY + 6); g.quadraticCurveTo(-16.5, HY - 5, -10, HY - 14);
+      g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 17.5);
+      g.quadraticCurveTo(12, HY - 16.5, 13.5, HY - 7);
+      g.quadraticCurveTo(15.5, HY + 4, 10.5, HY + 14);
+      g.quadraticCurveTo(5.5, HY + 20, 0, HY + 21);
+      g.quadraticCurveTo(-6.5, HY + 20, -10.5, HY + 14);
+      g.quadraticCurveTo(-14.5, HY + 8, -12.5, HY + 6);
     }
     g.closePath();
     var backHair = g.createLinearGradient(-10, HY - 18, 10, HY + 14);
@@ -324,6 +337,8 @@ function drawCharacterHead(g, ap, s, opts = {}) {
   // Front and profile facial features.
   if (!back) {
     var eyeY = HY - 1.5;
+    var drinkPh = (s.pose === 'drink') ? (Number(s.ph) || 0) : -1;
+    var sipping = drinkPh >= 0.44 && drinkPh < 0.84;
     var eye = (x, scale = 1) => {
       if (s.blink) {
         g.strokeStyle = dark; g.lineWidth = 1.25;
@@ -344,8 +359,18 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.strokeStyle = skinD; g.lineWidth = 1.25;
       g.beginPath(); g.moveTo(dir * 8.2, HY - 1); g.quadraticCurveTo(dir * 12.3, HY + 1.3, dir * 10.0, HY + 3.8); g.stroke();
       g.fillStyle = skinL; g.beginPath(); g.ellipse(dir * 9.8, HY + 3.6, .95, .65, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#71382e'; g.lineWidth = 1.1;
-      g.beginPath(); g.moveTo(dir * 6.2, HY + 8.2); g.quadraticCurveTo(dir * 9.0, HY + 10.2, dir * 11.0, HY + 8.4); g.stroke();
+      if (sipping) {
+        // Biquinho lateral: lábios projetados para receber a borda do copo.
+        g.fillStyle = 'rgba(126,52,44,.16)';
+        g.beginPath(); g.ellipse(dir * 9.8, HY + 9.1, 1.7, 1.25, dir * 0.15, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#7a3f37'; g.lineWidth = 0.95; g.lineCap = 'round';
+        g.beginPath(); g.ellipse(dir * 9.8, HY + 9.1, 1.35, 0.95, dir * 0.15, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.ellipse(dir * 10.0, HY + 9.25, 0.55, 0.42, dir * 0.15, 0, Math.PI * 2);
+        g.fillStyle = '#5a241d'; g.fill();
+      } else {
+        g.strokeStyle = '#71382e'; g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(dir * 6.2, HY + 8.2); g.quadraticCurveTo(dir * 9.0, HY + 10.2, dir * 11.0, HY + 8.4); g.stroke();
+      }
       g.fillStyle = 'rgba(190,90,78,.16)'; g.beginPath(); g.ellipse(dir * 7.0, HY + 5.2, 2.1, 1.3, 0, 0, Math.PI * 2); g.fill();
     } else {
       var eyeSet = quarter
@@ -360,14 +385,24 @@ function drawCharacterHead(g, ap, s, opts = {}) {
         eye(ex, eyeScale);
       }
       // Nose shifts toward the turned side in a three-quarter view.
-      var noseX = quarter ? dir*1.55 : .6;
-      g.fillStyle = 'rgba(120,70,48,.16)'; g.beginPath(); g.ellipse(noseX, HY + 4.5, 1.45, 2.0, .12, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = skinD; g.lineWidth = .95; g.beginPath(); g.moveTo(noseX-.5, HY + 1); g.quadraticCurveTo(noseX+1.3, HY + 4.2, noseX-.2, HY + 6); g.stroke();
-      g.fillStyle = 'rgba(255,239,218,.55)'; g.beginPath(); g.ellipse(noseX-1.2, HY + 5.0, .85, .55, -.25, 0, Math.PI * 2); g.fill();
+      var noseX = quarter ? dir * 1.55 : 0;
+      var nd = quarter ? dir : 1;
+      g.fillStyle = 'rgba(120,70,48,.16)'; g.beginPath(); g.ellipse(noseX, HY + 4.5, 1.45, 2.0, nd * 0.12, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = skinD; g.lineWidth = .95; g.beginPath(); g.moveTo(noseX - nd * 0.5, HY + 1); g.quadraticCurveTo(noseX + nd * 1.3, HY + 4.2, noseX - nd * 0.2, HY + 6); g.stroke();
+      g.fillStyle = 'rgba(255,239,218,.55)'; g.beginPath(); g.ellipse(noseX - nd * 1.2, HY + 5.0, 0.85, 0.55, nd * -0.25, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(205,105,91,.17)';
       g.beginPath(); g.ellipse(-7.8, HY + 6, 2.4, 1.25, 0, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.ellipse(7.8, HY + 6, 2.4, 1.25, 0, 0, Math.PI * 2); g.fill();
-      if (s.mouth) {
+      if (sipping) {
+        // Biquinho de gole: lábios levemente projetados e abertura pequena para o copo.
+        var mx = quarter ? dir * 1.0 : 0;
+        g.fillStyle = 'rgba(126,52,44,.16)';
+        g.beginPath(); g.ellipse(mx, HY + 10.2, 2.1, 1.45, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#7a3f37'; g.lineWidth = 1.0; g.lineCap = 'round';
+        g.beginPath(); g.ellipse(mx, HY + 10.2, 1.7, 1.1, 0, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.ellipse(mx, HY + 10.35, 0.85, 0.62, 0, 0, Math.PI * 2);
+        g.fillStyle = '#5a241d'; g.fill();
+      } else if (s.mouth) {
         g.beginPath(); g.ellipse(quarter ? dir*1.0 : 0, HY + 10.4, 2.5, 2.0, 0, 0, Math.PI * 2); g.fillStyle = '#67251e'; g.fill();
         g.strokeStyle = 'rgba(255,220,205,.5)'; g.lineWidth = .55; g.beginPath(); g.moveTo(-1.2, HY + 9.3); g.lineTo(1.2, HY + 9.3); g.stroke();
       } else {
@@ -479,6 +514,11 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.lineTo(-8, HY - 20); g.lineTo(-4, HY - 14); g.lineTo(1, HY - 24);
       g.lineTo(5, HY - 15); g.lineTo(11, HY - 19); g.quadraticCurveTo(16, HY - 12, 13, HY - 3);
       g.quadraticCurveTo(5, HY - 5, 0, HY - 5); g.quadraticCurveTo(-7, HY - 3, -13, HY - 3);
+    } else if (hs === 'medium') {
+      // Chanel/bob: coroa cheia com laterais que descem até a altura do queixo.
+      g.moveTo(-13.5, HY - 2); g.quadraticCurveTo(-16.5, HY - 10, -10, HY - 18);
+      g.quadraticCurveTo(0, HY - 24.5, 10, HY - 17); g.quadraticCurveTo(16.5, HY - 10, 13.5, HY - 2);
+      g.quadraticCurveTo(8, HY - 5.5, 0, HY - 5); g.quadraticCurveTo(-8, HY - 5.5, -13.5, HY - 2);
     } else if (hs === 'long') {
       g.moveTo(-13, HY - 2); g.quadraticCurveTo(-16, HY - 10, -10, HY - 18);
       g.quadraticCurveTo(0, HY - 25, 10, HY - 17); g.quadraticCurveTo(16, HY - 10, 13, HY - 2);
@@ -507,12 +547,22 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.moveTo(1, HY - 17); g.quadraticCurveTo(7, HY - 18, 9, HY - 12);
     }
     g.stroke(); g.restore();
+    if (hs === 'medium') {
+      // Laterais do chanel: pontas arredondadas na altura do queixo/pescoço.
+      for (var sign of [-1,1]) {
+        g.beginPath(); g.moveTo(sign * 11.5, HY - 2); g.quadraticCurveTo(sign * 15.5, HY + 4, sign * 14.0, HY + 12);
+        g.quadraticCurveTo(sign * 12.2, HY + 17, sign * 9.0, HY + 15);
+        g.quadraticCurveTo(sign * 10.2, HY + 7, sign * 8.6, HY + 1); g.closePath();
+        var mlock = g.createLinearGradient(sign * 8, HY, sign * 14, HY + 16);
+        mlock.addColorStop(0, hair); mlock.addColorStop(1, hairD); stroke(mlock, .9);
+      }
+    }
     if (hs === 'long') {
       for (var sign of [-1,1]) {
-        g.beginPath(); g.moveTo(sign * 11, HY - 2); g.quadraticCurveTo(sign * 15, HY + 3, sign * 13, HY + 16);
-        g.quadraticCurveTo(sign * 11, HY + 22, sign * 8, HY + 19);
-        g.quadraticCurveTo(sign * 10, HY + 8, sign * 8, HY + 1); g.closePath();
-        var lock = g.createLinearGradient(sign * 8, HY, sign * 14, HY + 20);
+        g.beginPath(); g.moveTo(sign * 11, HY - 2); g.quadraticCurveTo(sign * 15.2, HY + 4, sign * 13.4, HY + 20);
+        g.quadraticCurveTo(sign * 11.2, HY + 28, sign * 8.2, HY + 25);
+        g.quadraticCurveTo(sign * 10.2, HY + 10, sign * 8, HY + 1); g.closePath();
+        var lock = g.createLinearGradient(sign * 8, HY, sign * 14, HY + 26);
         lock.addColorStop(0, hair); lock.addColorStop(1, hairD); stroke(lock, .9);
       }
     }
@@ -1212,17 +1262,25 @@ function paintSeatedFigure(g, ap, s) {
     });
   }
 
-  // cabelo longo: atrás do corpo (ou sobre as costas)
-  if (ap.hairStyle === 'long') {
+  // Cabelo comprido/médio (comprimento extra abaixo da cabeça).
+  // Por cima de tudo em costas/lateral; quando vira de frente, fica atrás dos elementos do personagem.
+  if (ap.hairStyle === 'long' || ap.hairStyle === 'medium') {
+    var isLong = ap.hairStyle === 'long';
     // Em costas, começa mais baixo para não vazar atrás do queixo/maxilar.
-    var hairRows = back
-      ? [[48, 10.2, 4.0, -5.8], [56, 11.0, 4.2, -6.4], [66, 11.4, 4.4, -6.6], [74, 11.2, 4.4, -6.0], [82, 10.6, 4.4, -4.6]]
-      : [[43, 10.5, 4.2, -6.2], [52, 11.2, 4.4, -6.8], [62, 11.6, 4.4, -7.0], [72, 11.4, 4.6, -6.4], [80, 10.8, 4.6, -4.8]];
-    add(back ? -.025 : 7.5, () => {
-      var P = projectRows(densify(hairRows, 14), yaw, lift, 30);
+    var hairRows = isLong
+      ? (back
+        ? [[48, 10.2, 4.0, -5.8], [58, 11.0, 4.2, -6.4], [70, 11.6, 4.4, -6.8], [82, 11.4, 4.6, -6.2], [92, 10.8, 4.6, -4.8]]
+        : [[43, 10.5, 4.2, -6.2], [54, 11.4, 4.4, -6.8], [66, 11.8, 4.6, -7.0], [78, 11.6, 4.6, -6.4], [90, 10.8, 4.6, -4.8]])
+      : (back
+        ? [[48, 10.4, 4.0, -5.8], [54, 11.0, 4.2, -6.2], [60, 11.2, 4.2, -6.0], [66, 10.8, 4.0, -4.8]]
+        : [[43, 10.8, 4.2, -6.2], [50, 11.4, 4.4, -6.6], [57, 11.6, 4.4, -6.2], [64, 11.0, 4.2, -4.8]]);
+    // Frente: atrás dos elementos do personagem. Costas/lateral/três-quartos: por cima.
+    var hairDepth = (s.facing === 'front') ? 10 : -1000;
+    add(hairDepth, () => {
+      var P = projectRows(densify(hairRows, isLong ? 16 : 12), yaw, lift, 30);
       var hair = ap.hairColor, hairD = shade(hair, -.3), hairL = shade(hair, .22);
       stackPath(g, P);
-      var gr = g.createLinearGradient(-12, -70, 12, -30); gr.addColorStop(0, hairL); gr.addColorStop(.5, hair); gr.addColorStop(1, hairD);
+      var gr = g.createLinearGradient(-12, -70, 12, -20); gr.addColorStop(0, hairL); gr.addColorStop(.5, hair); gr.addColorStop(1, hairD);
       g.fillStyle = gr; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
       g.strokeStyle = 'rgba(255,235,215,.2)'; g.lineWidth = .8; g.lineCap = 'round';
       for (var k of [-.5, 0, .45]) { g.beginPath(); P.forEach((r, i) => i ? g.lineTo(r.x + r.w * k, r.y) : g.moveTo(r.x + r.w * k, r.y)); g.stroke(); }

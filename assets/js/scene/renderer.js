@@ -13,7 +13,7 @@
   const BARMAN_HEM_TARGET_Y = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y) || 478;
 
   const DESIGN_W = 1280;
-  const DESIGN_H = 740;
+  const DESIGN_H = 760;
   const MAX_DPR = 2;
 
   const motionQuery = (typeof window !== 'undefined' && window.matchMedia)
@@ -24,7 +24,7 @@
     return Boolean(motionQuery && motionQuery.matches);
   }
 
-  // A cena é desenhada num espaço lógico de 1280x720.
+  // A cena é desenhada num espaço lógico de 1280x760.
   // P1.7: contain/letterbox para fidelidade (sem cortar piso/balcão) em tamanhos comuns.
   function viewportFor(canvas) {
     const w = (canvas && canvas.width) || DESIGN_W;
@@ -112,7 +112,7 @@
       }
       c.x = x;
       c.scale = CLIENT_SCALE;
-      c.y = 672 - 104 * c.scale + 10; // ancora canônica +10px para acompanhar banquinho
+      c.y = 672 - 104 * c.scale + 30; // ancora canônica +30px para acompanhar banquinho
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
     });
@@ -413,7 +413,7 @@
       for (const sx of STOOL_SEATS) {
         if (scenery && scenery.drawStool) {
           const anchorY = 672 - 104 * STOOL_SCALE;
-          const seatY = anchorY + 10; // desce 10px; base/pé continuam no piso (floorY)
+          const seatY = anchorY + 30; // desce 20px adicionais (total +30) junto com personagens; base/pé continuam no piso (floorY)
           const floorY = 696; // piso real (FACE_END 348 * SCALE) — base do banco encosta no chão
           scenery.drawStool(ctx, sx, seatY, floorY, STOOL_SCALE);
         }
