@@ -81,6 +81,6 @@ test('wiring estático: sem Falar com/target-select, botão com SVG e mentions a
   assert.equal(/id="target-select"|for="target-select"|Falar com/.test(html), false);
   assert.match(html, /id="btn-send"[^>]*aria-label="Enviar mensagem"/);
   assert.match(html, /id="btn-send"[\s\S]*?<svg[\s\S]*?<\/svg>[\s\S]*?<\/button>/);
-  assert.match(html, /id="mention-hint"[^>]*aria-live="polite"/);
+  assert.doesNotMatch(html, /id="mention-hint"/);
   assert.ok(html.indexOf('assets/js/chat/mentions.js') < html.indexOf('assets/js/chat/controller.js'));
 });
