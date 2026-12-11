@@ -175,10 +175,14 @@ test('chatView action botões têm aria-label descritivo em PT-BR', () => {
   assert.equal(asstRegen.getAttribute('aria-label'), 'Regenerar resposta');
 
   // textContent preservado (versão curta) para ações textuais
-  assert.equal(userCopy.textContent, 'Copiar');
   assert.equal(userEdit.textContent, 'Editar');
-  assert.equal(asstCopy.textContent, 'Copiar');
-  // Regenerar virou ícone discreto (sem texto visível), com acessibilidade preservada.
+  // Copiar/Regenerar viraram ícone discreto (sem texto visível), com acessibilidade preservada.
+  assert.equal(userCopy.textContent, '');
+  assert.equal(userCopy.getAttribute('title'), 'Copiar mensagem');
+  assert.match(userCopy.innerHTML, /<svg[\s>]/);
+  assert.equal(asstCopy.textContent, '');
+  assert.equal(asstCopy.getAttribute('title'), 'Copiar mensagem');
+  assert.match(asstCopy.innerHTML, /<svg[\s>]/);
   assert.equal(asstRegen.textContent, '');
   assert.equal(asstRegen.getAttribute('title'), 'Regenerar resposta');
   assert.match(asstRegen.innerHTML, /<svg[\s>]/);
