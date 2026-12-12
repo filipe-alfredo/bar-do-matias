@@ -94,6 +94,10 @@
     if (!barman && (hairStyle === 'long' || hairStyle === 'curly' || hairStyle === 'medium')) {
       const backLen = hairStyle === 'long' ? 25 : hairStyle === 'medium' ? 14 : 25;
       parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v${backLen}c0 7-4 10-9 10H30c-5 0-9-3-9-10z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (!barman && hairStyle === 'ponytail') {
+      // Rabo de cavalo (visto por trás/peeking) no preview.
+      parts.push(`<path d="M50 22c2 1 4 3 5 6c2 7 1 16-1 25c-1 4-3 6-5 6c-1 0-2-1-2-3c2-8 3-18 1-27c0-2-1-4-2-6z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<ellipse cx="49" cy="24" rx="3.2" ry="2.2" fill="${escapeValue(hairDark)}"/>`);
     }
 
     parts.push(`<path d="M31 52h18v16c0 4-4 7-9 7s-9-3-9-7z" fill="${escapeValue(skin)}"/>`);
@@ -113,10 +117,16 @@
       parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-6-8-9-16-9s-13 3-16 9z" fill="${escapeValue(hairColor)}"/>`);
       parts.push(`<path d="M24 30c-3 10-2 24 1 34h6c-3-10-4-22-2-32z" fill="${escapeValue(hairColor)}"/>`);
       parts.push(`<path d="M56 30c3 10 2 24-1 34h-6c3-10 4-22 2-32z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'ponytail') {
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-7-8-10-16-10s-13 3-16 10z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M52 26c3 1 5 4 4 7c-1 1-2 1-4 0c0-3-1-5-2-7z" fill="${escapeValue(hairDark)}"/>`);
     } else if (hairStyle === 'curly') {
       parts.push(`<circle cx="28" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="40" cy="19" r="9" fill="${escapeValue(hairColor)}"/><circle cx="52" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="23" cy="34" r="6" fill="${escapeValue(hairColor)}"/><circle cx="57" cy="34" r="6" fill="${escapeValue(hairColor)}"/>`);
     } else if (hairStyle === 'spiky') {
       parts.push(`<path d="M24 32c0-12 7-19 16-19s16 7 16 19l-5-5-3 7-4-8-4 8-4-8-3 7z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'buzz') {
+      // Raspado rente: sombra tonal suave (sem pontos, sem massa), pele respira por baixo.
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-8-8-13-16-13s-13 5-16 13z" fill="${escapeValue(hairDark)}" opacity=".16"/>`);
     } else {
       parts.push(`<ellipse cx="40" cy="26" rx="15" ry="12" fill="${escapeValue(skinLight)}" opacity=".35"/>`);
     }
@@ -449,7 +459,7 @@
         </div>
 
         <details class="appearance" id="${baseId}-appearance">
-          <summary>Aparência de ${escapeValue(agent.name || 'cliente')}</summary>
+          <summary>Aparência</summary>
           <div class="appearance-body">
             <div class="field">
               <label for="${baseId}-hair">Estilo de cabelo</label>

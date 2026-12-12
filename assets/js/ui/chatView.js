@@ -299,7 +299,7 @@ function messageNode(message, { index = 0, isLastUser = false, grouped = false }
     row.className = 'message-row assistant-message typing';
     row.id = id;
     row.setAttribute('aria-hidden', 'true');
-    row.innerHTML = `<div class="message-meta">${escapeHTML(character && character.name ? character.name : '')} está pensando…</div><div class="message-bubble">Deixa eu pensar aqui…</div>`;
+    row.innerHTML = `<div class="message-meta">${escapeHTML(character && character.name ? character.name : '')} está pensando…</div><div class="message-bubble">...</div>`;
     if (isGenerating) {
       const actions = document.createElement('div');
       actions.className = 'msg-actions';

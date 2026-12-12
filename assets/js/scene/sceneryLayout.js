@@ -21,7 +21,7 @@
    *   - copos: base 498 no tampo, fora da zona do Matias, separação mínima
    */
 
-  const SCENE = { W: 1280, H: 720 };
+  const SCENE = { W: 1280, H: 740 };
 
   const SHELF = {
     LEFT: 40,

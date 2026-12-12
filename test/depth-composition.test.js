@@ -65,7 +65,7 @@ test('(a) recorte: base/hem e cintura do barman dentro da faixa do tampo (450-50
 
 test('(a)+(b) renderer.layoutCharacters: V15 barman em pé e clientes sentados no chão', () => {
   const renderer = loadRendererWithLayout(L);
-  const canvas = { width: 1280, height: 760 };
+  const canvas = { width: 1280, height: 780 };
   for (let n = 0; n <= 4; n++) {
     const barman = { isBarman: true, x: 0, y: 0, scale: 1 };
     const clients = Array.from({ length: n }, () => ({ isBarman: false, x: 0, y: 0, scale: 1 }));

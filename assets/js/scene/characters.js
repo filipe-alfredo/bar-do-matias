@@ -28,9 +28,11 @@
     if (v.hasBeret) return 'beret';
     var s = v.hairStyle || 'short';
     if (s === 'careca' || s === 'bald') return 'bald';
+    if (s === 'raspado' || s === 'buzz' || s === 'buzzed') return 'buzz';
     if (s === 'curto' || s === 'short') return 'short';
-    if (s === 'medio' || s === 'médio' || s === 'medium' || s === 'chanel') return 'medium';
+    if (s === 'medio' || s === 'médio' || s === 'medium') return 'medium';
     if (s === 'longo' || s === 'long') return 'long';
+    if (s === 'ponytail' || s === 'rabo' || s === 'rabo-de-cavalo' || s === 'rabodecavalo' || s === 'rabo de cavalo' || s === 'poneytail') return 'ponytail';
     if (s === 'cacheado' || s === 'curly') return 'curly';
     if (s === 'espigado' || s === 'spiky') return 'spiky';
     if (s === 'auto') return 'auto';
@@ -108,8 +110,10 @@ function rr(g, x, y, w, h, r) {
 // "auto" é resolvido de forma determinística pelo id: mesmo id, mesmo visual.
 function resolve(c) {
   if (c.fixed) {
+    var hf = hash(c.id || 'matias');
     return { skin: c.skin, hairStyle: 'beret', hairColor: '#232629', beard: 'none', mustache: false,
-             glasses: 'none', shirt: c.shirt, pants: c.pants, apron: true, gender: c.gender || 'homem', bodyType: 'stocky', faceShape: 'round' };
+             glasses: 'none', shirt: c.shirt, pants: c.pants, apron: true, gender: c.gender || 'homem', bodyType: 'stocky', faceShape: 'round',
+             seed: hf >>> 0, hairPart: (hf >>> 11) % 3, hairVar: (hf >>> 13) % 5, eyeAsym: ((hf >>> 17) & 3) };
   }
   var h = hash(c.id);
   var style = c.hairStyle;
@@ -132,7 +136,12 @@ function resolve(c) {
            // V14.10: silhueta-base padronizada. A individualidade continua nos rostos,
            // cabelos, roupas e cores; evitamos variações muito largas entre clientes.
            bodyType: 'average',
-           faceShape: c.faceShape || faceShapes[(h >>> 15) % faceShapes.length] };
+           faceShape: c.faceShape || faceShapes[(h >>> 15) % faceShapes.length],
+           seed: h >>> 0,
+           hairPart: (h >>> 11) % 3,   // 0=center,1=left,2=right
+           hairVar: (h >>> 13) % 5,    // small variation bucket
+           eyeAsym: ((h >>> 17) & 3)   // 0..3 for 1-2% micro asymmetry
+         };
 }
 
 /* ================= PERSONAGEM (vetor com contorno) =================
@@ -171,6 +180,361 @@ function drawCharacterNeck(g, ap, s, opts = {}) {
   g.beginPath(); g.moveTo(topCx - 1.6, HY - 3); g.quadraticCurveTo((topCx + baseCx) * .5 - 1.8, HY + 8, baseCx - 1.7, HY + 16); g.stroke();
 }
 
+function earVisibleFor(ap, facing) {
+  var hs = ap.hairStyle;
+  var side = facing === 'left' || facing === 'right';
+  var quarter = facing === 'threeQuarterLeft' || facing === 'threeQuarterRight';
+  var back = facing === 'back';
+  // back view: orelhas iguais ao cabelo curto para ponytail/long/medium (pedido).
+  if (back) {
+    if (hs === 'bald' || hs === 'buzz' || hs === 'spiky' || hs === 'short' || hs === 'ponytail' || hs === 'long' || hs === 'medium') {
+      return { left: true, right: true, backSmall: true };
+    }
+    return { left: false, right: false, backSmall: false };
+  }
+  // side/profile: show ear on exposed side (the side away from facing direction is the "outer" ear; actually in profile we see one ear)
+  if (side) {
+    // Ponytail é preso para trás: orelha exposta fica visível.
+    // Medium/long replicam o modelo do ponytail (pedido): orelha visível como rabo de cavalo.
+    if (hs === 'ponytail' || hs === 'long' || hs === 'medium') return { sideExposed: true, covered: false };
+    if (hs === 'curly') return { sideExposed: false, covered: false };
+    return { sideExposed: true, covered: false };
+  }
+  // front / three-quarter
+  // Ponytail preso deixa as orelhas visíveis entre o cabelo.
+  // Medium/long replicam o modelo do ponytail (pedido).
+  if (hs === 'ponytail' || hs === 'long' || hs === 'medium') return { left: true, right: true };
+  if (hs === 'curly') {
+    // Coberto; sem lóbulo-fantasma em 3q para evitar conflito com massa lateral (T5).
+    return { left: false, right: false };
+  }
+  return { left: true, right: true };
+}
+
+function drawEar(g, ex, ey, sc, flip, opts) {
+  // Orelha cartoon orgânica: silhueta em C, hélice, anti-hélice, concha e lóbulo/trago.
+  var o = opts || {};
+  var skin = o.skin, skinD = o.skinD, skinL = o.skinL;
+  var alpha = (o.alpha != null) ? o.alpha : 1;
+  var rimW = 2.8 * sc;
+  var rimH = 4.1 * sc;
+  var tilt = flip * 0.10;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(ex, ey);
+  g.rotate(tilt);
+
+  // Silhueta externa orgânica (mais reta na frente/anexo, arredondada atrás)
+  g.beginPath();
+  g.moveTo(-flip * rimW * 0.15, -rimH * 0.92);
+  g.bezierCurveTo(flip * rimW * 0.95, -rimH * 0.95, flip * rimW * 1.05, -rimH * 0.15, flip * rimW * 0.78, rimH * 0.45);
+  g.quadraticCurveTo(flip * rimW * 0.62, rimH * 0.92, flip * rimW * 0.05, rimH * 0.98);
+  g.quadraticCurveTo(-flip * rimW * 0.35, rimH * 0.95, -flip * rimW * 0.42, rimH * 0.62);
+  // leve waist / entalhe antes do lóbulo
+  g.quadraticCurveTo(-flip * rimW * 0.55, rimH * 0.25, -flip * rimW * 0.38, -rimH * 0.05);
+  g.quadraticCurveTo(-flip * rimW * 0.28, -rimH * 0.55, -flip * rimW * 0.15, -rimH * 0.92);
+  g.closePath();
+  var earG = g.createLinearGradient(-rimW, -rimH, rimW, rimH);
+  earG.addColorStop(0, skinL || skin);
+  earG.addColorStop(0.55, skinD);
+  earG.addColorStop(1, shade(skinD, -0.08));
+  g.fillStyle = earG;
+  g.fill();
+  g.strokeStyle = OUT;
+  g.lineWidth = 0.85;
+  g.lineJoin = 'round';
+  g.stroke();
+
+  // Lóbulo macio
+  g.fillStyle = 'rgba(255,220,205,0.10)';
+  g.beginPath();
+  g.ellipse(flip * rimW * 0.10, rimH * 0.68, rimW * 0.34, rimH * 0.22, flip * 0.08, 0, Math.PI * 2);
+  g.fill();
+
+  // Concha (profundidade)
+  g.fillStyle = 'rgba(62,34,26,' + (0.20 * alpha) + ')';
+  g.beginPath();
+  g.ellipse(flip * rimW * 0.10, rimH * 0.02, rimW * 0.42, rimH * 0.46, flip * 0.06, 0, Math.PI * 2);
+  g.fill();
+
+  // Anti-hélice (dobra suave)
+  g.strokeStyle = 'rgba(82,44,30,0.42)';
+  g.lineWidth = 0.68;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(flip * rimW * 0.05, -rimH * 0.48);
+  g.quadraticCurveTo(flip * rimW * 0.52, -rimH * 0.15, flip * rimW * 0.22, rimH * 0.28);
+  g.stroke();
+
+  // Hélice interna (borda)
+  g.strokeStyle = 'rgba(92,52,38,0.34)';
+  g.lineWidth = 0.6;
+  g.beginPath();
+  g.moveTo(-flip * rimW * 0.02, -rimH * 0.72);
+  g.quadraticCurveTo(flip * rimW * 0.72, -rimH * 0.62, flip * rimW * 0.58, rimH * 0.10);
+  g.stroke();
+
+  // Tragus / entalhe (perto da mandíbula)
+  g.strokeStyle = 'rgba(58,34,26,0.30)';
+  g.lineWidth = 0.6;
+  g.beginPath();
+  g.moveTo(-flip * rimW * 0.18, rimH * 0.05);
+  g.quadraticCurveTo(-flip * rimW * 0.02, rimH * 0.18, -flip * rimW * 0.20, rimH * 0.38);
+  g.stroke();
+
+  // Rim light na hélice
+  g.strokeStyle = 'rgba(255,236,220,0.28)';
+  g.lineWidth = 0.55;
+  g.beginPath();
+  g.moveTo(flip * rimW * 0.10, -rimH * 0.78);
+  g.quadraticCurveTo(flip * rimW * 0.72, -rimH * 0.55, flip * rimW * 0.62, -rimH * 0.10);
+  g.stroke();
+
+  // Sombra de encaixe junto à mandíbula (lado interno)
+  g.strokeStyle = 'rgba(55,30,22,0.20)';
+  g.lineWidth = 0.55;
+  g.beginPath();
+  g.moveTo(-flip * rimW * 0.28, -rimH * 0.35);
+  g.quadraticCurveTo(-flip * rimW * 0.46, rimH * 0.05, -flip * rimW * 0.30, rimH * 0.62);
+  g.stroke();
+
+  g.restore();
+}
+
+function drawEye(g, x, y, opts) {
+  var o = opts || {};
+  var scale = (o.scale != null) ? o.scale : 1;
+  var blink = !!o.blink;
+  var blinkP = (o.blinkP != null) ? o.blinkP : (blink ? 1 : 0); // 0 open, 1 closed
+  var lookX = (o.lookX || 0) * 0.55; // -1..1
+  var lookY = (o.lookY || 0) * 0.45;
+  var squint = (o.squint || 0); // 0..1
+  var skinD = o.skinD || '#7a4a35';
+  var lidDark = o.lidDark || 'rgba(74,43,29,0.75)';
+  var iris = o.iris || '#5a3a28';
+  var eyeStyle = o.eyeStyle || (o.female ? 'female' : 'male');
+  var maleEye = eyeStyle === 'male';
+  var neutralEye = eyeStyle === 'neutral';
+  var w = 2.25 * scale * (maleEye ? 1.02 : 1);
+  var h = 2.35 * scale * (1 - 0.18 * squint) * (maleEye ? 0.90 : (neutralEye ? 0.95 : 1));
+  var tilt = o.tilt || 0;
+
+  if (blinkP >= 0.85) {
+    // closed blink: upper curve down, slight lower up
+    g.strokeStyle = lidDark; g.lineWidth = 1.15; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x - w * 0.95, y + h * 0.05);
+    g.quadraticCurveTo(x, y + h * 0.75, x + w * 0.95, y + h * 0.10);
+    g.stroke();
+    g.strokeStyle = 'rgba(90,55,40,0.35)'; g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(x - w * 0.55, y + h * 0.35);
+    g.quadraticCurveTo(x, y + h * 0.20, x + w * 0.55, y + h * 0.30);
+    g.stroke();
+    return;
+  }
+
+  // Sclera (slightly shadowed at top/corners)
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  g.beginPath();
+  g.ellipse(0, 0, w, h, 0, 0, Math.PI * 2);
+  var scl = g.createLinearGradient(0, -h, 0, h);
+  scl.addColorStop(0, '#e8d8c8');
+  scl.addColorStop(0.45, '#fff3e8');
+  scl.addColorStop(1, '#f3e6d8');
+  g.fillStyle = scl;
+  g.fill();
+  // upper lid cast shadow
+  g.save();
+  g.clip();
+  g.fillStyle = 'rgba(90,55,40,0.10)';
+  g.fillRect(-w - 1, -h - 1, (w + 1) * 2, h * 0.9);
+  g.fillStyle = 'rgba(90,55,40,0.06)';
+  g.fillRect(-w - 1, -h * 0.2, w * 0.55, h * 1.4);
+  g.fillRect(w * 0.45, -h * 0.2, w * 0.7, h * 1.4);
+  g.restore();
+  g.strokeStyle = 'rgba(66,39,28,0.45)';
+  g.lineWidth = 0.55;
+  g.stroke();
+
+  // Iris
+  var irisR = Math.min(w, h) * (maleEye ? 0.54 : (neutralEye ? 0.56 : 0.58));
+  var ix = clamp(lookX, -0.8, 0.8);
+  var iy = clamp(lookY, -0.6, 0.6);
+  var px = ix * (w - irisR * 0.85);
+  var py = iy * (h - irisR * 0.75) + 0.05 * scale;
+  g.beginPath();
+  g.arc(px, py, irisR, 0, Math.PI * 2);
+  var ig = g.createRadialGradient(px - irisR * 0.25, py - irisR * 0.25, irisR * 0.2, px, py, irisR);
+  ig.addColorStop(0, shade(iris, 0.18));
+  ig.addColorStop(0.7, iris);
+  ig.addColorStop(1, shade(iris, -0.28));
+  g.fillStyle = ig;
+  g.fill();
+  // limbal ring
+  g.strokeStyle = 'rgba(35,20,14,0.28)';
+  g.lineWidth = 0.45;
+  g.stroke();
+
+  // Pupil
+  g.beginPath();
+  g.arc(px + 0.05 * scale, py + 0.05 * scale, irisR * (maleEye ? 0.44 : 0.42), 0, Math.PI * 2);
+  g.fillStyle = '#2f1f18';
+  g.fill();
+
+  // Highlights (top-left key light, small secondary)
+  g.beginPath();
+  g.arc(px - irisR * 0.32, py - irisR * 0.36, Math.max(0.42, irisR * (maleEye ? 0.22 : 0.24)), 0, Math.PI * 2);
+  g.fillStyle = 'rgba(255,255,252,0.95)';
+  g.fill();
+  g.beginPath();
+  g.arc(px + irisR * 0.18, py - irisR * 0.05, Math.max(0.18, irisR * (maleEye ? 0.07 : (neutralEye ? 0.085 : 0.10))), 0, Math.PI * 2);
+  g.fillStyle = maleEye ? 'rgba(255,255,252,0.40)' : 'rgba(255,255,252,0.55)';
+  g.fill();
+
+  // Upper eyelid line + lashes accent
+  g.strokeStyle = lidDark;
+  g.lineWidth = 0.95;
+  g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(-w * 1.02, -h * 0.05);
+  // Masculino: pálpebra superior mais plana; feminino: curva atual suave.
+  var lidPeakY = maleEye ? -h * 0.92 : (neutralEye ? -h * 1.0 : -h * 1.08);
+  var lidPeakX = maleEye ? -w * 0.05 : -w * 0.15;
+  g.quadraticCurveTo(lidPeakX, lidPeakY, w * 0.98, h * 0.02);
+  g.stroke();
+  // lashes: feminino 3, neutro 1-2, masculino 0-1 mínimo (sem leque).
+  var lashN = (eyeStyle === 'female') ? 3 : (maleEye ? 1 : 2);
+  var outer = (o.lashDir || 1); // 1 means lashes go to +x outer side
+  g.strokeStyle = maleEye ? 'rgba(45,28,20,0.50)' : 'rgba(45,28,20,0.72)';
+  g.lineWidth = maleEye ? 0.55 : 0.7;
+  for (var li = 0; li < lashN; li++) {
+    var t = li / Math.max(1, lashN - 1);
+    var lx = w * (0.55 + t * 0.30) * outer;
+    var ly = -h * (0.50 - t * 0.22);
+    g.beginPath();
+    g.moveTo(lx, ly + 0.2 * scale);
+    g.quadraticCurveTo(lx + outer * (0.35 + t * 0.2), ly - (0.25 + t * 0.18), lx + outer * (0.62 + t * 0.22), ly - (0.10 + t * 0.12));
+    g.stroke();
+  }
+  // lower lid subtle shadow (no hard contour)
+  g.strokeStyle = 'rgba(120,72,54,0.22)';
+  g.lineWidth = 0.6;
+  g.beginPath();
+  g.moveTo(-w * 0.75, h * 0.45);
+  g.quadraticCurveTo(0, h * 0.92, w * 0.75, h * 0.42);
+  g.stroke();
+
+  // caruncle hint on inner corner for front/3q
+  if (o.caruncle) {
+    var cx = -w * 0.88 * (o.lashDir || 1);
+    g.fillStyle = 'rgba(214,140,126,0.22)';
+    g.beginPath();
+    g.ellipse(cx, h * 0.05, 0.45 * scale, 0.28 * scale, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+}
+
+function drawEyeSide(g, x, y, opts) {
+  // Profile/wedge eye: sclera partial, iris clipped ellipse, lid covers top.
+  var o = opts || {};
+  var dir = o.dir || 1; // facing direction
+  var blink = !!o.blink;
+  var lookY = (o.lookY || 0) * 0.3;
+  var squint = (o.squint || 0);
+  var skinD = o.skinD || '#7a4a35';
+  var lidDark = o.lidDark || 'rgba(74,43,29,0.75)';
+  var iris = o.iris || '#5a3a28';
+  var eyeStyle = o.eyeStyle || 'male';
+  var maleEye = eyeStyle === 'male';
+  var neutralEye = eyeStyle === 'neutral';
+  var w = 2.1 * (maleEye ? 1.02 : 1);
+  var h = 1.85 * (1 - 0.18 * squint) * (maleEye ? 0.90 : (neutralEye ? 0.95 : 1));
+  if (blink) {
+    g.strokeStyle = lidDark; g.lineWidth = 1.1; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x - dir * 0.2, y);
+    g.quadraticCurveTo(x + dir * 1.2, y + 1.0, x + dir * 2.6, y + 0.1);
+    g.stroke();
+    return;
+  }
+  g.save();
+  g.translate(x, y);
+  // eye socket wedge
+  g.beginPath();
+  g.moveTo(-dir * 0.2, -h * 0.15);
+  g.quadraticCurveTo(dir * 1.2, -h * 1.05, dir * w * 1.25, -h * 0.05);
+  g.quadraticCurveTo(dir * w * 1.05, h * 0.95, dir * 0.6, h * 0.65);
+  g.quadraticCurveTo(-dir * 0.15, h * 0.25, -dir * 0.2, -h * 0.15);
+  g.closePath();
+  var scl = g.createLinearGradient(0, -h, 0, h);
+  scl.addColorStop(0, '#eadacc'); scl.addColorStop(0.5, '#fff3e8'); scl.addColorStop(1, '#f0e2d2');
+  g.fillStyle = scl; g.fill();
+  g.strokeStyle = 'rgba(66,39,28,0.42)'; g.lineWidth = 0.55; g.stroke();
+  // iris as partial arc/ellipse near front
+  var ix = dir * 1.35;
+  var iy = 0.05 + lookY;
+  g.save();
+  g.beginPath(); g.moveTo(-dir * 0.2, -h * 0.15);
+  g.quadraticCurveTo(dir * 1.2, -h * 1.05, dir * w * 1.25, -h * 0.05);
+  g.quadraticCurveTo(dir * w * 1.05, h * 0.95, dir * 0.6, h * 0.65);
+  g.quadraticCurveTo(-dir * 0.15, h * 0.25, -dir * 0.2, -h * 0.15); g.closePath(); g.clip();
+  g.beginPath(); g.ellipse(ix, iy, 0.85 * (maleEye ? 0.94 : 1), 1.05 * (maleEye ? 0.94 : 1), 0, 0, Math.PI * 2);
+  var ig = g.createRadialGradient(ix - dir * 0.2, iy - 0.35, 0.2, ix, iy, 1.1);
+  ig.addColorStop(0, shade(iris, 0.16)); ig.addColorStop(0.7, iris); ig.addColorStop(1, shade(iris, -0.28));
+  g.fillStyle = ig; g.fill();
+  g.strokeStyle = 'rgba(35,20,14,0.25)'; g.lineWidth = 0.4; g.stroke();
+  g.beginPath(); g.ellipse(ix + dir * 0.08, iy + 0.05, 0.38 * (maleEye ? 0.95 : 1), 0.5 * (maleEye ? 0.95 : 1), 0, 0, Math.PI * 2);
+  g.fillStyle = '#2f1f18'; g.fill();
+  g.beginPath(); g.arc(ix - dir * 0.12, iy - 0.38, 0.22 * (maleEye ? 0.9 : 1), 0, Math.PI * 2);
+  g.fillStyle = maleEye ? 'rgba(255,255,252,0.78)' : 'rgba(255,255,252,0.92)'; g.fill();
+  g.restore();
+  // upper lid
+  g.strokeStyle = lidDark; g.lineWidth = 0.9; g.lineCap = 'round';
+  var sideLidPeak = maleEye ? -h * 0.98 : (neutralEye ? -h * 1.05 : -h * 1.12);
+  g.beginPath(); g.moveTo(-dir * 0.1, -h * 0.05); g.quadraticCurveTo(dir * 1.2, sideLidPeak, dir * w * 1.25, -h * 0.02); g.stroke();
+  // small lash accent at outer/front (mínimo no masculino)
+  if (!maleEye || eyeStyle === 'neutral') {
+    g.strokeStyle = maleEye ? 'rgba(45,28,20,0.45)' : 'rgba(45,28,20,0.65)';
+    g.lineWidth = 0.55;
+    g.beginPath(); g.moveTo(dir * w * 1.05, -h * 0.28); g.quadraticCurveTo(dir * (w * 1.25 + 0.30), -h * 0.44, dir * (w * 1.25 + 0.45), -h * 0.20); g.stroke();
+  }
+  // lower lid shadow
+  g.strokeStyle = 'rgba(120,72,54,0.20)'; g.lineWidth = 0.55;
+  g.beginPath(); g.moveTo(dir * 0.2, h * 0.45); g.quadraticCurveTo(dir * 1.0, h * 0.88, dir * w * 0.95, h * 0.25); g.stroke();
+  g.restore();
+}
+
+function drawBrow(g, x, y, dir, opts) {
+  // Brow as tapered filled shape (thicker inner, thinner tail) + stroke accent.
+  var o = opts || {};
+  var w = (o.w != null) ? o.w : 2.1;
+  var tilt = (o.tilt || 0);
+  var hairD = o.hairD || '#2a1812';
+  var hair = o.hair || '#4a3628';
+  var t = (o.taper != null) ? o.taper : 1; // 1 normal, <1 shorter (far brow)
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  g.beginPath();
+  g.moveTo(-w * t, 0.15);
+  g.quadraticCurveTo(-w * 0.15 * t, -1.25, w * 0.95 * t, -0.35);
+  g.quadraticCurveTo(w * 1.05 * t, 0.05, w * 0.85 * t, 0.28);
+  g.quadraticCurveTo(-w * 0.1 * t, -0.15, -w * t, 0.55);
+  g.closePath();
+  var bg = g.createLinearGradient(-w, 0, w, 0);
+  bg.addColorStop(0, hairD); bg.addColorStop(0.5, hair); bg.addColorStop(1, hairD);
+  g.fillStyle = bg;
+  g.globalAlpha *= 0.88;
+  g.fill();
+  g.globalAlpha /= 0.88;
+  g.strokeStyle = 'rgba(30,18,12,0.35)'; g.lineWidth = 0.45; g.stroke();
+  g.restore();
+}
+
 function drawCharacterHead(g, ap, s, opts = {}) {
   var HY = opts.hy ?? -68;
   var side = s.facing === 'left' || s.facing === 'right';
@@ -189,13 +553,95 @@ function drawCharacterHead(g, ap, s, opts = {}) {
     if (color) { g.strokeStyle = color; g.lineWidth = width; g.lineJoin = 'round'; g.stroke(); }
   };
 
+  function drawBuzzStipple(ctx, cx, cy, rx, ry, seedBase) {
+    // Raspado realista: micro-stipple orgânico irregular, sem "touca"/grade.
+    // Sem contorno de capacete: clip orgânico suave + fade forte nas bordas.
+    // A pele respira por baixo; densidade maior no topo e fade em têmporas/nuca/bordas.
+    ctx.save();
+    // Clip orgânico (borda levemente irregular, não-geométrica) para evitar silhueta de touca.
+    var rndC = mulberry32((((seedBase >>> 0) || 1) ^ 0xA53) >>> 0);
+    ctx.beginPath();
+    var steps = 28;
+    for (var si = 0; si <= steps; si++) {
+      var a = (si / steps) * Math.PI * 2;
+      // raio varia suavemente; mais achatado embaixo (nuca/testa) e irregular leve
+      var wob = 0.90 + rndC() * 0.10;
+      var ny = Math.sin(a);
+      var nx = Math.cos(a);
+      var rrx = rx * (0.90 + wob * 0.10) * (1 - Math.max(0, ny) * 0.10);
+      var rry = ry * (0.84 + wob * 0.12) * (1 - Math.max(0, ny) * 0.18);
+      // abre mais embaixo para não formar "capacete"
+      if (ny > 0.25) { rrx *= 0.92; rry *= 0.78; }
+      var pxp = cx + nx * rrx;
+      var pyp = cy + ny * rry;
+      if (si === 0) ctx.moveTo(pxp, pyp); else ctx.lineTo(pxp, pyp);
+    }
+    ctx.closePath();
+    ctx.clip();
+
+    var base = ctx.createRadialGradient(cx, cy - ry * 0.35, rx * 0.05, cx, cy - ry * 0.05, Math.max(rx, ry) * 0.95);
+    base.addColorStop(0, 'rgba(35,20,14,0.09)');
+    base.addColorStop(0.38, 'rgba(35,20,14,0.055)');
+    base.addColorStop(0.72, 'rgba(35,20,14,0.018)');
+    base.addColorStop(1, 'rgba(35,20,14,0.0)');
+    ctx.fillStyle = base;
+    ctx.fillRect(cx - rx - 4, cy - ry - 4, (rx + 4) * 2, (ry + 4) * 2);
+
+    var rnd = mulberry32((seedBase >>> 0) || 1);
+    var count = 210;
+    for (var i = 0; i < count; i++) {
+      var ang = rnd() * Math.PI * 2;
+      var rr = Math.sqrt(rnd());
+      var px = cx + Math.cos(ang) * rr * rx;
+      var py = cy + Math.sin(ang) * rr * ry;
+      var yn = (py - (cy - ry)) / (ry * 2); // 0 topo .. 1 baixo
+      var edge = rr;
+      var xn = Math.abs(px - cx) / rx;
+      var zone = 1.0;
+      // densidade por zona: topo mais denso, fade em nuca/baixo (sem "barra")
+      if (yn > 0.84) zone *= 0.05;
+      else if (yn > 0.68) zone *= 0.28;
+      else if (yn > 0.52) zone *= 0.62;
+      else if (yn < 0.16) zone *= 0.78;
+      // fade nas bordas (sem contorno de capacete)
+      if (edge > 0.92) zone *= 0.03;
+      else if (edge > 0.78) zone *= 0.18;
+      else if (edge > 0.62) zone *= 0.50;
+      else if (edge > 0.48) zone *= 0.78;
+      // têmporas mais ralas
+      if (xn > 0.84 && yn > 0.30) zone *= 0.18;
+      else if (xn > 0.68 && yn > 0.40) zone *= 0.45;
+      // miolo superior um pouco mais cheio (couro cabeludo)
+      if (yn > 0.18 && yn < 0.58 && xn < 0.55) zone *= 1.12;
+      if (rnd() > zone) continue;
+      var dotR = 0.14 + rnd() * 0.28;
+      var alpha = 0.03 + rnd() * 0.075 * Math.max(0.15, 1 - edge * 0.85);
+      ctx.fillStyle = (rnd() > 0.45) ? hairD : shade(hairD, -0.10);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(px, py, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
   // O pescoço pode ser renderizado em camada própria, atrás do tronco.
-  if (!opts.skipNeck) drawCharacterNeck(g, ap, s, { hy: HY });
+  // Cabelo longo/médio: o pescoço é redesenhado após a massa de cabelo (ver abaixo) para não ser coberto.
+  if (!opts.skipNeck && !((hs === 'long' || hs === 'medium') && !back)) drawCharacterNeck(g, ap, s, { hy: HY });
 
   // Cabelo curto do Matias sob a boina: costeletas discretas e laterais aparadas.
   // Desenhado antes do rosto e das orelhas para que ambos façam a oclusão correta.
   if (hs === 'beret' && !back) {
     for (var sign of [-1, 1]) {
+      if (side && sign === dir) continue; // perfil: mostra só a lateral externa/visível (atrás da face)
+      var farSideHair = quarter && sign === -dir;
+      var shShift = side ? (-dir * 0.6) : (quarter ? dir * 0.8 : 0);
+      var shScale = farSideHair ? 0.58 : 1;
+      if (farSideHair) shShift = dir * 0.2;
+      g.save();
+      g.translate(shShift, 0);
+      g.scale(shScale, 1);
       g.beginPath();
       g.moveTo(sign * 10.7, HY - 8.0);
       g.quadraticCurveTo(sign * 13.7, HY - 9.0, sign * 14.2, HY - 5.1);
@@ -209,7 +655,286 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.strokeStyle = OUT; g.lineWidth = .75; g.stroke();
       g.strokeStyle = 'rgba(255,230,205,.19)'; g.lineWidth = .48; g.lineCap = 'round';
       g.beginPath(); g.moveTo(sign * 12.3, HY - 4.0); g.quadraticCurveTo(sign * 13.4, HY - 1.0, sign * 12.6, HY + 3.2); g.stroke();
+      g.restore();
     }
+  }
+
+  // Massa de cabelo ATRÁS da face (medium/long/ponytail/curly): desenhada antes das features
+  // para que o comprimento/volume fique atrás da cabeça e não cubra o rosto.
+  if (!back && (hs === 'medium' || hs === 'long' || hs === 'ponytail' || hs === 'curly')) {
+    g.save();
+    var hPart = ((ap.hairPart || 0) - 1);
+    var hVar = ((ap.hairVar || 0) - 2);
+
+    if (hs === 'curly') {
+      // Curly: volume atrás/lateral externo, sem véu sobre a face (T2).
+      if (side) {
+        g.beginPath();
+        g.moveTo(-dir * 2.5, HY - 8);
+        g.quadraticCurveTo(-dir * 9.5, HY - 10, -dir * 8.5, HY - 17);
+        g.quadraticCurveTo(-dir * 1.5, HY - 24.5, dir * 5.5, HY - 19.5);
+        g.quadraticCurveTo(dir * 9.0, HY - 14.5, dir * 7.0, HY - 9.5);
+        g.quadraticCurveTo(dir * 2.5, HY - 10.5, -dir * 2.0, HY - 8.5);
+        g.quadraticCurveTo(-dir * 8.5, HY - 4, -dir * 10.5, HY + 3);
+        g.quadraticCurveTo(-dir * 11.5, HY + 10, -dir * 9.0, HY + 16);
+        g.quadraticCurveTo(-dir * 7.0, HY + 18.5, -dir * 4.5, HY + 16);
+        g.quadraticCurveTo(-dir * 6.8, HY + 9, -dir * 6.0, HY + 2);
+        g.quadraticCurveTo(-dir * 5.0, HY - 2, -dir * 2.5, HY - 8);
+        g.closePath();
+        var cback = g.createLinearGradient(-10, HY - 18, 10, HY + 14);
+        cback.addColorStop(0, hairL); cback.addColorStop(.55, hair); cback.addColorStop(1, hairD);
+        g.fillStyle = cback; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.0; g.stroke();
+      } else {
+        var cq = quarter ? dir * 1.4 : 0;
+        // Coroa/nuca atrás (uma forma) — sem descer sobre bochecha.
+        g.beginPath();
+        g.moveTo(-13.8 - cq * 0.2, HY - 2);
+        g.quadraticCurveTo(-16.8 - cq * 0.1, HY - 10, -10, HY - 18);
+        g.quadraticCurveTo(-2, HY - 24.5, 8 - cq * 0.2, HY - 18);
+        g.quadraticCurveTo(16.2 - cq * 0.1, HY - 10, 13.8 - cq * 0.2, HY - 2);
+        g.quadraticCurveTo(8, HY - 6.5, 0, HY - 7.2);
+        g.quadraticCurveTo(-8, HY - 6.5, -13.8 - cq * 0.2, HY - 2);
+        g.closePath();
+        var cback0 = g.createLinearGradient(-10, HY - 18, 10, HY + 8);
+        cback0.addColorStop(0, hairL); cback0.addColorStop(.55, hair); cback0.addColorStop(1, hairD);
+        g.fillStyle = cback0; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.0; g.stroke();
+        // Mechas laterais externas (só fora da cabeça, abaixo da bochecha)
+        var cLen = 13.5 + hVar * 0.7;
+        for (var cSide = -1; cSide <= 1; cSide += 2) {
+          var farC = quarter && ((cSide === -dir) || (dir === 0));
+          if (quarter) farC = (cSide === -dir);
+          var cWOut = farC ? 11.2 : 14.4;
+          var cWIn = farC ? 9.6 : 12.8;
+          var cDrop = cLen + (farC ? -2 : 0);
+          g.beginPath();
+          g.moveTo(cSide * cWOut - cq * 0.15, HY + 2.5);
+          g.quadraticCurveTo(cSide * (cWOut + 1.0), HY + 8, cSide * (cWOut - 0.2), HY + cDrop - 2);
+          g.quadraticCurveTo(cSide * (cWOut - 1.8), HY + cDrop + 1.2, cSide * (cWIn - 0.4), HY + cDrop - 1.5);
+          g.quadraticCurveTo(cSide * (cWIn + 0.2), HY + 8, cSide * cWIn, HY + 3.0);
+          g.closePath();
+          var cbackS = g.createLinearGradient(cSide * 12, HY + 2, cSide * 12, HY + cDrop);
+          cbackS.addColorStop(0, hair); cbackS.addColorStop(1, hairD);
+          g.fillStyle = cbackS; g.fill(); g.strokeStyle = OUT; g.lineWidth = 0.95; g.stroke();
+        }
+      }
+
+    } else if (hs === 'ponytail') {
+      // Ponytail: UMA única fonte de verdade para o rabo por vista (P0).
+      // Coroa fica no front-frame; aqui só rabo/nó para evitar duplicação.
+      if (side) {
+        // Massa occipital/lateral (cabelo preso puxado para trás) — evita buraco no perfil.
+        g.beginPath();
+        g.moveTo(-dir * 2.8, HY - 9.5);
+        g.quadraticCurveTo(-dir * 6.5, HY - 14.5, -dir * 8.8, HY - 10.5);
+        g.quadraticCurveTo(-dir * 10.8, HY - 5.5, -dir * 9.8, HY + 0.5);
+        g.quadraticCurveTo(-dir * 8.8, HY + 3.5, -dir * 6.5, HY + 2.0);
+        g.quadraticCurveTo(-dir * 5.2, HY - 1.0, -dir * 4.2, HY - 4.0);
+        g.quadraticCurveTo(-dir * 3.2, HY - 7.0, -dir * 2.8, HY - 9.5);
+        g.closePath();
+        var occ = g.createLinearGradient(-dir * 10, HY - 12, -dir * 2, HY + 2);
+        occ.addColorStop(0, hairD); occ.addColorStop(0.55, hair); occ.addColorStop(1, shade(hair, -0.12));
+        g.fillStyle = occ; g.fill(); g.strokeStyle = OUT; g.lineWidth = 0.9; g.stroke();
+        // Nó/elástico no occipital (atrás)
+        var knotX = -dir * 8.6;
+        var knotY = HY - 0.8;
+        g.fillStyle = shade(hair, -.42); g.strokeStyle = OUT; g.lineWidth = 0.7;
+        g.beginPath(); g.ellipse(knotX, knotY, 1.9, 1.4, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        // Rabo único volumoso (3 clumps) saindo do nó para trás-baixo com gravidade
+        var tailEndY = HY + 36 + hVar * 1.2;
+        for (var ti = 0; ti < 3; ti++) {
+          var ox = (ti - 1) * 1.5;
+          var ow = (ti === 1 ? 4.8 : 3.6);
+          var tdx = -dir * (4.8 + (ti - 1) * 0.9);
+          var tey = tailEndY - (ti === 1 ? 0 : 2.8);
+          g.beginPath();
+          g.moveTo(knotX - ow * 0.45 + ox * 0.2, knotY + 0.8);
+          g.quadraticCurveTo(knotX - ow * 0.15 + tdx * 0.25 + ox * 0.1, HY + 10, knotX + tdx * 0.55 - 0.8 + ox, tey - 4);
+          g.quadraticCurveTo(knotX + tdx * 0.68 + ox, tey + 2.2, knotX + tdx * 0.85 + 0.8 + ox, tey - 3.2);
+          g.quadraticCurveTo(knotX + tdx * 0.45 + ow * 0.45 + ox * 0.1, HY + 10, knotX + ow * 0.55 + ox * 0.2, knotY + 0.6);
+          g.closePath();
+          var pTail = g.createLinearGradient(knotX + ox, knotY, knotX + tdx, tey);
+          pTail.addColorStop(0, ti === 1 ? hair : shade(hair, -0.08));
+          pTail.addColorStop(1, ti === 1 ? hairD : shade(hairD, -0.06));
+          g.fillStyle = pTail; g.fill();
+          g.strokeStyle = 'rgba(42,24,18,' + (ti === 1 ? 0.55 : 0.28) + ')';
+          g.lineWidth = ti === 1 ? 0.9 : 0.55; g.stroke();
+        }
+        g.strokeStyle = 'rgba(255,230,205,.16)'; g.lineWidth = .6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(knotX - dir * 0.8, HY + 4); g.quadraticCurveTo(knotX - dir * 2.6, HY + 18, knotX - dir * 3.8, HY + 30); g.stroke();
+      } else {
+        var pq = quarter ? dir * 1.4 : 0;
+        // Rabo: uma única fonte. 3q sai do occipital para o lado FAR/atrás. Front mostra só ponta pequena opcional.
+        var tailFar = quarter ? -dir : (hVar >= 0 ? 1 : -1);
+        if (quarter) {
+          var kx = tailFar * 4.8 - pq * 0.1;
+          var ky = HY - 1.2;
+          g.fillStyle = shade(hair, -.42); g.strokeStyle = OUT; g.lineWidth = 0.7;
+          g.beginPath(); g.ellipse(kx, ky, 2.0, 1.4, tailFar * 0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+          var tdxQ = tailFar * 3.2;
+          var tEndQ = HY + 32 + hVar * 0.8;
+          for (var qi = 0; qi < 3; qi++) {
+            var qox = (qi - 1) * 1.2;
+            var qow = (qi === 1 ? 4.0 : 3.0);
+            var qdx = tdxQ + (qi - 1) * 0.8;
+            var qey = tEndQ - (qi === 1 ? 0 : 2.2);
+            g.beginPath();
+            g.moveTo(kx - qow * 0.45 + qox * 0.2, ky + 0.8);
+            g.quadraticCurveTo(kx + qdx * 0.2 + qox, HY + 10, kx + qdx * 0.55 + qox, qey - 4);
+            g.quadraticCurveTo(kx + qdx * 0.72 + qox, qey + 2.0, kx + qdx * 0.9 + 0.6 + qox, qey - 3.0);
+            g.quadraticCurveTo(kx + qdx * 0.45 + qow * 0.4 + qox, HY + 10, kx + qow * 0.55 + qox * 0.2, ky + 0.6);
+            g.closePath();
+            var pTq = g.createLinearGradient(kx, ky, kx + qdx, qey);
+            pTq.addColorStop(0, qi === 1 ? hair : shade(hair, -0.08));
+            pTq.addColorStop(1, qi === 1 ? hairD : shade(hairD, -0.06));
+            g.fillStyle = pTq; g.fill();
+            g.strokeStyle = 'rgba(42,24,18,' + (qi === 1 ? 0.5 : 0.26) + ')';
+            g.lineWidth = qi === 1 ? 0.85 : 0.5; g.stroke();
+          }
+        } else {
+          // Front: só ponta pequena opcional aparecendo por baixo de um lado (não rabo inteiro)
+          var peek = (Math.abs(hVar) % 2);
+          if (peek === 0) {
+            var pkSide = (hVar >= 0 ? 1 : -1);
+            var pkx = pkSide * 5.5;
+            g.beginPath();
+            g.moveTo(pkx - 2.0, HY + 10);
+            g.quadraticCurveTo(pkx - 2.8, HY + 16, pkx - 1.2, HY + 22);
+            g.quadraticCurveTo(pkx, HY + 24, pkx + 1.4, HY + 21.5);
+            g.quadraticCurveTo(pkx + 2.6, HY + 16, pkx + 2.0, HY + 10);
+            g.closePath();
+            var pTp = g.createLinearGradient(pkx, HY + 10, pkx, HY + 24);
+            pTp.addColorStop(0, hair); pTp.addColorStop(1, hairD);
+            g.fillStyle = pTp; g.fill(); g.strokeStyle = 'rgba(42,24,18,0.35)'; g.lineWidth = 0.7; g.stroke();
+          }
+          // Front: sem nó/elástico na testa/topo (evita "orelha" no meio da testa).
+          // O rabo fica no occipital e só é sugerido por uma ponta lateral discreta.
+        }
+      }
+
+    } else if (hs === 'medium' || hs === 'long') {
+      // Medium/Long unificados: mesma forma/posição; única diferença é o comprimento.
+      var isLong = hs === 'long';
+      var lenB = isLong ? (38 + hVar * 1.4) : (30 + hVar * 1.0);
+      if (side) {
+        // Perfil: cabelo fica ATRÁS de tudo (volume occipital/coroa) — não desce sobre pescoço/torso.
+        // Medium um pouco mais comprido que o long, mas ainda atrás da cabeça.
+        var occDrop = isLong ? 10.5 : 14.0;
+        g.beginPath();
+        g.moveTo(dir * 6.5, HY - 9.0);
+        g.quadraticCurveTo(dir * 9.2, HY - 14.5, dir * 5.2, HY - 20.5);
+        g.quadraticCurveTo(-dir * 1.5, HY - 25.0, -dir * 7.8, HY - 18.5);
+        g.quadraticCurveTo(-dir * 12.0, HY - 13, -dir * 11.2, HY - 5);
+        g.quadraticCurveTo(-dir * 11.8, HY + 2, -dir * 10.2, HY + occDrop);
+        g.quadraticCurveTo(-dir * 8.8, HY + occDrop + 2.0, -dir * 6.2, HY + occDrop + 0.8);
+        g.quadraticCurveTo(-dir * 4.2, HY + occDrop + 1.2, -dir * 3.2, HY + occDrop - 1.0);
+        g.quadraticCurveTo(-dir * 4.0, HY + 2, -dir * 3.2, HY - 4);
+        // conector de têmpora suave (sem "aba/orelha")
+        g.quadraticCurveTo(-dir * 1.2, HY - 7.0, dir * 2.0, HY - 9.0);
+        g.quadraticCurveTo(dir * 4.5, HY - 10.0, dir * 6.5, HY - 9.0);
+        g.closePath();
+        var hbackL = g.createLinearGradient(-dir * 10, HY - 18, -dir * 2, HY + occDrop);
+        hbackL.addColorStop(0, hairL); hbackL.addColorStop(.5, hair); hbackL.addColorStop(1, hairD);
+        g.fillStyle = hbackL; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.1; g.stroke();
+        g.save(); g.strokeStyle = 'rgba(30,16,10,0.09)'; g.lineWidth = 0.8;
+        g.beginPath(); g.moveTo(-dir * 7.0, HY - 1); g.quadraticCurveTo(-dir * 7.8, HY + 4, -dir * 6.6, HY + occDrop - 2); g.stroke();
+        g.restore();
+      } else {
+        var qSB = quarter ? dir * 1.4 : 0;
+        var nWB = quarter ? 14.4 : 14.0;
+        var fWB = quarter ? 11.4 : 14.0;
+        var nLB = lenB + (quarter ? -2 : 0);
+        var fLB = lenB + (quarter ? -6 : 0);
+        // 1) Nuca/volume atrás (baixo) — sem dome superior para evitar duplo contorno (T1).
+        g.save();
+        // Cabelo fica atrás do pescoço: exclui a coluna do pescoço para não sobrepor (frente/3q).
+        g.beginPath();
+        g.rect(-80, HY - 90, 160, 260);
+        g.rect(-4.8 - qSB * 0.1, HY - 9.5, 9.6, 34);
+        g.clip('evenodd');
+        g.beginPath();
+        g.moveTo(-nWB - qSB * 0.2, HY - 2);
+        g.quadraticCurveTo(-15.8 - qSB * 0.1, HY - 8, -9.5 - qSB * 0.15, HY - 12);
+        g.quadraticCurveTo(0, HY - 14.8, 9.5 - qSB * 0.2, HY - 12);
+        g.quadraticCurveTo(15.2 - qSB * 0.1, HY - 8, fWB - qSB * 0.2, HY - 2);
+        g.quadraticCurveTo(8, HY - 6.0, 0, HY - 6.8);
+        g.quadraticCurveTo(-8, HY - 6.0, -nWB - qSB * 0.2, HY - 2);
+        g.closePath();
+        var hbackL2 = g.createLinearGradient(-10, HY - 14, 10, HY + 6);
+        hbackL2.addColorStop(0, hairL); hbackL2.addColorStop(.5, hair); hbackL2.addColorStop(1, hairD);
+        g.fillStyle = hbackL2; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.0; g.stroke();
+
+        // Frente para mim (costas para o barman, facing front): cabelo fica ATRÁS de tudo.
+        // Não desenhar massa/mechas longas descendo sobre pescoço/torso/seios/corpo.
+        if (quarter) {
+          // 1b) Comprimento nas costas visível de frente/3q (cai atrás dos ombros/laterais, sem cobrir o rosto).
+          var backDropL = lenB + (-3);
+          g.beginPath();
+          g.moveTo(-11.0 - qSB * 0.1, HY + 3.8);
+          g.quadraticCurveTo(-11.8 - qSB * 0.05, HY + 18, -9.2, HY + backDropL - 4);
+          g.quadraticCurveTo(-7.2, HY + backDropL + 1.5, -4.2, HY + backDropL - 0.5);
+          g.quadraticCurveTo(-2.0, HY + backDropL + 2.5, 0.2, HY + backDropL - 0.2);
+          g.quadraticCurveTo(2.4, HY + backDropL + 2.2, 4.6, HY + backDropL - 0.8);
+          g.quadraticCurveTo(7.4, HY + backDropL + 1.2, 9.4, HY + backDropL - 4.5);
+          g.quadraticCurveTo(11.8 - qSB * 0.05, HY + 18, 11.0 - qSB * 0.1, HY + 3.8);
+          g.quadraticCurveTo(0, HY + 1.8, -11.0 - qSB * 0.1, HY + 3.8);
+          g.closePath();
+          var hbackL3 = g.createLinearGradient(0, HY + 4, 0, HY + backDropL + 2);
+          hbackL3.addColorStop(0, shade(hair, -0.04)); hbackL3.addColorStop(1, hairD);
+          g.fillStyle = hbackL3; g.fill(); g.strokeStyle = 'rgba(42,24,18,0.55)'; g.lineWidth = 0.9; g.stroke();
+          // filetes internos para dar leitura de cabelo (não chapa)
+          g.save(); g.strokeStyle = 'rgba(30,16,10,0.10)'; g.lineWidth = 0.7;
+          g.beginPath(); g.moveTo(-3.2, HY + 10); g.quadraticCurveTo(-4.0, HY + 24, -2.2, HY + backDropL - 3); g.stroke();
+          g.beginPath(); g.moveTo(2.8, HY + 10); g.quadraticCurveTo(3.8, HY + 24, 2.0, HY + backDropL - 3); g.stroke();
+          g.restore();
+        }
+        g.restore();
+
+        // 2) Mechas laterais externas (fora da face, abaixo da maçã) — só em 3q.
+        // Em front (de frente para mim) ficam atrás de tudo / não cobrem corpo.
+        if (quarter) {
+          var sidesL = [
+            { sgn: -1, outW: nWB, inW: nWB - 4.6, drop: nLB, qOff: -qSB * 0.15 },
+            { sgn: 1,  outW: fWB,  inW: fWB - 4.6,  drop: fLB,  qOff: -qSB * 0.15 }
+          ];
+          for (var sli = 0; sli < sidesL.length; sli++) {
+            var sdL = sidesL[sli];
+            var sgnL = sdL.sgn;
+            g.beginPath();
+            g.moveTo(sgnL * sdL.outW + sdL.qOff, HY + 2.5);
+            g.quadraticCurveTo(sgnL * (sdL.outW + 1.3) + sdL.qOff, HY + 12, sgnL * (sdL.outW + 0.2), HY + sdL.drop - 10);
+            g.quadraticCurveTo(sgnL * (sdL.outW - 0.6), HY + sdL.drop - 2, sgnL * (sdL.outW - 2.2), HY + sdL.drop + 0.8);
+            g.quadraticCurveTo(sgnL * (sdL.outW - 3.6), HY + sdL.drop + 2.0, sgnL * (sdL.outW - 5.0), HY + sdL.drop + 0.2);
+            g.quadraticCurveTo(sgnL * (sdL.outW - 6.2), HY + sdL.drop + 1.4, sgnL * (sdL.inW - 0.8), HY + sdL.drop - 1.0);
+            g.quadraticCurveTo(sgnL * (sdL.inW + 0.2), HY + 12, sgnL * sdL.inW + sdL.qOff * 0.5, HY + 3.0);
+            g.closePath();
+            var hsideL = g.createLinearGradient(sgnL * sdL.outW, HY + 2, sgnL * sdL.outW, HY + sdL.drop);
+            hsideL.addColorStop(0, hair); hsideL.addColorStop(1, hairD);
+            g.fillStyle = hsideL; g.fill();
+            // Contorno só na borda externa/ponta para evitar linha interna que "separa" a mecha.
+            g.save();
+            g.strokeStyle = OUT; g.lineWidth = 1.0; g.lineJoin = 'round'; g.lineCap = 'round';
+            g.beginPath();
+            g.moveTo(sgnL * sdL.outW + sdL.qOff, HY + 2.5);
+            g.quadraticCurveTo(sgnL * (sdL.outW + 1.3) + sdL.qOff, HY + 12, sgnL * (sdL.outW + 0.2), HY + sdL.drop - 10);
+            g.quadraticCurveTo(sgnL * (sdL.outW - 0.6), HY + sdL.drop - 2, sgnL * (sdL.outW - 2.2), HY + sdL.drop + 0.8);
+            g.quadraticCurveTo(sgnL * (sdL.outW - 3.6), HY + sdL.drop + 2.0, sgnL * (sdL.outW - 5.0), HY + sdL.drop + 0.2);
+            g.quadraticCurveTo(sgnL * (sdL.outW - 6.2), HY + sdL.drop + 1.4, sgnL * (sdL.inW - 0.8), HY + sdL.drop - 1.0);
+            g.stroke();
+            g.restore();
+          }
+          g.save(); g.fillStyle = 'rgba(30,16,10,0.07)';
+          g.beginPath(); g.ellipse(0, HY + 8.5, 5.2, 2.8, 0, 0, Math.PI * 2); g.fill(); g.restore();
+        }
+      }
+    }
+
+    g.restore();
+  }
+
+  // Cabelo longo/médio (frente/3q/lado): mantém pescoço por cima do cabelo quando skipNeck=false.
+  // (No caso skipNeck=true o pescoço já foi desenhado em camada separada atrás do tronco.)
+  if (!opts.skipNeck && !back && (hs === 'long' || hs === 'medium')) {
+    drawCharacterNeck(g, ap, s, { hy: HY });
   }
 
   // Skull / face contour: a jaw, not a perfect ellipse.
@@ -240,10 +965,27 @@ function drawCharacterHead(g, ap, s, opts = {}) {
   faceGrad.addColorStop(0, skinL); faceGrad.addColorStop(.68, skin); faceGrad.addColorStop(1, skinD);
   stroke(back && ap.hairStyle !== 'bald' ? faceGrad : faceGrad, 1.35);
 
+  // De costas para o usuário (de frente para o Matias), o pescoço cobre só a pontinha
+  // da base da cabeça/queixo na leitura de trás, sem subir sobre a cabeça.
+  if (s.facing === 'back' && opts.neckOverChin) {
+    g.save();
+    g.beginPath(); g.rect(-7, HY + 8, 14, 9); g.clip();
+    drawCharacterNeck(g, ap, s, { hy: HY });
+    g.restore();
+  }
+
   // Matias tem cabelo curto e aparado sob a boina: pequenas costeletas e cabelo
   // nas têmporas, visíveis na silhueta frontal sem criar volume de cabelo comprido.
   if (hs === 'beret' && !back) {
     for (var sign of [-1, 1]) {
+      if (side && sign === dir) continue; // perfil: lateral externa/visível (atrás da face)
+      var farTemple = quarter && sign === -dir;
+      var tShift = side ? (-dir * 0.5) : (quarter ? dir * 0.7 : 0);
+      var tScale = farTemple ? 0.58 : 1;
+      if (farTemple) tShift = dir * 0.2;
+      g.save();
+      g.translate(tShift, 0);
+      g.scale(tScale, 1);
       g.beginPath();
       g.moveTo(sign * 10.7, HY - 11.6);
       g.quadraticCurveTo(sign * 13.1, HY - 13.4, sign * 14.2, HY - 10.4);
@@ -253,26 +995,38 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.fillStyle = hairD; g.fill(); g.strokeStyle = 'rgba(20,16,14,.76)'; g.lineWidth = .62; g.stroke();
       g.strokeStyle = 'rgba(205,195,184,.20)'; g.lineWidth = .42; g.lineCap = 'round';
       g.beginPath(); g.moveTo(sign * 11.7, HY - 10.2); g.quadraticCurveTo(sign * 13.2, HY - 11.7, sign * 13.3, HY - 8.0); g.stroke();
+      g.restore();
     }
   }
 
-  // Ears sit behind hair and face features.
+  // Ears sit behind hair and face features (visibility rules by style/facing).
+  var earVis = earVisibleFor(ap, s.facing);
+  var EAR_SCALE = 1.0; // tamanho constante em todos os facings/estilos (pedido: nunca uma maior que a outra)
   if (!side) {
     for (var sign of [-1, 1]) {
       var far = quarter && sign === -dir;
-      g.beginPath(); g.ellipse(sign * (headW - 1), HY + 1, far ? 1.8 : 2.7, far ? 3.1 : 4.0, sign * .08, 0, Math.PI * 2);
-      stroke(skinD, .9);
-      g.strokeStyle = 'rgba(91,48,31,.35)'; g.lineWidth = .65;
-      g.beginPath(); g.arc(sign * (headW - 1), HY + 1, far ? 1.1 : 1.6, sign === -1 ? -1.2 : 1.9, sign === -1 ? 1.1 : 4.2); g.stroke();
+      var show = back ? !!earVis.backSmall : (far ? !!earVis.right || !!earVis.left : !!earVis.left || !!earVis.right);
+      // For front/3q, earVis.left/right true means both visible (short styles). 
+      if (!back) show = (sign === -1 ? !!earVis.left : !!earVis.right);
+      // 3q lobe hint for covered styles
+      var hint = !show && quarter && earVis.lobeHintSide === sign;
+      if (show || hint) {
+        var ex = sign * (headW - 1) + (far ? -dir * 0.8 : 0);
+        drawEar(g, ex, HY + 1, EAR_SCALE, sign, { skin: skin, skinD: skinD, skinL: skinL, alpha: hint ? 0.55 : 1 });
+      }
     }
   } else {
-    g.beginPath(); g.ellipse(-dir * 10.1, HY + 1.5, 2.4, 3.7, 0, 0, Math.PI * 2); stroke(skinD, .9);
-    g.strokeStyle = 'rgba(91,48,31,.32)'; g.lineWidth = .65;
-    g.beginPath(); g.arc(-dir * 10.1, HY + 1.5, 1.4, 0, Math.PI * 1.6); g.stroke();
+    // profile: one exposed ear (away from camera direction)
+    var showSideEar = !!earVis.sideExposed;
+    if (showSideEar) {
+      var covered = !!earVis.covered;
+      drawEar(g, -dir * 10.1, HY + 1.5, EAR_SCALE, -dir, { skin: skin, skinD: skinD, skinL: skinL, alpha: covered ? 0.72 : 1 });
+    }
   }
 
   // Rear hair cap / nape. It follows the head silhouette and includes direction-specific texture.
-  if (back && hs !== 'bald' && hs !== 'beret') {
+  // Ponytail tem desenho próprio (coroa presa + rabo) — não usar capa longa solta.
+  if (back && hs !== 'bald' && hs !== 'beret' && hs !== 'ponytail') {
     g.beginPath();
     if (hs === 'curly') {
       g.moveTo(-12, HY + 5);
@@ -287,44 +1041,66 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.lineTo(-11, HY - 19); g.lineTo(-5, HY - 14); g.lineTo(-1, HY - 22);
       g.lineTo(5, HY - 15); g.lineTo(11, HY - 19); g.quadraticCurveTo(17, HY - 8, 13, HY + 5);
       g.quadraticCurveTo(5, HY + 16, -8, HY + 10);
+    } else if (hs === 'buzz') {
+      // Raspado: camada bem rente ao couro cabeludo, quase careca.
+      g.moveTo(-11.5, HY + 1); g.quadraticCurveTo(-14, HY - 6, -9, HY - 13);
+      g.quadraticCurveTo(-4, HY - 17.5, 2, HY - 16.5);
+      g.quadraticCurveTo(9, HY - 17, 11.5, HY - 10);
+      g.quadraticCurveTo(14, HY - 3, 11.5, HY + 1);
+      g.quadraticCurveTo(0, HY + 4, -11.5, HY + 1);
     } else if (hs === 'short') {
       g.moveTo(-12.5, HY + 5); g.quadraticCurveTo(-16, HY - 5, -10, HY - 14);
       g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 18.5); g.quadraticCurveTo(9, HY - 20, 12.5, HY - 12);
       g.quadraticCurveTo(15.5, HY - 3, 12.5, HY + 5); g.quadraticCurveTo(10.5, HY + 9, 6.5, HY + 8.2);
       g.quadraticCurveTo(0, HY + 11, -6.5, HY + 8.2); g.quadraticCurveTo(-10.8, HY + 9, -12.5, HY + 5);
-    } else if (hs === 'medium') {
-      // Chanel/bob: volume arredondado na altura do queixo/pescoço, mais curto que o longo.
-      g.moveTo(-13.0, HY + 6); g.quadraticCurveTo(-16.5, HY - 4, -10.5, HY - 14);
-      g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 18);
-      g.quadraticCurveTo(10, HY - 18.5, 13.2, HY - 10);
-      g.quadraticCurveTo(16.2, HY - 1, 13.0, HY + 7);
-      g.quadraticCurveTo(11.2, HY + 14, 5.5, HY + 15);
-      g.quadraticCurveTo(0, HY + 17, -6.0, HY + 15);
-      g.quadraticCurveTo(-11.2, HY + 13, -13.0, HY + 6);
-    } else {
-      // Longo: um pouco mais comprido, caindo além do pescoço.
-      g.moveTo(-12.5, HY + 6); g.quadraticCurveTo(-16.5, HY - 5, -10, HY - 14);
+    } else if (hs === 'medium' || hs === 'long') {
+      // Médio/Longo unificados (back): mesma forma/posição; única diferença é o comprimento.
+      var isLongHair = (hs === 'long');
+      var lAs = ((ap.hairVar || 0) - 2) * 0.5;
+      var L = isLongHair ? 1.0 : 0.72; // medium um pouco maior que antes, menor que long
+      var yL = function (base) { return HY + 6 + (base - 6) * L; };
+      g.moveTo(-12.8 + lAs, HY + 6); g.quadraticCurveTo(-16.5 + lAs, HY - 5, -10, HY - 14);
       g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 17.5);
-      g.quadraticCurveTo(12, HY - 16.5, 13.5, HY - 7);
-      g.quadraticCurveTo(15.5, HY + 4, 10.5, HY + 14);
-      g.quadraticCurveTo(5.5, HY + 20, 0, HY + 21);
-      g.quadraticCurveTo(-6.5, HY + 20, -10.5, HY + 14);
-      g.quadraticCurveTo(-14.5, HY + 8, -12.5, HY + 6);
+      g.quadraticCurveTo(12, HY - 16.5, 13.8 - lAs, HY - 7);
+      g.quadraticCurveTo(16.2 - lAs, HY + 5, 12.8 - lAs * 0.4, yL(20));
+      g.quadraticCurveTo(11.2, yL(32), 8.2, yL(39.5));
+      g.quadraticCurveTo(6.2, yL(42.5), 3.8, yL(40.8));
+      g.quadraticCurveTo(1.8, yL(43.2), 0, yL(41.2));
+      g.quadraticCurveTo(-2.0, yL(43.0), -4.0, yL(40.8));
+      g.quadraticCurveTo(-6.4, yL(42.3), -8.4, yL(39.2));
+      g.quadraticCurveTo(-11.2, yL(32), -12.8 + lAs * 0.4, yL(20));
+      g.quadraticCurveTo(-15.0 + lAs * 0.3, HY + 10, -12.8 + lAs, HY + 6);
     }
     g.closePath();
-    var backHair = g.createLinearGradient(-10, HY - 18, 10, HY + 14);
-    backHair.addColorStop(0, hairL); backHair.addColorStop(.5, hair); backHair.addColorStop(1, hairD);
-    stroke(backHair, 1.25);
+    if (hs === 'buzz') {
+      // Raspado rente realista: sem massa de "touca", pele visível por baixo.
+      drawBuzzStipple(g, 0, HY - 10.5, 12.8, 8.8, ((ap.seed || 0) ^ 0xB001) >>> 0);
+    } else {
+      var backHair = g.createLinearGradient(-10, HY - 18, 10, HY + 14);
+      backHair.addColorStop(0, hairL); backHair.addColorStop(.5, hair); backHair.addColorStop(1, hairD);
+      stroke(backHair, 1.25);
+      // P1d: sombra/contato no pescoço/nuca para cabelo médio/longo (back)
+      if (hs === 'medium' || hs === 'long') {
+        g.save();
+        g.fillStyle = 'rgba(30,16,10,0.10)';
+        g.beginPath();
+        g.ellipse(0, HY + 8.5, 6.2, 3.2, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    }
     // A few broad strand strokes give volume without a helmet-like texture.
-    g.save(); g.strokeStyle = 'rgba(255,230,205,.29)'; g.lineWidth = .95; g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-7, HY - 8); g.quadraticCurveTo(-5, HY - 14, -1, HY - 13);
-    g.moveTo(2, HY - 10); g.quadraticCurveTo(7, HY - 13, 9, HY - 6);
-    g.moveTo(-8, HY + 1); g.quadraticCurveTo(-6, HY + 6, -3, HY + 8);
-    g.moveTo(7, HY + 1); g.quadraticCurveTo(5, HY + 6, 2, HY + 8);
-    g.moveTo(-2, HY - 5); g.quadraticCurveTo(0, HY - 10, 4, HY - 8);
-    g.moveTo(10, HY - 4); g.quadraticCurveTo(12, HY + 1, 8, HY + 6);
-    g.stroke(); g.restore();
+    if (hs !== 'buzz') {
+      g.save(); g.strokeStyle = 'rgba(255,230,205,.29)'; g.lineWidth = .95; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-7, HY - 8); g.quadraticCurveTo(-5, HY - 14, -1, HY - 13);
+      g.moveTo(2, HY - 10); g.quadraticCurveTo(7, HY - 13, 9, HY - 6);
+      g.moveTo(-8, HY + 1); g.quadraticCurveTo(-6, HY + 6, -3, HY + 8);
+      g.moveTo(7, HY + 1); g.quadraticCurveTo(5, HY + 6, 2, HY + 8);
+      g.moveTo(-2, HY - 5); g.quadraticCurveTo(0, HY - 10, 4, HY - 8);
+      g.moveTo(10, HY - 4); g.quadraticCurveTo(12, HY + 1, 8, HY + 6);
+      g.stroke(); g.restore();
+    }
     if (hs === 'curly') {
       g.save(); g.strokeStyle = 'rgba(18,10,8,.24)'; g.lineWidth = .8; g.lineCap = 'round';
       for (var [x,y] of [[-9,-12],[-4,-15],[3,-14],[9,-9],[-8,0],[7,1]]) {
@@ -339,22 +1115,27 @@ function drawCharacterHead(g, ap, s, opts = {}) {
     var eyeY = HY - 1.5;
     var drinkPh = (s.pose === 'drink') ? (Number(s.ph) || 0) : -1;
     var sipping = drinkPh >= 0.44 && drinkPh < 0.84;
-    var eye = (x, scale = 1) => {
-      if (s.blink) {
-        g.strokeStyle = dark; g.lineWidth = 1.25;
-        g.beginPath(); g.moveTo(x - 2.0 * scale, eyeY); g.quadraticCurveTo(x, eyeY + 1.5, x + 2.0 * scale, eyeY); g.stroke();
-      } else {
-        g.beginPath(); g.ellipse(x, eyeY, 1.62 * scale, 2.02, 0, 0, Math.PI * 2);
-        g.fillStyle = '#fff0dc'; g.fill(); g.strokeStyle = 'rgba(66,39,28,.5)'; g.lineWidth = .55; g.stroke();
-        g.beginPath(); g.ellipse(x + .22, eyeY + .08, .67, 1.02, 0, 0, Math.PI * 2); g.fillStyle = '#38251c'; g.fill();
-        g.beginPath(); g.arc(x + .42, eyeY - .43, .28, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill();
-      }
-    };
+    var isFemale = ap.gender === 'mulher' || ap.gender === 'female';
+    var isMale = ap.gender === 'homem' || ap.gender === 'male' || ap.gender === 'masculino';
+    var eyeStyle = isFemale ? 'female' : (isMale ? 'male' : 'neutral');
+    var browThick = (eyeStyle === 'male') ? 1.10 : (eyeStyle === 'neutral' ? 1.0 : 0.96);
+    var browTiltBase = (eyeStyle === 'male') ? -0.04 : (eyeStyle === 'neutral' ? -0.06 : -0.08);
+    var browLift = (eyeStyle === 'male') ? 0.35 : 0; // um pouco mais baixa
+    var asym = ((ap.eyeAsym || 0) - 1.5) * 0.012; // ~ -1.8%..+1.8% subtle
+    // gaze (P1a): 3 positions discretized
+    var lookX = 0, lookY = 0, eyeSquint = 0;
+    if (sipping) { lookY = 0.55; eyeSquint = 0.35; }
+    else if (s.pose === 'talk') { lookX = side ? 0.15 * dir : (quarter ? dir * 0.35 : 0); }
+    else if (quarter) { lookX = -dir * 0.35; } // toward camera in 3/4-frontal
+    else { lookX = 0; }
+    // toward Matias when seated side-looking (subtle): clients at left look right etc. keep small
+    if (!sipping && !quarter && !side && s.pose !== 'talk') { lookX = 0; lookY = 0; }
+
     if (side) {
       var ex = dir * 5.2;
-      g.strokeStyle = hairD; g.lineWidth = 1.05; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(ex - dir * 2.2, eyeY - 3.1); g.quadraticCurveTo(ex, eyeY - 4.0, ex + dir * 2.0, eyeY - 2.6); g.stroke();
-      eye(ex, .92);
+      // brow (P1b) - masculino mais reto/espesso e um pouco mais baixo
+      drawBrow(g, ex, eyeY - 3.5 + browLift, dir, { w: 2.0 * browThick, tilt: browTiltBase * dir, hair: hair, hairD: hairD, taper: 1 });
+      drawEyeSide(g, ex - dir * 1.1, eyeY, { dir: dir, blink: !!s.blink, lookY: lookY, squint: eyeSquint, skinD: skinD, iris: shade(hair, 0.05), eyeStyle: eyeStyle });
       // Nose bridge and tip project from the profile contour.
       g.strokeStyle = skinD; g.lineWidth = 1.25;
       g.beginPath(); g.moveTo(dir * 8.2, HY - 1); g.quadraticCurveTo(dir * 12.3, HY + 1.3, dir * 10.0, HY + 3.8); g.stroke();
@@ -374,19 +1155,62 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.fillStyle = 'rgba(190,90,78,.16)'; g.beginPath(); g.ellipse(dir * 7.0, HY + 5.2, 2.1, 1.3, 0, 0, Math.PI * 2); g.fill();
     } else {
       var eyeSet = quarter
-        ? (dir > 0 ? [[-3.5,.78],[4.7,1.0]] : [[-4.7,1.0],[3.5,.78]])
-        : [[-4.8,1.0],[4.8,1.0]];
-      for (var [ex, eyeScale] of eyeSet) {
-        g.strokeStyle = hairD; g.lineWidth = 1.15; g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(ex - 2.0*eyeScale, eyeY - 3.2);
-        g.quadraticCurveTo(ex, eyeY - 4.5, ex + 2.0*eyeScale, eyeY - 3.1);
-        g.stroke();
-        eye(ex, eyeScale);
+        ? (dir > 0 ? [[-3.6, 1.0, -1], [4.6, 1.0, 1]] : [[-4.6, 1.0, -1], [3.6, 1.0, 1]])
+        : [[-4.8, 1.0, -1], [4.8, 1.0, 1]];
+      // Brows (P1b) with 3/4 asymmetry: far brow shorter
+      for (var ei = 0; ei < eyeSet.length; ei++) {
+        var exb = eyeSet[ei][0];
+        var esc = eyeSet[ei][1];
+        var sideSign = eyeSet[ei][2];
+        var farB = quarter && ((dir > 0 && sideSign < 0) || (dir < 0 && sideSign > 0));
+        var browTiltFemale = sideSign * 0.06 + (quarter ? -dir * 0.02 * (farB ? 1 : -1) : 0);
+        var browTiltMale = sideSign * 0.035 + (quarter ? -dir * 0.01 * (farB ? 1 : -1) : 0);
+        var browTilt = (eyeStyle === 'male') ? browTiltMale : ((eyeStyle === 'neutral') ? (browTiltFemale * 0.75) : browTiltFemale);
+        drawBrow(g, exb, eyeY - 3.7 + (farB ? 0.15 : 0) + browLift, sideSign, {
+          w: 2.2 * esc * (farB ? 0.88 : 1.0) * browThick,
+          tilt: browTilt,
+          hair: hair,
+          hairD: hairD,
+          taper: farB ? 0.88 : 1.0
+        });
+      }
+      // Eyes
+      for (var ei2 = 0; ei2 < eyeSet.length; ei2++) {
+        var ex2 = eyeSet[ei2][0];
+        var esc2 = eyeSet[ei2][1];
+        var sideSign2 = eyeSet[ei2][2];
+        var farEye = quarter && ((dir > 0 && sideSign2 < 0) || (dir < 0 && sideSign2 > 0));
+        // Tamanho consistente: sem redução por perspectiva/assimetria (pedido do usuário).
+        var localScale = 1.0;
+        var localLookX = lookX;
+        if (quarter) localLookX = farEye ? (-dir * 0.15) : (-dir * 0.35);
+        drawEye(g, ex2 + (farEye ? -dir * 0.25 : 0), eyeY + (farEye ? 0.1 : 0), {
+          scale: localScale,
+          blink: !!s.blink,
+          lookX: localLookX,
+          lookY: lookY + (farEye ? 0.02 : 0),
+          squint: eyeSquint,
+          skinD: skinD,
+          iris: shade(hair, 0.05),
+          female: isFemale,
+          eyeStyle: eyeStyle,
+          lashDir: sideSign2,
+          tilt: farEye ? (-dir * 0.04) : 0,
+          caruncle: !farEye || !quarter
+        });
       }
       // Nose shifts toward the turned side in a three-quarter view.
-      var noseX = quarter ? dir * 1.55 : 0;
+      var noseX = quarter ? dir * 1.75 : 0;
       var nd = quarter ? dir : 1;
+      // O-P0d: nose can occlude inner corner of far eye slightly
+      if (quarter) {
+        g.save();
+        g.fillStyle = skin;
+        g.beginPath();
+        g.ellipse(noseX - nd * 1.9, HY + 2.2, 1.2, 3.0, nd * 0.08, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
       g.fillStyle = 'rgba(120,70,48,.16)'; g.beginPath(); g.ellipse(noseX, HY + 4.5, 1.45, 2.0, nd * 0.12, 0, Math.PI * 2); g.fill();
       g.strokeStyle = skinD; g.lineWidth = .95; g.beginPath(); g.moveTo(noseX - nd * 0.5, HY + 1); g.quadraticCurveTo(noseX + nd * 1.3, HY + 4.2, noseX - nd * 0.2, HY + 6); g.stroke();
       g.fillStyle = 'rgba(255,239,218,.55)'; g.beginPath(); g.ellipse(noseX - nd * 1.2, HY + 5.0, 0.85, 0.55, nd * -0.25, 0, Math.PI * 2); g.fill();
@@ -435,19 +1259,28 @@ function drawCharacterHead(g, ap, s, opts = {}) {
 
     // Glasses sit above eyes and follow the face perspective.
     if (ap.glasses && ap.glasses !== 'none') {
-      g.save(); g.strokeStyle = '#34271f'; g.lineWidth = 1.15;
+      g.save();
+      var gy = eyeY + 0.2; // slight offset to avoid brow collision
+      g.strokeStyle = '#34271f'; g.lineWidth = 1.1;
       if (side) {
-        var x = dir * 5.0;
-        if (ap.glasses === 'round') { g.beginPath(); g.arc(x, eyeY, 3.0, 0, Math.PI * 2); g.stroke(); }
-        else { g.beginPath(); g.roundRect(x - 2.7, eyeY - 2.6, 5.4, 5.2, 1.0); g.stroke(); }
-        g.beginPath(); g.moveTo(x - dir * 3.2, eyeY - 1.4); g.lineTo(x - dir * 6.4, eyeY - 2.2); g.stroke();
+        var gx = dir * 5.0;
+        if (ap.glasses === 'round') { g.beginPath(); g.arc(gx, gy, 3.0, 0, Math.PI * 2); g.stroke(); }
+        else { g.beginPath(); g.roundRect(gx - 2.7, gy - 2.5, 5.4, 5.0, 1.0); g.stroke(); }
+        g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 0.7;
+        g.beginPath(); g.arc(gx - 0.8, gy - 0.9, 1.0, Math.PI * 1.1, Math.PI * 1.8); g.stroke();
+        g.strokeStyle = '#34271f'; g.lineWidth = 1.1;
+        g.beginPath(); g.moveTo(gx - dir * 3.2, gy - 1.2); g.lineTo(gx - dir * 6.4, gy - 2.0); g.stroke();
       } else {
-        for (var x of [-4.8, 4.8]) {
-          if (ap.glasses === 'round') { g.beginPath(); g.arc(x, eyeY, 3.0, 0, Math.PI * 2); g.stroke(); }
-          else { g.beginPath(); g.roundRect(x - 2.7, eyeY - 2.6, 5.4, 5.2, 1.0); g.stroke(); }
+        for (var gx of [-4.8, 4.8]) {
+          if (ap.glasses === 'round') { g.beginPath(); g.arc(gx, gy, 3.0, 0, Math.PI * 2); g.stroke(); }
+          else { g.beginPath(); g.roundRect(gx - 2.7, gy - 2.5, 5.4, 5.0, 1.0); g.stroke(); }
+          // lens thickness/highlight (P2c)
+          g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = 0.7;
+          g.beginPath(); g.arc(gx - 0.9, gy - 0.9, 1.0, Math.PI * 1.05, Math.PI * 1.85); g.stroke();
+          g.strokeStyle = '#34271f'; g.lineWidth = 1.1;
         }
-        g.beginPath(); g.moveTo(-1.3, eyeY - .4); g.lineTo(1.3, eyeY - .4); g.stroke();
-        g.beginPath(); g.moveTo(-8.6, eyeY - 1.1); g.lineTo(-11.8, eyeY - 2); g.moveTo(8.6, eyeY - 1.1); g.lineTo(11.8, eyeY - 2); g.stroke();
+        g.beginPath(); g.moveTo(-1.3, gy - .2); g.lineTo(1.3, gy - .2); g.stroke();
+        g.beginPath(); g.moveTo(-8.6, gy - 0.9); g.lineTo(-11.8, gy - 1.8); g.moveTo(8.6, gy - 0.9); g.lineTo(11.8, gy - 1.8); g.stroke();
       }
       g.restore();
     }
@@ -457,72 +1290,231 @@ function drawCharacterHead(g, ap, s, opts = {}) {
   if (hs === 'beret') {
     // Boina menor e mais baixa, assentada sobre o cabelo curto.
     // Escala em torno da linha superior do crânio para não deslocar a face.
+    var beretShift = side ? dir * 0.8 : (quarter ? dir * 1.5 : 0);
+    var beretScaleX = side ? 0.92 : (quarter ? 0.90 : 1);
     g.save();
-    g.translate(0, HY + 2.8);
-    g.scale(.87, .87);
-    g.beginPath();
-    g.moveTo(-14.2, -14.2);
-    g.quadraticCurveTo(-18.2, -18.8, -11.0, -24.8);
-    g.bezierCurveTo(-5.4, -29.0, 4.4, -30.1, 10.4, -25.4);
-    g.quadraticCurveTo(17.2, -20.8, 14.2, -15.6);
-    g.quadraticCurveTo(1.5, -11.1, -14.2, -14.2);
-    g.closePath();
-    var beret = g.createLinearGradient(-9, -29, 11, -11);
-    beret.addColorStop(0, '#626a67'); beret.addColorStop(.34, '#3c4542'); beret.addColorStop(.76, '#252d2b'); beret.addColorStop(1, '#151a18');
-    g.fillStyle = beret; g.fill();
-    g.strokeStyle = '#171c1a'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
+    g.translate(beretShift, HY + 2.8);
+    g.scale(.87 * beretScaleX, .87);
+    if (side) {
+      // Perfil: boina assentada no topo do crânio, volume para trás, bico discreto à frente.
+      g.beginPath();
+      g.moveTo(-dir * 10.5, -15.2);
+      g.quadraticCurveTo(-dir * 12.8, -19.8, -dir * 7.0, -24.8);
+      g.bezierCurveTo(-dir * 2.0, -29.2, dir * 4.8, -28.2, dir * 8.2, -24.0);
+      g.quadraticCurveTo(dir * 10.8, -20.2, dir * 8.8, -16.2);
+      g.quadraticCurveTo(dir * 1.0, -12.8, -dir * 10.5, -15.2);
+      g.closePath();
+      var beret = g.createLinearGradient(-dir * 10, -28, dir * 10, -12);
+      beret.addColorStop(0, '#5f6764'); beret.addColorStop(.34, '#3c4542'); beret.addColorStop(.76, '#252d2b'); beret.addColorStop(1, '#151a18');
+      g.fillStyle = beret; g.fill();
+      g.strokeStyle = '#171c1a'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
 
-    // Banda inferior discreta, com contorno firme e costura curva.
-    g.beginPath();
-    g.moveTo(-14.0, -15.0);
-    g.quadraticCurveTo(-1.0, -12.3, 14.0, -16.6);
-    g.quadraticCurveTo(13.3, -13.4, 6.7, -12.0);
-    g.quadraticCurveTo(-4.8, -10.9, -13.5, -13.0);
-    g.closePath();
-    var band = g.createLinearGradient(0, -16, 0, -11);
-    band.addColorStop(0, '#303835'); band.addColorStop(.55, '#1d2421'); band.addColorStop(1, '#111613');
-    g.fillStyle = band; g.fill(); g.strokeStyle = 'rgba(8,12,10,.82)'; g.lineWidth = .82; g.stroke();
+      // Banda inferior acompanhando a cabeça de perfil.
+      g.beginPath();
+      g.moveTo(-dir * 10.2, -15.6);
+      g.quadraticCurveTo(-dir * 1.0, -13.2, dir * 8.4, -16.6);
+      g.quadraticCurveTo(dir * 7.4, -13.8, dir * 2.0, -12.6);
+      g.quadraticCurveTo(-dir * 5.0, -11.8, -dir * 9.6, -13.6);
+      g.closePath();
+      var band = g.createLinearGradient(0, -17, 0, -12);
+      band.addColorStop(0, '#303835'); band.addColorStop(.55, '#1d2421'); band.addColorStop(1, '#111613');
+      g.fillStyle = band; g.fill(); g.strokeStyle = 'rgba(8,12,10,.82)'; g.lineWidth = .82; g.stroke();
 
-    // Costuras de lã mais curtas, proporcionais ao novo volume.
-    g.strokeStyle = 'rgba(235,241,229,.24)'; g.lineWidth = .76; g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(-9.5, -21.3); g.quadraticCurveTo(-4.2, -26.6, 2.4, -25.8);
-    g.moveTo(-4.8, -17.9); g.quadraticCurveTo(1.7, -21.9, 8.4, -21.0);
-    g.stroke();
-    g.strokeStyle = 'rgba(7,12,10,.32)'; g.lineWidth = .6;
-    g.beginPath(); g.moveTo(9.8, -24.0); g.quadraticCurveTo(12.8, -21.0, 10.8, -17.8); g.stroke();
+      // Costura/volume discreto.
+      g.strokeStyle = 'rgba(235,241,229,.20)'; g.lineWidth = .72; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-dir * 6.8, -21.8); g.quadraticCurveTo(-dir * 1.5, -25.8, dir * 4.4, -23.4);
+      g.stroke();
+      g.strokeStyle = 'rgba(7,12,10,.28)'; g.lineWidth = .55;
+      g.beginPath(); g.moveTo(dir * 6.6, -23.2); g.quadraticCurveTo(dir * 8.6, -20.5, dir * 6.8, -17.8); g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(-14.2, -14.2);
+      g.quadraticCurveTo(-18.2, -18.8, -11.0, -24.8);
+      g.bezierCurveTo(-5.4, -29.0, 4.4, -30.1, 10.4, -25.4);
+      g.quadraticCurveTo(17.2, -20.8, 14.2, -15.6);
+      g.quadraticCurveTo(1.5, -11.1, -14.2, -14.2);
+      g.closePath();
+      var beret = g.createLinearGradient(-9, -29, 11, -11);
+      beret.addColorStop(0, '#626a67'); beret.addColorStop(.34, '#3c4542'); beret.addColorStop(.76, '#252d2b'); beret.addColorStop(1, '#151a18');
+      g.fillStyle = beret; g.fill();
+      g.strokeStyle = '#171c1a'; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
+
+      // Banda inferior discreta, com contorno firme e costura curva.
+      g.beginPath();
+      g.moveTo(-14.0, -15.0);
+      g.quadraticCurveTo(-1.0, -12.3, 14.0, -16.6);
+      g.quadraticCurveTo(13.3, -13.4, 6.7, -12.0);
+      g.quadraticCurveTo(-4.8, -10.9, -13.5, -13.0);
+      g.closePath();
+      var band = g.createLinearGradient(0, -16, 0, -11);
+      band.addColorStop(0, '#303835'); band.addColorStop(.55, '#1d2421'); band.addColorStop(1, '#111613');
+      g.fillStyle = band; g.fill(); g.strokeStyle = 'rgba(8,12,10,.82)'; g.lineWidth = .82; g.stroke();
+
+      // Costuras de lã mais curtas, proporcionais ao novo volume.
+      g.strokeStyle = 'rgba(235,241,229,.24)'; g.lineWidth = .76; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-9.5, -21.3); g.quadraticCurveTo(-4.2, -26.6, 2.4, -25.8);
+      g.moveTo(-4.8, -17.9); g.quadraticCurveTo(1.7, -21.9, 8.4, -21.0);
+      g.stroke();
+      g.strokeStyle = 'rgba(7,12,10,.32)'; g.lineWidth = .6;
+      g.beginPath(); g.moveTo(9.8, -24.0); g.quadraticCurveTo(12.8, -21.0, 10.8, -17.8); g.stroke();
+    }
     g.restore();
     // Franja curtíssima de cabelo aparado sob a banda frontal: deixa claro que Matias tem cabelo.
-    g.save(); g.fillStyle = hairD; g.strokeStyle = 'rgba(24,18,14,.72)'; g.lineWidth = .52;
-    g.beginPath(); g.moveTo(-8.8, HY - 12.7); g.quadraticCurveTo(-4.0, HY - 11.3, 0, HY - 11.7);
-    g.quadraticCurveTo(4.2, HY - 11.2, 8.8, HY - 12.9); g.quadraticCurveTo(4.2, HY - 13.3, 0, HY - 13.1);
-    g.quadraticCurveTo(-4.4, HY - 13.4, -8.8, HY - 12.7); g.closePath(); g.fill(); g.stroke(); g.restore();  } else if (hs !== 'bald' && !back) {
+    if (!side) {
+      g.save(); g.translate(beretShift * 0.35, 0); g.scale(quarter ? 0.92 : 1, 1); g.fillStyle = hairD; g.strokeStyle = 'rgba(24,18,14,.72)'; g.lineWidth = .52;
+      g.beginPath(); g.moveTo(-8.8, HY - 12.7); g.quadraticCurveTo(-4.0, HY - 11.3, 0, HY - 11.7);
+      g.quadraticCurveTo(4.2, HY - 11.2, 8.8, HY - 12.9); g.quadraticCurveTo(4.2, HY - 13.3, 0, HY - 13.1);
+      g.quadraticCurveTo(-4.4, HY - 13.4, -8.8, HY - 12.7); g.closePath(); g.fill(); g.stroke(); g.restore();
+    } else {
+      // Perfil: franja curta só na borda da testa (lado da face), sem faixa frontal inteira.
+      g.save();
+      g.fillStyle = hairD; g.strokeStyle = 'rgba(24,18,14,.68)'; g.lineWidth = .5;
+      g.beginPath();
+      g.moveTo(dir * 2.2, HY - 13.0);
+      g.quadraticCurveTo(dir * 6.2, HY - 11.8, dir * 8.6, HY - 12.8);
+      g.quadraticCurveTo(dir * 6.0, HY - 13.8, dir * 2.6, HY - 13.8);
+      g.closePath();
+      g.fill(); g.stroke();
+      g.restore();
+    }
+  } else if (hs === 'ponytail' && back) {
+    // Rabo de cavalo visto de costas: cobertura completa da parte de trás da cabeça
+    // (como cabelo curto/preso), + nó/elástico + rabo. Sem cabelo longo solto.
+    g.beginPath();
+    g.moveTo(-12.5, HY + 5);
+    g.quadraticCurveTo(-16, HY - 5, -10, HY - 14);
+    g.quadraticCurveTo(-5, HY - 19.5, 2, HY - 18.5);
+    g.quadraticCurveTo(9, HY - 20, 12.5, HY - 12);
+    g.quadraticCurveTo(15.5, HY - 3, 12.5, HY + 5);
+    g.quadraticCurveTo(10.5, HY + 9, 6.5, HY + 8.2);
+    g.quadraticCurveTo(3.5, HY + 10.2, 0, HY + 9.2);
+    g.quadraticCurveTo(-3.5, HY + 10.2, -6.5, HY + 8.2);
+    g.quadraticCurveTo(-10.8, HY + 9, -12.5, HY + 5);
+    g.closePath();
+    var crownB = g.createLinearGradient(0, HY - 22, 0, HY + 10);
+    crownB.addColorStop(0, hairL); crownB.addColorStop(.48, hair); crownB.addColorStop(1, hairD);
+    stroke(crownB, 1.2);
+    // Linhas de cabelo puxado convergindo para o nó (leitura de "preso", sem solto).
+    g.save();
+    g.strokeStyle = 'rgba(30,16,10,0.16)'; g.lineWidth = 0.75; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-8.5, HY - 10); g.quadraticCurveTo(-5.5, HY - 4, -2.2, HY + 1.0); g.stroke();
+    g.beginPath(); g.moveTo(8.5, HY - 10); g.quadraticCurveTo(5.5, HY - 4, 2.2, HY + 1.0); g.stroke();
+    g.beginPath(); g.moveTo(-4.5, HY - 14); g.quadraticCurveTo(-2.8, HY - 6, -1.2, HY + 0.5); g.stroke();
+    g.beginPath(); g.moveTo(4.5, HY - 14); g.quadraticCurveTo(2.8, HY - 6, 1.2, HY + 0.5); g.stroke();
+    g.restore();
+    // Rabo preso descendo da nuca (único volume, sem mechas soltas laterais).
+    g.beginPath();
+    g.moveTo(-3.0, HY + 1.0);
+    g.quadraticCurveTo(-4.8, HY + 10, -4.0, HY + 24);
+    g.quadraticCurveTo(-3.2, HY + 36, -1.0, HY + 42);
+    g.quadraticCurveTo(0, HY + 44.5, 1.8, HY + 41.5);
+    g.quadraticCurveTo(3.8, HY + 34, 4.4, HY + 22);
+    g.quadraticCurveTo(4.8, HY + 10, 3.0, HY + 1.0);
+    g.quadraticCurveTo(0, HY - 0.8, -3.0, HY + 1.0);
+    g.closePath();
+    var tailB = g.createLinearGradient(-2, HY + 2, 2, HY + 44);
+    tailB.addColorStop(0, hair); tailB.addColorStop(1, hairD);
+    stroke(tailB, 1.0);
+    g.strokeStyle = 'rgba(255,230,205,.18)'; g.lineWidth = .6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-.6, HY + 8); g.quadraticCurveTo(-1.4, HY + 24, -.1, HY + 38); g.stroke();
+    // Elástico/prendedor (nó visível).
+    g.fillStyle = shade(hair, -.45); g.strokeStyle = OUT; g.lineWidth = .7;
+    g.beginPath(); g.ellipse(0, HY + 1.2, 3.2, 1.5, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    // brilho discreto na coroa puxada
+    g.strokeStyle = 'rgba(255,230,205,.18)'; g.lineWidth = .65; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-7, HY - 13); g.quadraticCurveTo(-2, HY - 17.5, 3, HY - 14); g.stroke();
+  } else if (hs !== 'bald' && !back) {
     g.beginPath();
     if (hs === 'curly') {
-      // Uneven curl clusters with small valleys between them; no spherical helmet silhouette.
-      g.moveTo(-13, HY - 3);
-      g.bezierCurveTo(-17, HY - 7, -16, HY - 13, -12, HY - 15);
-      g.bezierCurveTo(-11, HY - 21, -5, HY - 22, -2, HY - 18);
-      g.bezierCurveTo(1, HY - 23, 6, HY - 22, 8, HY - 18);
-      g.bezierCurveTo(14, HY - 19, 17, HY - 13, 14, HY - 8);
-      g.quadraticCurveTo(16, HY - 5, 12, HY - 2);
-      g.quadraticCurveTo(7, HY - 5, 3, HY - 5);
-      g.quadraticCurveTo(-4, HY - 3, -7, HY - 5);
-      g.quadraticCurveTo(-10, HY - 2, -13, HY - 3);
+      // FRONT FRAME only (massa atrás já desenhada). Sem véu sobre bochecha/olhos.
+      if (side) {
+        g.moveTo(-dir * 2.5, HY - 8);
+        g.bezierCurveTo(-dir * 6, HY - 10, -dir * 8, HY - 14, -dir * 4, HY - 18);
+        g.bezierCurveTo(-dir * 1, HY - 23, dir * 4, HY - 22, dir * 7, HY - 18);
+        g.bezierCurveTo(dir * 11, HY - 15, dir * 10, HY - 9, dir * 8, HY - 7);
+        g.quadraticCurveTo(dir * 6.5, HY - 5.8, dir * 5.5, HY - 5.2);
+        g.quadraticCurveTo(dir * 4.5, HY - 7.0, dir * 2, HY - 9.0);
+        g.quadraticCurveTo(dir * 0, HY - 9.5, -dir * 2.5, HY - 8);
+      } else {
+        var cqS = quarter ? dir * 1.5 : 0;
+        g.moveTo(-13.2 - cqS * 0.2, HY - 3);
+        g.bezierCurveTo(-16.5, HY - 7, -15.5, HY - 14, -11.5, HY - 16);
+        g.bezierCurveTo(-10, HY - 22, -4, HY - 23, -1, HY - 18.5);
+        g.bezierCurveTo(2, HY - 23.5, 7, HY - 22.5, 9, HY - 17.5);
+        g.bezierCurveTo(14.5, HY - 18, 16.5, HY - 11, 13.5 - cqS * 0.2, HY - 6);
+        g.quadraticCurveTo(14.5, HY - 3, 12.5, HY - 1);
+        g.quadraticCurveTo(11.8, HY - 3.5, 11.2, HY - 5.0);
+        g.quadraticCurveTo(6, HY - 5.8, 1.5, HY - 6.5);
+        g.quadraticCurveTo(-3.5, HY - 5.5, -7.5, HY - 5.8);
+        g.quadraticCurveTo(-10.8, HY - 5.0, -11.2, HY - 3.5);
+        g.quadraticCurveTo(-12.0, HY - 1.5, -13.2 - cqS * 0.2, HY - 3);
+      }
     } else if (hs === 'spiky') {
       g.moveTo(-13, HY - 3); g.quadraticCurveTo(-16, HY - 10, -11, HY - 15);
       g.lineTo(-8, HY - 20); g.lineTo(-4, HY - 14); g.lineTo(1, HY - 24);
       g.lineTo(5, HY - 15); g.lineTo(11, HY - 19); g.quadraticCurveTo(16, HY - 12, 13, HY - 3);
       g.quadraticCurveTo(5, HY - 5, 0, HY - 5); g.quadraticCurveTo(-7, HY - 3, -13, HY - 3);
-    } else if (hs === 'medium') {
-      // Chanel/bob: coroa cheia com laterais que descem até a altura do queixo.
-      g.moveTo(-13.5, HY - 2); g.quadraticCurveTo(-16.5, HY - 10, -10, HY - 18);
-      g.quadraticCurveTo(0, HY - 24.5, 10, HY - 17); g.quadraticCurveTo(16.5, HY - 10, 13.5, HY - 2);
-      g.quadraticCurveTo(8, HY - 5.5, 0, HY - 5); g.quadraticCurveTo(-8, HY - 5.5, -13.5, HY - 2);
-    } else if (hs === 'long') {
-      g.moveTo(-13, HY - 2); g.quadraticCurveTo(-16, HY - 10, -10, HY - 18);
-      g.quadraticCurveTo(0, HY - 25, 10, HY - 17); g.quadraticCurveTo(16, HY - 10, 13, HY - 2);
-      g.quadraticCurveTo(6, HY - 6, 0, HY - 5); g.quadraticCurveTo(-7, HY - 5, -13, HY - 2);
+    } else if (hs === 'buzz') {
+      // Raspado: cabelo bem curtinho rente ao couro cabeludo.
+      g.moveTo(-12.5, HY - 4); g.quadraticCurveTo(-15, HY - 10, -10, HY - 16);
+      g.quadraticCurveTo(0, HY - 21.5, 10, HY - 16); g.quadraticCurveTo(15, HY - 10, 12.5, HY - 4);
+      g.quadraticCurveTo(6, HY - 6.5, 0, HY - 6); g.quadraticCurveTo(-7, HY - 6.5, -12.5, HY - 4);
+    } else if (hs === 'medium' || hs === 'long') {
+      // FRONT FRAME (dome + hairline) — fonte única do contorno superior (T1).
+      // Medium/Long unificados: mesma forma/posição; única diferença é o comprimento (back-mass).
+      var lPart = (ap.hairPart || 0) - 1;
+      if (side) {
+        // Perfil: só hairline/templa fina sobre a testa (silhueta vem do back-mass).
+        g.moveTo(-dir * 2.0, HY - 8.8);
+        g.quadraticCurveTo(-dir * 1.2, HY - 15.5, dir * 5.2, HY - 18.2);
+        g.quadraticCurveTo(dir * 7.6, HY - 15.2, dir * 7.2, HY - 9.5);
+        g.quadraticCurveTo(dir * 6.4, HY - 6.6, dir * 5.8, HY - 6.0);
+        g.quadraticCurveTo(dir * 4.8, HY - 7.6, dir * 3.2, HY - 9.4);
+        g.quadraticCurveTo(dir * 0.8, HY - 10.2, -dir * 2.0, HY - 8.8);
+      } else {
+        var qS = quarter ? dir * 1.4 : 0;
+        var nW = quarter ? 14.4 : 13.8;
+        var fW = quarter ? 11.4 : 13.8;
+        g.moveTo(-nW - qS * 0.2, HY - 2.5);
+        g.quadraticCurveTo(-16.0 - qS * 0.1, HY - 10, -10 - qS * 0.15, HY - 18);
+        g.quadraticCurveTo(-2 + lPart * 1.2, HY - 25.2, 8 - qS * 0.2, HY - 18.5);
+        g.quadraticCurveTo(15.2 - qS * 0.1, HY - 10, fW - qS * 0.2, HY - 2.5);
+        // têmpora far curta
+        g.quadraticCurveTo(fW + 0.2 - qS * 0.1, HY - 0.2, fW - 1.0, HY + 1.2);
+        g.quadraticCurveTo(fW - 1.6, HY - 0.8, fW - 1.0 - qS * 0.1, HY - 4.2);
+        // hairline aberta
+        g.quadraticCurveTo(5.0 - qS * 0.3, HY - 5.4, 0 + lPart * 0.8, HY - 6.4);
+        g.quadraticCurveTo(-5.0 - qS * 0.15, HY - 5.2, -(fW - 1.0) - qS * 0.05, HY - 4.2);
+        // têmpora near curta
+        g.quadraticCurveTo(-(fW - 1.6) - qS * 0.05, HY - 0.8, -(fW - 1.0), HY + 1.2);
+        g.quadraticCurveTo(-nW - 0.2 - qS * 0.1, HY - 0.2, -nW - qS * 0.2, HY - 2.5);
+      }
+    } else if (hs === 'ponytail') {
+      // Coroa presa/puxada para trás (front frame). Rabo fica no back-mass (fonte única).
+      if (side) {
+        // Perfil: cap/coroa limpa (sem rabo)
+        g.moveTo(-dir * 2.5, HY - 8.5);
+        g.quadraticCurveTo(-dir * 2, HY - 20, dir * 6.0, HY - 20);
+        g.quadraticCurveTo(dir * 10.5, HY - 14, dir * 8.5, HY - 8.5);
+        g.quadraticCurveTo(dir * 7.2, HY - 6.2, dir * 6.2, HY - 5.6);
+        g.quadraticCurveTo(dir * 4.8, HY - 7.2, dir * 2.5, HY - 9.2);
+        g.quadraticCurveTo(dir * 0.5, HY - 10.0, -dir * 2.5, HY - 8.5);
+      } else {
+        var pqS = quarter ? dir * 1.4 : 0;
+        g.moveTo(-12.8 - pqS * 0.2, HY - 3);
+        g.quadraticCurveTo(-15.5, HY - 10, -9.5, HY - 18);
+        g.quadraticCurveTo(0, HY - 24, 9.5, HY - 18);
+        g.quadraticCurveTo(15.5, HY - 10, 12.8 - pqS * 0.2, HY - 3);
+        // hairline aberta / bordas externas curtas
+        g.quadraticCurveTo(12.6 - pqS * 0.1, HY - 0.5, 11.2, HY + 1.2);
+        g.quadraticCurveTo(10.8, HY - 1.0, 10.5, HY - 4.2);
+        g.quadraticCurveTo(5.0 - pqS * 0.2, HY - 6.2, 0, HY - 6.8);
+        g.quadraticCurveTo(-5.0 - pqS * 0.1, HY - 6.0, -10.5, HY - 4.2);
+        g.quadraticCurveTo(-10.8, HY - 1.0, -11.2, HY + 1.2);
+        g.quadraticCurveTo(-12.6 - pqS * 0.1, HY - 0.5, -12.8 - pqS * 0.2, HY - 3);
+      }
     } else {
       // corte curto com franja repartida e um topete que quebra a silhueta
       g.moveTo(-13, HY - 3); g.quadraticCurveTo(-17, HY - 10, -10, HY - 18);
@@ -532,40 +1524,64 @@ function drawCharacterHead(g, ap, s, opts = {}) {
       g.quadraticCurveTo(-9.5, HY - 3.5, -13, HY - 3);
     }
     g.closePath();
-    var crown = g.createLinearGradient(0, HY - 24, 0, HY - 2);
-    crown.addColorStop(0, hairL); crown.addColorStop(.48, hair); crown.addColorStop(1, hairD); stroke(crown, 1.2);
-    // Hairline texture: broad locks, not repeated circles.
-    g.save(); g.strokeStyle = 'rgba(255,230,205,.27)'; g.lineWidth = .95;
-    g.lineCap = 'round'; g.beginPath();
-    if (hs === 'curly') {
-      g.moveTo(-11, HY - 10); g.quadraticCurveTo(-8, HY - 18, -3, HY - 14);
-      g.moveTo(-2, HY - 16); g.quadraticCurveTo(2, HY - 21, 5, HY - 15);
-      g.moveTo(6, HY - 14); g.quadraticCurveTo(11, HY - 18, 12, HY - 10);
-      g.moveTo(-12, HY - 5); g.quadraticCurveTo(-9, HY - 9, -7, HY - 5);
+    if (hs === 'buzz') {
+      // Raspado rente realista: sem massa de "touca", pele visível por baixo.
+      drawBuzzStipple(g, 0, HY - 13.5, 12.6, 8.6, ((ap.seed || 0) ^ 0xB002) >>> 0);
     } else {
-      g.moveTo(-8, HY - 13); g.quadraticCurveTo(-3, HY - 18, 2, HY - 14);
-      g.moveTo(1, HY - 17); g.quadraticCurveTo(7, HY - 18, 9, HY - 12);
+      var crown = g.createLinearGradient(0, HY - 24, 0, HY - 2);
+      crown.addColorStop(0, hairL); crown.addColorStop(.48, hair); crown.addColorStop(1, hairD); stroke(crown, 1.2);
     }
-    g.stroke(); g.restore();
-    if (hs === 'medium') {
-      // Laterais do chanel: pontas arredondadas na altura do queixo/pescoço.
-      for (var sign of [-1,1]) {
-        g.beginPath(); g.moveTo(sign * 11.5, HY - 2); g.quadraticCurveTo(sign * 15.5, HY + 4, sign * 14.0, HY + 12);
-        g.quadraticCurveTo(sign * 12.2, HY + 17, sign * 9.0, HY + 15);
-        g.quadraticCurveTo(sign * 10.2, HY + 7, sign * 8.6, HY + 1); g.closePath();
-        var mlock = g.createLinearGradient(sign * 8, HY, sign * 14, HY + 16);
-        mlock.addColorStop(0, hair); mlock.addColorStop(1, hairD); stroke(mlock, .9);
+    // Hairline texture: broad locks, not repeated circles.
+    if (hs !== 'buzz') {
+      g.save(); g.strokeStyle = 'rgba(255,230,205,.27)'; g.lineWidth = .95;
+      g.lineCap = 'round'; g.beginPath();
+      if (hs === 'curly') {
+        g.moveTo(-11, HY - 10); g.quadraticCurveTo(-8, HY - 18, -3, HY - 14);
+        g.moveTo(-2, HY - 16); g.quadraticCurveTo(2, HY - 21, 5, HY - 15);
+        g.moveTo(6, HY - 14); g.quadraticCurveTo(11, HY - 18, 12, HY - 10);
+        g.moveTo(-12, HY - 5); g.quadraticCurveTo(-9, HY - 9, -7, HY - 5);
+      } else if (hs === 'medium' || hs === 'long') {
+        // broad volume bands following skull (P1b) + part suggestion
+        var pOff = ((ap.hairPart || 0) - 1) * 1.4;
+        g.moveTo(-8 + pOff, HY - 13); g.quadraticCurveTo(-2 + pOff, HY - 18.5, 3 + pOff, HY - 14);
+        g.moveTo(2 + pOff, HY - 17); g.quadraticCurveTo(7 + pOff, HY - 18.5, 9 + pOff, HY - 12);
+        g.moveTo(-6 + pOff, HY - 8); g.quadraticCurveTo(0 + pOff, HY - 13, 6 + pOff, HY - 9);
+      } else {
+        g.moveTo(-8, HY - 13); g.quadraticCurveTo(-3, HY - 18, 2, HY - 14);
+        g.moveTo(1, HY - 17); g.quadraticCurveTo(7, HY - 18, 9, HY - 12);
       }
+      g.stroke(); g.restore();
     }
-    if (hs === 'long') {
-      for (var sign of [-1,1]) {
-        g.beginPath(); g.moveTo(sign * 11, HY - 2); g.quadraticCurveTo(sign * 15.2, HY + 4, sign * 13.4, HY + 20);
-        g.quadraticCurveTo(sign * 11.2, HY + 28, sign * 8.2, HY + 25);
-        g.quadraticCurveTo(sign * 10.2, HY + 10, sign * 8, HY + 1); g.closePath();
-        var lock = g.createLinearGradient(sign * 8, HY, sign * 14, HY + 26);
-        lock.addColorStop(0, hair); lock.addColorStop(1, hairD); stroke(lock, .9);
+
+    // T4: hairline aberta por geometria (sem patch de pele). Apenas wisps sutis.
+    if ((hs === 'medium' || hs === 'long' || hs === 'ponytail') && !side && !back) {
+      var partOff = ((ap.hairPart || 0) - 1) * 1.1;
+      g.save();
+      g.strokeStyle = hairD;
+      g.lineWidth = 0.7;
+      g.lineCap = 'round';
+      var wisps = [[-9.2, HY - 9.2, -8.0, HY - 6.8], [9.0, HY - 9.6, 9.8, HY - 7.2], [partOff, HY - 11.0, partOff + 0.7, HY - 8.4]];
+      for (var wi = 0; wi < wisps.length; wi++) {
+        var wp = wisps[wi];
+        g.beginPath(); g.moveTo(wp[0], wp[1]); g.quadraticCurveTo((wp[0]+wp[2])/2 + 0.4, (wp[1]+wp[3])/2 - 0.4, wp[2], wp[3]); g.stroke();
       }
+      g.restore();
     }
+
+    // P1c: subtle face overlap shadow for frontal locks (medium/long)
+    if ((hs === 'medium' || hs === 'long') && !side && !back) {
+      g.save();
+      g.strokeStyle = 'rgba(40,22,14,0.10)';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(-11.8, HY - 1); g.quadraticCurveTo(-12.5, HY + 3, -11.2, HY + 7);
+      g.moveTo(11.8, HY - 1); g.quadraticCurveTo(12.5, HY + 3, 11.2, HY + 7);
+      g.stroke();
+      g.restore();
+    }
+
+    // Medium/long side locks now integrated in unified crown path (P0b). No separate lock blocks.
+    // Ponytail: rabo desenhado UMA vez no back-mass (fonte única) — sem duplicação aqui.
   }
   if (hs === 'bald' && !back) {
     g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.ellipse(-4, HY - 13, 4.5, 1.6, -.25, 0, Math.PI * 2); g.fill();
@@ -891,19 +1907,24 @@ function stackPath(g, P) {
 }
 var rowAt = (P, by) => P.reduce((best, r) => Math.abs(r.by - by) < Math.abs(best.by - by) ? r : best, P[0]);
 
-function torsoRows(dm, profile = false) {
+function torsoRows(dm, profile = false, female = false) {
   var { sh, wa, hi, bel } = dm;
+  // Ajuste feminino sutil: leve volume no peito e cintura um pouco mais definida.
+  // Mantém proporções gerais; não altera quadril/ombros de forma exagerada.
+  var bustD = female ? 0.08 : 0;      // profundidade frontal extra no peito
+  var bustW = female ? 0.03 : 0;      // largura extra suave no peito
+  var waistN = female ? 0.97 : 1;     // leve definição de cintura
   if (profile) {
     // Perfil lateral: a profundidade (eixo frente/costas) precisa criar uma silhueta
     // orgânica: peito projetado, cintura definida, abdômen suave e transição para o quadril.
     // zc desloca o volume na direção frontal; o espelhamento left/right vem do yaw.
     return [
       [4, hi * .88, hi * .55 + bel * .35, .35],
-      [9, wa * .91, wa * .51 + bel * .35, -.60],
-      [15, wa * .97, wa * .55 + bel * .65, 1.00],
+      [9, wa * .91 * waistN, wa * .51 + bel * .35, -.60],
+      [15, wa * .97 * waistN, wa * .55 + bel * .65, 1.00],
       [21, wa * .99, wa * .54 + bel * .60, 1.15],
-      [27, wa + (sh - wa) * .55, sh * .56 + bel * .20, .90],
-      [34, wa + (sh - wa) * .93, sh * .55, .45],
+      [27, wa + (sh - wa) * .55, sh * .56 + bel * .20 + bustD * sh, .90 + bustD * 1.2],
+      [34, wa + (sh - wa) * .93, sh * .55 + bustD * sh * .6, .45 + bustD * 1.5],
       [40, sh * .99, sh * .49, .05],
       [43.2, sh * .86, sh * .40, -.20],
       [45.6, sh * .52, sh * .30, -.10],
@@ -911,8 +1932,9 @@ function torsoRows(dm, profile = false) {
     ];
   }
   return [
-    [4, hi * .88, hi * .56 + bel * .5, .6], [10, wa * .94, wa * .56 + bel * .9, .7], [18, wa, wa * .57 + bel, .9],
-    [26, wa + (sh - wa) * .55, sh * .53 + bel * .45, 1.2], [34, wa + (sh - wa) * .93, sh * .55, 1.4],
+    [4, hi * .88, hi * .56 + bel * .5, .6], [10, wa * .94 * waistN, wa * .56 + bel * .9, .7], [18, wa * waistN, wa * .57 + bel, .9],
+    [26, wa + (sh - wa) * .55 + sh * bustW, sh * .53 + bel * .45 + bustD * sh, 1.2 + bustD * 1.0],
+    [34, wa + (sh - wa) * .93 + sh * bustW * .5, sh * .55 + bustD * sh * .7, 1.4 + bustD * 1.4],
     [40, sh * .99, sh * .52, 1.0], [43.2, sh * .88, sh * .45, .4], [45.6, sh * .52, sh * .33, 0], [47.6, 7.2, 4.9, 0]
   ];
 }
@@ -1201,13 +2223,15 @@ function glassShadow(g, base) {
 }
 
 /* ---- pessoa sentada ---- */
-function paintSeatedFigure(g, ap, s) {
+function paintSeatedFigure(g, ap, s, part) {
+  part = part || 'all'; // 'all' | 'lower' (pernas+sapatos) | 'upper' (pelve+tronco+braços+cabeça)
   var dm = BODIES[ap.bodyType] || BODIES.average;
   var rig = buildRig(ap, s, dm);
   var { yaw, cy, sy, toW, fwd, lift } = rig;
   var skin = ap.skin, skinD = shade(skin, -.23);
   var shirt = ap.shirt, shirtD = shade(shirt, -.34), shirtL = shade(shirt, .2);
   var pants = ap.pants, pantsD = shade(pants, -.28), pantsL = shade(pants, .15);
+  var isFemale = ap.gender === 'mulher' || ap.gender === 'female';
   var back = fwd[2] > .6, frontish = fwd[2] < -.3, profile = Math.abs(fwd[2]) <= .3;
   var HY = -63.5 - lift * .87;
   var items = [];
@@ -1217,43 +2241,78 @@ function paintSeatedFigure(g, ap, s) {
   var handsArr = [rig.hands.R, rig.hands.L];
   var dr = rig.drink;
   var glassHeld = dr.held;
-  add(999, () => {
-    contactShadows(g, rig, handsArr);
-    if (s.seated) glassShadow(g, rig.glassRest);
-  });
-  if (s.seated && !glassHeld) add(rig.glassRest[2] + 1, () => { var p = P2(rig.glassRest); drawGlassAt(g, p[0], p[1], 0); });
+  // Toda a janela da animação de drink/hold (inclui pegar e devolver o copo): mantém
+  // cabeça/cabelo atrás e braço em frente ao torso, evitando "pulos" de profundidade.
+  var drinkActive = (s.pose === 'drink' || s.pose === 'hold') && dr.u >= 0 && dr.u < 1.0;
+  if (part !== 'lower') {
+    add(999, () => {
+      contactShadows(g, rig, handsArr);
+      if (s.seated) glassShadow(g, rig.glassRest);
+    });
+    if (s.seated && !glassHeld) add(rig.glassRest[2] + 1, () => { var p = P2(rig.glassRest); drawGlassAt(g, p[0], p[1], 0); });
+  }
 
   // pernas
   var hipX = dm.hi * .52;
   var legD = {};
+  var backLegExtra = (s.facing === 'back') ? 2 : 0; // pernas um pouco mais longas só na vista de costas
   for (const sg of [1, -1]) {
-    const hip = toW([sg * hipX, 3.2, -1.5]), knee = toW([sg * (hipX + 1.8), 3.0, 12.5]), ank = toW([sg * (hipX + 3.4), -31, 5.8]);
+    const hip = toW([sg * hipX, 3.2, -1.5]), knee = toW([sg * (hipX + 1.8), 3.0, 12.5]), ank = toW([sg * (hipX + 3.4), -31 - backLegExtra, 5.8]);
     const d = (hip[2] + knee[2] + ank[2]) / 3;
     legD[sg === 1 ? 'R' : 'L'] = d;
+    if (part === 'upper') continue;
     add(d, () => {
       const h2 = P2(hip), k2 = P2(knee), a2 = P2(ank);
-      // sapato como placa: dedos para a frente com pequena abertura
+      // Sapato como placa: forma, sola e detalhes discretos para leitura mais realista.
       const sf = V.norm(toW([sg * .22, 0, 1]));
       const sFrame = { A: sf, N: [0, -1, 0], T: V.norm(V.cross([0, -1, 0], sf)), handed: sg };
-      const shoeP = [[-3.4, -2.8], [-3.6, 0], [-3.3, 2.8], [1.6, 3.7], [5.8, 3.4], [8.2, 1.8], [8.7, -.4], [7.5, -2.5], [4.2, -3.4], [0, -3.5]];
+      const shoeP = [[-3.8, -2.6], [-4.0, -.2], [-3.5, 2.6], [0.8, 3.8], [5.2, 3.8], [8.4, 2.4], [9.2, .2], [8.2, -2.2], [5.0, -3.5], [0.5, -3.6]];
       const base = V.add(ank, [0, -.6, 0]);
       const map = ([a, b]) => P2(V.add(base, V.add(V.mul(sFrame.A, a), V.mul(sFrame.T, b))));
-      const th = V.sub(P2(V.add(base, [0, -4.6, 0])), P2(base));
+      const th = V.sub(P2(V.add(base, [0, -4.8, 0])), P2(base));
+      // Vista de costas (de frente para o Matias): o assento deve ficar visualmente na frente
+      // das pernas, mas sem clip "buraco" (que revelava a madeira do balcão atrás).
+      // O renderer redesenha o assento do stool por cima após o personagem back-view.
       limbChain(g, [
         { a: h2, b: k2, ra: dm.th * .98, rb: dm.th * .84, color: pants },
         { a: k2, b: a2, ra: dm.th * .74, rb: dm.th * .56, color: pants }
       ], 2.8);
       var poly = chaikin(shoeP, 2).map(map);
-      g.save(); g.lineJoin = 'round';
-      g.fillStyle = '#120d09'; g.strokeStyle = OUT; g.lineWidth = 1.6;
+      g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+      // sola/espessura
+      g.fillStyle = '#1a1410'; g.strokeStyle = OUT; g.lineWidth = 1.5;
       g.save(); g.translate(th[0], th[1]); fillPoly(g, poly); g.stroke(); g.fill(); g.restore();
+      // corpo do sapato
       fillPoly(g, poly); g.stroke();
-      var q0 = map([-3, 0]), q1 = map([8.4, 0]);
+      var q0 = map([-3.2, 0]), q1 = map([8.8, 0]);
       var sg2 = g.createLinearGradient(q0[0], q0[1], q1[0] + .01, q1[1] + .01);
-      sg2.addColorStop(0, '#34251b'); sg2.addColorStop(.5, '#7a5940'); sg2.addColorStop(1, '#4a3425');
+      sg2.addColorStop(0, '#2f2118'); sg2.addColorStop(.35, '#6f523b'); sg2.addColorStop(.62, '#8a684d'); sg2.addColorStop(1, '#3f2d20');
       g.fillStyle = sg2; g.fill();
-      g.strokeStyle = 'rgba(255,228,194,.38)'; g.lineWidth = .7;
-      var l0 = map([1, -1.8]), l1 = map([5.4, 0]), l2 = map([1, 1.8]);
+      // borda da sola
+      g.strokeStyle = 'rgba(35,24,16,.55)'; g.lineWidth = 1.0;
+      var s0 = map([-3.6, -2.1]), s1 = map([2.5, -3.1]), s2 = map([8.2, -1.7]);
+      g.beginPath(); g.moveTo(s0[0], s0[1]); g.quadraticCurveTo(s1[0], s1[1], s2[0], s2[1]); g.stroke();
+      // biqueira
+      g.strokeStyle = 'rgba(52,34,22,.55)'; g.lineWidth = .72;
+      var t0 = map([4.8, -2.4]), t1 = map([6.9, 0]), t2 = map([4.8, 2.6]);
+      g.beginPath(); g.moveTo(t0[0], t0[1]); g.quadraticCurveTo(t1[0], t1[1], t2[0], t2[1]); g.stroke();
+      // costura lateral superior
+      g.strokeStyle = 'rgba(255,232,206,.26)'; g.lineWidth = .58;
+      var st0 = map([-1.2, -1.9]), st1 = map([2.8, -2.5]), st2 = map([5.6, -1.4]);
+      g.beginPath(); g.moveTo(st0[0], st0[1]); g.quadraticCurveTo(st1[0], st1[1], st2[0], st2[1]); g.stroke();
+      // cadarço/lingueta discreto
+      g.strokeStyle = 'rgba(245,226,200,.40)'; g.lineWidth = .52;
+      var e0 = map([1.2, 0]), e1 = map([4.6, 0]);
+      g.beginPath(); g.moveTo(e0[0], e0[1]); g.lineTo(e1[0], e1[1]); g.stroke();
+      var eye1 = map([2.0, -.55]), eye2 = map([3.0, -.35]), eye3 = map([4.0, -.15]);
+      var eye1b = map([2.0, .55]), eye2b = map([3.0, .35]), eye3b = map([4.0, .15]);
+      g.strokeStyle = 'rgba(245,226,200,.28)'; g.lineWidth = .42;
+      g.beginPath(); g.moveTo(eye1[0], eye1[1]); g.lineTo(eye1b[0], eye1b[1]);
+      g.moveTo(eye2[0], eye2[1]); g.lineTo(eye2b[0], eye2b[1]);
+      g.moveTo(eye3[0], eye3[1]); g.lineTo(eye3b[0], eye3b[1]); g.stroke();
+      // brilho superior
+      g.strokeStyle = 'rgba(255,236,214,.30)'; g.lineWidth = .68;
+      var l0 = map([0.2, -1.6]), l1 = map([4.8, -0.2]), l2 = map([0.8, 1.7]);
       g.beginPath(); g.moveTo(l0[0], l0[1]); g.quadraticCurveTo(l1[0], l1[1], l2[0], l2[1]); g.stroke();
       g.restore();
       // vinco do joelho
@@ -1262,32 +2321,9 @@ function paintSeatedFigure(g, ap, s) {
     });
   }
 
-  // Cabelo comprido/médio (comprimento extra abaixo da cabeça).
-  // Frente e lateral (perfil): atrás dos elementos do personagem, como na visão de frente.
-  // Costas/três-quartos: por cima, para o volume aparecer.
-  if (ap.hairStyle === 'long' || ap.hairStyle === 'medium') {
-    var isLong = ap.hairStyle === 'long';
-    // Em costas, começa mais baixo para não vazar atrás do queixo/maxilar.
-    var hairRows = isLong
-      ? (back
-        ? [[48, 10.2, 4.0, -5.8], [58, 11.0, 4.2, -6.4], [70, 11.6, 4.4, -6.8], [82, 11.4, 4.6, -6.2], [92, 10.8, 4.6, -4.8]]
-        : [[43, 10.5, 4.2, -6.2], [54, 11.4, 4.4, -6.8], [66, 11.8, 4.6, -7.0], [78, 11.6, 4.6, -6.4], [90, 10.8, 4.6, -4.8]])
-      : (back
-        ? [[48, 10.4, 4.0, -5.8], [54, 11.0, 4.2, -6.2], [60, 11.2, 4.2, -6.0], [66, 10.8, 4.0, -4.8]]
-        : [[43, 10.8, 4.2, -6.2], [50, 11.4, 4.4, -6.6], [57, 11.6, 4.4, -6.2], [64, 11.0, 4.2, -4.8]]);
-    // Frente/lateral: atrás dos elementos do personagem. Costas/três-quartos: por cima.
-    var hairDepth = (s.facing === 'front' || s.facing === 'left' || s.facing === 'right') ? 10 : -1000;
-    add(hairDepth, () => {
-      var P = projectRows(densify(hairRows, isLong ? 16 : 12), yaw, lift, 30);
-      var hair = ap.hairColor, hairD = shade(hair, -.3), hairL = shade(hair, .22);
-      stackPath(g, P);
-      var gr = g.createLinearGradient(-12, -70, 12, -20); gr.addColorStop(0, hairL); gr.addColorStop(.5, hair); gr.addColorStop(1, hairD);
-      g.fillStyle = gr; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.2; g.lineJoin = 'round'; g.stroke();
-      g.strokeStyle = 'rgba(255,235,215,.2)'; g.lineWidth = .8; g.lineCap = 'round';
-      for (var k of [-.5, 0, .45]) { g.beginPath(); P.forEach((r, i) => i ? g.lineTo(r.x + r.w * k, r.y) : g.moveTo(r.x + r.w * k, r.y)); g.stroke(); }
-    });
-  }
-
+  // Cabelo comprido/médio: desenhado como massa única na cabeça (drawCharacterHead)
+  // para evitar sobreposição de dois elementos (coroa da cabeça + bloco do corpo).
+  if (part !== 'lower') {
   // pelve (calça)
   add(.2, () => {
     var rows = profile
@@ -1302,11 +2338,25 @@ function paintSeatedFigure(g, ap, s) {
   });
 
   // Pescoço em camada posterior ao tronco: a camisa oculta a base e evita uma junção em ponta.
-  add(glassHeld ? 2.2 : .16, () => drawCharacterNeck(g, ap, s, { hy: HY }));
+  add(drinkActive ? 2.2 : .16, () => drawCharacterNeck(g, ap, s, { hy: HY }));
+  // P0: cabelo longo (side/front) deve ficar ATRÁS do pescoço. O cabelo é desenhado
+  // dentro da camada da cabeça (acima), então redesenhamos o pescoço por cima apenas
+  // na faixa abaixo do maxilar para cobrir a sobreposição sem afetar o rosto.
+  var _longNeckOverlap = (ap.hairStyle === 'long' && (s.facing === 'left' || s.facing === 'right' || s.facing === 'front'));
+  if (_longNeckOverlap) {
+    add(drinkActive ? 1.4 : -0.06, () => {
+      g.save();
+      g.beginPath();
+      g.rect(-20, HY + 6, 40, 40);
+      g.clip();
+      drawCharacterNeck(g, ap, s, { hy: HY });
+      g.restore();
+    });
+  }
 
   // tronco
   add(0, () => {
-    var P = projectRows(densify(torsoRows(dm, profile), 30), yaw, lift);
+    var P = projectRows(densify(torsoRows(dm, profile, isFemale), 30), yaw, lift);
     stackPath(g, P);
     var top = P[P.length - 1], bot = P[0], mid = rowAt(P, 26);
     var gr = g.createLinearGradient(mid.x - mid.w, top.y, mid.x + mid.w, bot.y);
@@ -1323,6 +2373,42 @@ function paintSeatedFigure(g, ap, s) {
     g.beginPath(); g.ellipse(hem.x, hem.y, hem.w * .94, hem.rv * .94, 0, .1, Math.PI - .1); g.stroke();
     var line = (by, bz, bx = 0) => P2(toW([bx, by + (by > 12 ? lift * clamp01((by - 12) / 30) : 0), bz]));
     g.lineCap = 'round';
+    if (isFemale && !back) {
+      // Volume sutil do peito na roupa (sombras/luz suaves), sem decote ou exagero.
+      if (frontish) {
+        var bustY = 30;
+        var rB = rowAt(P, bustY);
+        var zFront = rB.zc + rB.b * 0.92;
+        var sep = dm.sh * 0.20;
+        for (var sg of [-1, 1]) {
+          g.strokeStyle = 'rgba(0,0,0,.10)'; g.lineWidth = 0.85;
+          g.beginPath();
+          var p1 = line(bustY - 1.2, zFront, sg * (sep + dm.sh * 0.18));
+          var p2 = line(bustY - 3.4, zFront + 0.25, sg * sep);
+          var p3 = line(bustY - 1.2, zFront, sg * (sep - dm.sh * 0.14));
+          g.moveTo(p1[0], p1[1]); g.quadraticCurveTo(p2[0], p2[1], p3[0], p3[1]); g.stroke();
+          g.strokeStyle = 'rgba(255,245,232,.12)'; g.lineWidth = 0.75;
+          g.beginPath();
+          var h1 = line(bustY + 2.4, zFront + 0.1, sg * (sep + dm.sh * 0.13));
+          var h2 = line(bustY + 3.8, zFront + 0.3, sg * sep);
+          var h3 = line(bustY + 2.4, zFront + 0.1, sg * (sep - dm.sh * 0.11));
+          g.moveTo(h1[0], h1[1]); g.quadraticCurveTo(h2[0], h2[1], h3[0], h3[1]); g.stroke();
+        }
+      } else {
+        // Perfil: contorno suave do peito no tecido.
+        g.strokeStyle = 'rgba(0,0,0,.09)'; g.lineWidth = 0.8;
+        g.beginPath();
+        var pb1 = line(35, rowAt(P, 35).zc + rowAt(P, 35).b * 0.95, 0);
+        var pb2 = line(30, rowAt(P, 30).zc + rowAt(P, 30).b * 0.99, 0);
+        var pb3 = line(25, rowAt(P, 25).zc + rowAt(P, 25).b * 0.90, 0);
+        g.moveTo(pb1[0], pb1[1]); g.quadraticCurveTo(pb2[0], pb2[1], pb3[0], pb3[1]); g.stroke();
+        g.strokeStyle = 'rgba(255,245,232,.10)'; g.lineWidth = 0.7;
+        g.beginPath();
+        var ph1 = line(36, rowAt(P, 36).zc + rowAt(P, 36).b * 0.98, 0);
+        var ph2 = line(32, rowAt(P, 32).zc + rowAt(P, 32).b * 1.0, 0);
+        g.moveTo(ph1[0], ph1[1]); g.quadraticCurveTo(ph2[0], ph2[1], pb2[0], pb2[1]); g.stroke();
+      }
+    }
     if (back) {                                                // costas: costura, escápulas, gola
       g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = .8;
       g.beginPath(); for (var by = 41; by >= 10; by -= 3) { var rb = rowAt(P, by), p = line(by, rb.zc - rb.b); by === 41 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]); } g.stroke();
@@ -1362,10 +2448,8 @@ function paintSeatedFigure(g, ap, s) {
     else if (h.mode === 'glass') {
       d = Math.min((h.S[2] + h.W[2]) / 2, meanD);
       // Copo indo à boca: braço/mão devem passar na frente do torso (torso d=0).
-      // Também ao colocar o copo de volta (u>=0.88): held já é false, mas o braço
-      // ainda desce do rosto ao tampo e não pode saltar para trás do torso.
-      var placingBack = dr.u >= 0.88 && dr.u < 1.0;
-      if (dr.held || placingBack) d = Math.min(d, -1.5);
+      // Cobre toda a animação (pegar, beber, devolver): evita braço atrás do torso.
+      if (drinkActive) d = Math.min(d, -1.5);
     } else if (h.mode === 'gesture') d = Math.min((h.S[2] + h.W[2]) / 2, meanD);
     else if (h.mode === 'counter' && !back) d = Math.min(meanD, 0.8);
     armList.push(h);
@@ -1399,69 +2483,249 @@ function paintSeatedFigure(g, ap, s) {
   // cabeça
   // Em ação de beber, cabeça fica atrás do copo e dos dedos: o vidro encosta à boca
   // e precisa ocultar a linha do maxilar, em vez de receber o contorno facial por cima.
-  add(glassHeld ? 1.5 : -.05, () => drawCharacterHead(g, ap, s, { hy: HY, skipNeck: true }));
+  // Usa drinkActive (toda a animação) para cabelo/rosto não sobrepor torso ao pegar/devolver.
+  add(drinkActive ? 1.5 : -.05, () => drawCharacterHead(g, ap, s, { hy: HY, skipNeck: true, neckOverChin: s.facing === 'back' }));
+  }
 
   items.sort((a, b) => b.d - a.d || a.i - b.i);
   for (var it of items) it.fn();
 }
 
-function paintFigure(g, ap, s) {
-  if (s.seated) { paintSeatedFigure(g, ap, s); return; }
-  // Matias: sturdy, welcoming bartender; sleeves are behind the torso and apron is layered above the shirt.
-  var shirt=ap.shirt, shirtD=shade(shirt,-.36), shirtL=shade(shirt,.18);
-  var skin=ap.skin, skinD=shade(skin,-.23);
-  var HY=-60;
-  var grad=(x1,y1,x2,y2,a,b,c)=>{var q=g.createLinearGradient(x1,y1,x2,y2);q.addColorStop(0,a);q.addColorStop(.52,b);q.addColorStop(1,c);return q;};
-  var shape=(path,fill,line=1.3)=>{g.beginPath();path();g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=OUT;g.lineWidth=line;g.lineJoin='round';g.stroke();};
 
-  // Upper arms first. The torso hides the shoulder joins, so sleeves belong to the body rather than sitting on top of it.
-  for(var sign of [-1,1]){
-    shape(()=>{
-      g.moveTo(sign*11.8,-40.8);
-      g.bezierCurveTo(sign*15.8,-43.8,sign*18.2,-38.9,sign*18.0,-31.2);
-      g.quadraticCurveTo(sign*18.2,-21.5,sign*14.7,-13.8);
-      g.quadraticCurveTo(sign*11.2,-12.8,sign*10.2,-21.8);
-      g.quadraticCurveTo(sign*9.4,-32.3,sign*11.8,-40.8);
-    },grad(-19,-43,19,-11,shirtL,shirt,shirtD),1.28);
-    g.strokeStyle='rgba(255,238,218,.18)';g.lineWidth=.68;g.beginPath();
-    g.moveTo(sign*14.6,-36);g.quadraticCurveTo(sign*16.6,-27,sign*15.3,-18);g.stroke();
+function paintFigure(g, ap, s, part) {
+  if (s.seated) { paintSeatedFigure(g, ap, s, part); return; }
+  // Matias em pé atrás do balcão.
+  // Mesmo padrão/modelagem dos personagens sentados: mesmas proporções (dm/BODIES),
+  // mesmo tronco (torsoRows/projectRows/stackPath), mesmos braços/pernas (limbChain),
+  // mesmo pescoço/cabeça (drawCharacterNeck/drawCharacterHead). Só a pose/orientação muda.
+  part = part || 'all';
+  var dm = BODIES[ap.bodyType] || BODIES.average;
+  var facing = s.facing || 'front';
+  var side = (facing === 'left' || facing === 'right');
+  var quarter = (facing === 'threeQuarterLeft' || facing === 'threeQuarterRight');
+  var back = (facing === 'back');
+  var dir = (facing === 'left' || facing === 'threeQuarterLeft') ? -1 : 1;
+  var yawAmt = back ? Math.PI : quarter ? Math.PI * 0.38 : side ? Math.PI / 2 : 0;
+  var yaw = back ? 0 : dir * yawAmt;
+  var cy = Math.cos(yaw), sy = Math.sin(yaw);
+  var toW = p => [p[0] * cy + p[2] * sy, p[1], -p[0] * sy + p[2] * cy];
+  var fwd = toW([0, 0, 1]);
+  var profile = Math.abs(fwd[2]) <= .3;
+  var frontish = fwd[2] < -.3;
+  var lift = 0;
+  var HY = -63.5;
+  var skin = ap.skin, skinD = shade(skin, -.23);
+  var shirt = ap.shirt, shirtD = shade(shirt, -.34), shirtL = shade(shirt, .2);
+  var pants = ap.pants;
+  var isFemale = ap.gender === 'mulher' || ap.gender === 'female';
+  var walkPhase = (typeof s._walkPhase === 'number') ? s._walkPhase : 0;
+  var swing = side ? Math.sin(walkPhase) : 0;
+  var swing2 = side ? Math.sin(walkPhase + Math.PI) : 0;
+  var bob = side ? Math.abs(Math.sin(walkPhase)) * 0.8 : 0;
+
+  var items = [];
+  var add = (d, fn) => items.push({ d, fn, i: items.length });
+
+  // Pernas removidas do barman (pedido): atrás do balcão não precisa e a caminhada lateral ficava estranha.
+  // (mantém variáveis de caminhada inofensivas para não alterar state machine/caches fora do escopo)
+  if (part === 'lower') { items.sort(function(a, b) { return b.d - a.d || a.i - b.i; }); for (var it of items) it.fn(); return; }
+
+  // Pelve/calça (mesmo padrão dos sentados).
+  add(.2, () => {
+    var rows = profile
+      ? [[-2.6, dm.hi * 1.0, dm.hi * .64, .9], [2, dm.hi * 1.03, dm.hi * .72, 1.35], [7.5, dm.hi * .88, dm.hi * .57, .35]]
+      : [[-2.6, dm.hi * 1.0, dm.hi * .62, .4], [2, dm.hi * 1.02, dm.hi * .66, .5], [7.5, dm.hi * .9, dm.hi * .6, .5]];
+    var P = projectRows(densify(rows, 10), yaw);
+    stackPath(g, P);
+    g.fillStyle = lightGrad(g, 0, 2, dm.hi, pants); g.fill();
+    g.strokeStyle = OUT; g.lineWidth = 1.45; g.lineJoin = 'round'; g.stroke();
+  });
+
+  // Pescoço atrás do tronco (mesmo padrão).
+  add(.16, () => drawCharacterNeck(g, ap, s, { hy: HY }));
+
+  // Tronco (mesmo padrão/proporção dos sentados).
+  add(0, () => {
+    var P = projectRows(densify(torsoRows(dm, profile, isFemale), 30), yaw, lift);
+    stackPath(g, P);
+    var top = P[P.length - 1], bot = P[0], mid = rowAt(P, 26);
+    var gr = g.createLinearGradient(mid.x - mid.w, top.y, mid.x + mid.w, bot.y);
+    gr.addColorStop(0, shirtL); gr.addColorStop(.45, shirt); gr.addColorStop(1, shirtD);
+    g.fillStyle = gr; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.65; g.lineJoin = 'round'; g.stroke();
+    g.save(); stackPath(g, P); g.clip();
+    var cyl = g.createLinearGradient(mid.x - mid.w, 0, mid.x + mid.w, 0);
+    cyl.addColorStop(0, 'rgba(255,245,230,.10)'); cyl.addColorStop(.5, 'rgba(0,0,0,0)'); cyl.addColorStop(1, 'rgba(0,0,0,.22)');
+    g.fillStyle = cyl; g.fillRect(mid.x - mid.w - 2, top.y - 6, mid.w * 2 + 4, bot.y - top.y + 14);
+    var hem = rowAt(P, 6);
+    g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = .9;
+    g.beginPath(); g.ellipse(hem.x, hem.y, hem.w * .94, hem.rv * .94, 0, .1, Math.PI - .1); g.stroke();
+    var line = (by, bz, bx = 0) => P2(toW([bx, by + (by > 12 ? lift * clamp01((by - 12) / 30) : 0), bz]));
+    g.lineCap = 'round';
+    if (back) {
+      g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = .8;
+      g.beginPath(); for (var by = 41; by >= 10; by -= 3) { var rb = rowAt(P, by); var p = line(by, rb.zc - rb.b); by === 41 ? g.moveTo(p[0], p[1]) : g.lineTo(p[0], p[1]); } g.stroke();
+      g.strokeStyle = 'rgba(255,240,220,.2)'; g.lineWidth = .85;
+      g.beginPath(); g.moveTo(-dm.sh * .74, line(37, 0)[1]); g.quadraticCurveTo(0, line(33, -4)[1] + 1.2, dm.sh * .74, line(37, 0)[1]); g.stroke();
+    } else if (frontish) {
+      var fr = by => { var r = rowAt(P, by); return P2(toW([0, by + (by > 12 ? lift * clamp01((by - 12) / 30) : 0), r.zc + r.b * .95])); };
+      var n0 = fr(46), n1 = fr(39.5);
+      g.beginPath(); g.moveTo(n0[0] - 6.2, n0[1] + 1.2); g.quadraticCurveTo(n1[0], n1[1] + 1.8, n0[0] + 6.2, n0[1] + 1.2);
+      g.quadraticCurveTo(n1[0] + 2, n1[1] - 1.8, n1[0], n1[1] - 2.2); g.quadraticCurveTo(n1[0] - 2, n1[1] - 1.8, n0[0] - 6.2, n0[1] + 1.2);
+      g.closePath(); g.fillStyle = shade(shirt, -.2); g.fill();
+      g.strokeStyle = 'rgba(255,241,221,.25)'; g.lineWidth = .75;
+      g.beginPath(); for (var by2 = 39; by2 >= 8; by2 -= 3) { var p2 = fr(by2); by2 === 39 ? g.moveTo(p2[0], p2[1]) : g.lineTo(p2[0], p2[1]); } g.stroke();
+      g.fillStyle = 'rgba(255,236,212,.58)';
+      for (var by3 of [32, 24, 16]) { var p3 = fr(by3); g.beginPath(); g.arc(p3[0] + .8, p3[1], .55, 0, 7); g.fill(); }
+    } else {
+      g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = .8;
+      g.beginPath(); for (var by4 = 40; by4 >= 9; by4 -= 3) { var r4 = rowAt(P, by4); by4 === 40 ? g.moveTo(r4.x, r4.y) : g.lineTo(r4.x, r4.y); } g.stroke();
+    }
+    g.restore();
+  });
+
+  // Avental do barman (identidade) sobre o mesmo corpo/proporção.
+  add(-0.01, () => {
+    if (side) {
+      var ax = dir * 2.0;
+      g.save();
+      g.beginPath();
+      g.moveTo(ax - dir * 7.0, -35.5);
+      g.quadraticCurveTo(ax + dir * 2.0, -38.5, ax + dir * 10.2, -35.2);
+      g.quadraticCurveTo(ax + dir * 11.2, -20.0, ax + dir * 11.0, 2.2);
+      g.quadraticCurveTo(ax + dir * 1.5, 5.0, ax - dir * 8.2, 2.0);
+      g.quadraticCurveTo(ax - dir * 9.0, -18.0, ax - dir * 7.0, -35.5);
+      g.closePath();
+      var ag = g.createLinearGradient(ax - 10, -37, ax + 12, 3);
+      ag.addColorStop(0, '#fff9ea'); ag.addColorStop(.5, '#e9decb'); ag.addColorStop(1, '#bbae98');
+      g.fillStyle = ag; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.1; g.lineJoin = 'round'; g.stroke();
+      g.strokeStyle = '#b8a78e'; g.lineWidth = 3.0; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ax + dir * 5.0, -42.2); g.quadraticCurveTo(ax + dir * 4.2, -37.5, ax + dir * 3.6, -34.2); g.stroke();
+      g.strokeStyle = 'rgba(184,167,142,0.55)'; g.lineWidth = 1.0;
+      g.beginPath(); g.moveTo(ax - dir * 3.0, -41.8); g.quadraticCurveTo(ax - dir * 3.2, -38.2, ax - dir * 3.4, -35.2); g.stroke();
+      g.strokeStyle = 'rgba(105,81,55,.55)'; g.lineWidth = .65;
+      g.beginPath(); g.moveTo(ax + dir * 1.0, -13.5); g.quadraticCurveTo(ax + dir * 5.0, -14.2, ax + dir * 8.2, -13.2); g.stroke();
+      g.beginPath(); g.roundRect(ax + dir * 1.8, -11.8, 6.2, 7.0, 1.1); g.stroke();
+      g.restore();
+      return;
+    }
+    var P = projectRows(densify(torsoRows(dm, profile, isFemale), 30), yaw, lift);
+    var topR = rowAt(P, 41.5), midR = rowAt(P, 28), waistR = rowAt(P, 10), hemR = rowAt(P, 2);
+    var wTop = topR.w * 0.62, wMid = midR.w * 0.74, wWaist = waistR.w * 0.86, wHem = hemR.w * 0.92;
+    var cx = midR.x + (quarter ? dir * 0.6 : 0);
+    var yTop = topR.y + 2.2, yHem = hemR.y + 5.2;
+    var hemDip = frontish ? 3.0 : 2.0;
+    g.save();
+    g.beginPath();
+    g.moveTo(cx - wTop, yTop);
+    g.quadraticCurveTo(cx, yTop - 2.2, cx + wTop, yTop);
+    g.quadraticCurveTo(cx + wMid + 1.0, (yTop + midR.y) * 0.5, cx + wWaist, waistR.y);
+    g.quadraticCurveTo(cx + wHem + 1.2, (waistR.y + yHem) * 0.5, cx + wHem * 0.92, yHem);
+    g.quadraticCurveTo(cx, yHem + hemDip, cx - wHem * 0.92, yHem);
+    g.quadraticCurveTo(cx - wHem - 1.2, (waistR.y + yHem) * 0.5, cx - wWaist, waistR.y);
+    g.quadraticCurveTo(cx - wMid - 1.0, (yTop + midR.y) * 0.5, cx - wTop, yTop);
+    g.closePath();
+    var ag2 = g.createLinearGradient(cx - wHem, yTop, cx + wHem, yHem);
+    ag2.addColorStop(0, '#fff9ea'); ag2.addColorStop(.5, '#e9decb'); ag2.addColorStop(1, '#bbae98');
+    g.fillStyle = ag2; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.12; g.lineJoin = 'round'; g.stroke();
+    if (!back) {
+      g.strokeStyle = '#b8a78e'; g.lineWidth = 3.2; g.lineCap = 'round';
+      var strapIn = wTop * 0.55;
+      var shoulderY = topR.y - 4.5;
+      g.beginPath();
+      g.moveTo(cx - strapIn - 1.2, shoulderY); g.quadraticCurveTo(cx - strapIn - 0.6, yTop - 3.2, cx - wTop * 0.72, yTop + 1.0);
+      g.moveTo(cx + strapIn + 1.2, shoulderY); g.quadraticCurveTo(cx + strapIn + 0.6, yTop - 3.2, cx + wTop * 0.72, yTop + 1.0);
+      g.stroke();
+    } else {
+      g.strokeStyle = 'rgba(184,167,142,0.75)'; g.lineWidth = 2.6; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(cx - wTop * 0.45, topR.y - 4.0); g.lineTo(cx - wTop * 0.70, yTop + 1.0);
+      g.moveTo(cx + wTop * 0.45, topR.y - 4.0); g.lineTo(cx + wTop * 0.70, yTop + 1.0);
+      g.stroke();
+    }
+    if (!back) {
+      var pocketW = Math.min(10.8, wMid * 0.72);
+      var pocketH = 8.2;
+      var pocketX = cx - pocketW * 0.5 + (quarter ? dir * 1.2 : 0.8);
+      var pocketY = midR.y + 10.5;
+      g.strokeStyle = 'rgba(105,81,55,.58)'; g.lineWidth = .7;
+      g.beginPath(); g.moveTo(cx - wMid * 0.55, midR.y + 8.2); g.quadraticCurveTo(cx, midR.y + 7.2, cx + wMid * 0.55, midR.y + 8.2); g.stroke();
+      g.beginPath(); g.roundRect(pocketX, pocketY, pocketW, pocketH, 1.3); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = .55; g.beginPath(); g.moveTo(pocketX + 1.4, pocketY + 2.0); g.lineTo(pocketX + pocketW - 1.4, pocketY + 2.0); g.stroke();
+    }
+    g.strokeStyle = 'rgba(100,78,55,.24)'; g.lineWidth = .65;
+    g.beginPath();
+    g.moveTo(cx - wMid * 0.78, yTop + 2.0); g.quadraticCurveTo(cx - wWaist * 0.82, (yTop + yHem) * 0.55, cx - wHem * 0.70, yHem - 1.0);
+    g.moveTo(cx + wMid * 0.78, yTop + 2.0); g.quadraticCurveTo(cx + wWaist * 0.82, (yTop + yHem) * 0.55, cx + wHem * 0.70, yHem - 1.0);
+    g.stroke();
+    g.restore();
+  });
+
+  // Braços em pé (mesmo padrão de espessura/segmentos dos sentados).
+  function drawStandingArm(sign, swingAmt) {
+    var shoulder, elbow, wrist;
+    if (side) {
+      shoulder = toW([sign * dm.sh * 0.30, 42.5 - bob * 0.15, 0.2]);
+      elbow = toW([sign * dm.sh * 0.34 + swingAmt * 1.2, 24.0, 2.0 + swingAmt * 2.2]);
+      wrist = toW([sign * dm.sh * 0.28 + swingAmt * 1.8, 6.0, 4.0 + swingAmt * 3.2]);
+    } else if (quarter) {
+      shoulder = toW([sign * dm.sh * 0.76, 42.5, 0.4]);
+      elbow = toW([sign * (dm.sh * 0.84), 23.5, 2.0]);
+      wrist = toW([sign * (dm.sh * 0.62), 5.2, 4.0]);
+    } else {
+      shoulder = toW([sign * dm.sh * 0.78, 42.5 - bob * 0.15, 0.5]);
+      elbow = toW([sign * (dm.sh * 0.86), 23.5 - bob * 0.1, 2.2 + swingAmt * 1.0]);
+      wrist = toW([sign * (dm.sh * 0.62), 5.0, 4.2 + swingAmt * 1.6]);
+    }
+    var d = (shoulder[2] + elbow[2] + wrist[2]) / 3;
+    // Frente: braços pendem ao lado do corpo e não podem ser cobertos pelo torso/avental.
+    if (!side && !quarter && !back) d = Math.min(d, -0.8);
+    add(d, () => {
+      var s2 = P2(shoulder), e2 = P2(elbow), w2 = P2(wrist);
+      var c3 = V.lerp(elbow, wrist, .32), c2 = P2(c3);
+      var fl = [w2[0] - e2[0], w2[1] - e2[1]], fn = Math.hypot(fl[0], fl[1]) || 1;
+      var fu = [fl[0] / fn, fl[1] / fn];
+      var far = shoulder[2] > 5;
+      var sTop = far ? [s2[0] + (e2[0] - s2[0]) * .18, s2[1] + (e2[1] - s2[1]) * .18] : s2;
+      var segs = [
+        { a: c2, b: w2, ra: 2.9, rb: 2.35, color: skin },
+        { a: e2, b: c2, ra: 3.65, rb: 3.25, color: shirt },
+        { a: [c2[0] - fu[0] * .5, c2[1] - fu[1] * .5], b: [c2[0] + fu[0] * 1.2, c2[1] + fu[1] * 1.2], ra: 3.48, rb: 3.48, color: shade(shirt, .16) },
+        { a: sTop, b: e2, ra: far ? 3.85 : 4.05, rb: 3.65, color: shirt }
+      ];
+      limbChain(g, segs);
+      var toS = (a, b) => { var dd = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / dd, (b[1] - a[1]) / dd]; };
+      var ds = toS(e2, s2), dw = toS(e2, w2);
+      var bis = (() => { var v = [ds[0] + dw[0], ds[1] + dw[1]], l = Math.hypot(v[0], v[1]); return l < .15 ? [-ds[1], ds[0]] : [v[0] / l, v[1] / l]; })();
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = .75;
+      for (var k of [-1, 1]) {
+        var p = [e2[0] + bis[0] * 2.1 + (-bis[1]) * k * 1.5, e2[1] + bis[1] * 2.1 + bis[0] * k * 1.5];
+        g.beginPath(); g.moveTo(p[0], p[1]); g.quadraticCurveTo(p[0] + bis[0] * 1.4, p[1] + bis[1] * 1.4, p[0] + bis[0] * 2.2 + -bis[1] * k * -.8, p[1] + bis[1] * 2.2 + bis[0] * k * -.8); g.stroke();
+      }
+      g.restore();
+      // mão em repouso (mesmo componente dos sentados)
+      var handA = V.norm(V.sub(wrist, elbow));
+      var fr;
+      if (!side) fr = handFrame(V.norm([handA[0] * 0.3, -0.35, Math.max(0.2, handA[2])]), [0, -1, 0], sign);
+      else fr = handFrame(V.norm([dir * (0.55 + swingAmt * 0.15), -0.25, 0.78]), [0, -1, 0], sign);
+      drawHandPlate(g, wrist, fr, { skin, curl: .82, spread: .24, thumbOut: .7, scale: 1.0 });
+    });
   }
 
-  // Torso has a relaxed shoulder slope and a slightly rounded waist.
-  shape(()=>{
-    // Ombros com queda natural: menos largura nos deltoides e transição suave ao peito.
-    g.moveTo(-12.0,-43.2);g.quadraticCurveTo(-16.2,-44.8,-18.0,-38.2);
-    g.quadraticCurveTo(-19.0,-26.8,-16.6,-8.0);g.quadraticCurveTo(-14.8,1,0,2);
-    g.quadraticCurveTo(14.8,1,16.6,-8.0);g.quadraticCurveTo(19.0,-26.8,18.0,-38.2);
-    g.quadraticCurveTo(16.2,-44.8,12.0,-43.2);g.closePath();
-  },grad(-17,-44,17,2,shirtD,shirt,shirtL),1.52);
-  // Shirt collar and subtle placket.
-  g.fillStyle=shade(shirt,-.15);g.beginPath();g.moveTo(-5.5,-43);g.quadraticCurveTo(0,-36.5,5.5,-43);g.lineTo(2.8,-38.4);g.quadraticCurveTo(0,-36.8,-2.8,-38.4);g.closePath();g.fill();
-  g.strokeStyle='rgba(255,241,221,.25)';g.lineWidth=.8;g.beginPath();g.moveTo(0,-37);g.lineTo(0,-7);g.stroke();
-  g.fillStyle='rgba(255,236,214,.58)';for(var y of [-31,-23,-15]){g.beginPath();g.arc(.7,y,.5,0,Math.PI*2);g.fill();}
-
-  // Apron straps start over the shoulders, then meet a sewn bib with a real pocket.
-  g.strokeStyle='#b8a78e';g.lineWidth=3.4;g.lineCap='round';g.beginPath();
-  g.moveTo(-7.2,-42.1);g.quadraticCurveTo(-6.6,-37.5,-5.8,-34);g.moveTo(7.2,-42.1);g.quadraticCurveTo(6.6,-37.5,5.8,-34);g.stroke();
-  shape(()=>{
-    g.moveTo(-10,-36);g.quadraticCurveTo(0,-39,10,-36);g.quadraticCurveTo(12,-18,13,2);
-    g.quadraticCurveTo(0,5,-13,2);g.quadraticCurveTo(-12,-18,-10,-36);
-  },grad(-12,-37,13,3,'#fff9ea','#e9decb','#bbae98'),1.15);
-  g.strokeStyle='rgba(105,81,55,.62)';g.lineWidth=.7;g.beginPath();
-  g.moveTo(-8,-14);g.quadraticCurveTo(0,-15,8,-14);g.stroke();
-  g.beginPath();g.roundRect(-5.3,-12,10.6,8.6,1.3);g.stroke();
-  g.strokeStyle='rgba(255,255,255,.48)';g.lineWidth=.55;g.beginPath();g.moveTo(-4,-10);g.lineTo(4,-10);g.stroke();
-  g.strokeStyle='rgba(100,78,55,.28)';g.lineWidth=.65;g.beginPath();g.moveTo(-10,-34);g.quadraticCurveTo(-7,-20,-8,-5);g.moveTo(10,-34);g.quadraticCurveTo(7,-20,8,-5);g.stroke();
-
-  // Small portions of wrists rest behind the counter and are occluded by the bar top in the scene.
-  for(var sign of [-1,1]){
-    g.beginPath();g.moveTo(sign*16,-12);g.quadraticCurveTo(sign*18,-7,sign*17,-1);
-    g.quadraticCurveTo(sign*14,1,sign*13,-3);g.quadraticCurveTo(sign*13,-8,sign*16,-12);g.closePath();
-    g.fillStyle=skin;g.fill();g.strokeStyle=OUT;g.lineWidth=.8;g.stroke();
+  var armSigns = side ? [-dir, dir] : [-1, 1];
+  for (var ai = 0; ai < armSigns.length; ai++) {
+    var sgArm = armSigns[ai];
+    var swA = side ? (sgArm === dir ? swing : swing2) : 0;
+    drawStandingArm(sgArm, swA);
   }
 
-  drawCharacterHead(g,{...ap,faceShape:'round'},{...s,facing:'front'},{hy:HY});
+  // Cabeça (mesmo padrão dos sentados).
+  add(-0.05, () => drawCharacterHead(g, ap, s, { hy: HY, skipNeck: true, neckOverChin: back }));
+
+  items.sort((a, b) => b.d - a.d || a.i - b.i);
+  for (var it2 of items) it2.fn();
 }
+
 
 
 /* ================= CACHE DE SPRITES =================
@@ -1514,11 +2778,241 @@ var DRINK_STEPS = 60;                       // maior resolução temporal para a
     if (typeof c.nextBlink !== 'number') c.nextBlink = now + 1800 + Math.random() * 2600;
   }
 
-  function updateFacingOne(c, now, focusedId) {
+  function updateFacingOne(c, now, focusedId, dt) {
     if (!c) return;
     if (c.isBarman) {
-      c.turn = 1; c.headTurn = 1; c.facingDir = 1; c.pose = 'front'; c.facing = 'front';
       c.home = 'front';
+      // Máquina de estados do Matias: fica a maior parte do tempo no centro de frente
+      // para o usuário; ocasionalmente caminha pelo bar (de lado) e volta ao centro.
+      var MATIAS_CENTER = 0;
+      var ANCHORS = [-360, -210, 0, 210, 360]; // 280,430,640,850,1000 (offsets de 640)
+      if (typeof c._walkOffset !== 'number') c._walkOffset = 0;
+      if (typeof c._walkTarget !== 'number') c._walkTarget = 0;
+      if (!c._walkState) c._walkState = 'IDLE_FRONT_CENTER';
+      if (typeof c._walkStateUntil !== 'number') c._walkStateUntil = now + 9000 + Math.random() * 5000;
+      if (typeof c._walkStateDur !== 'number') c._walkStateDur = 220;
+      if (typeof c._walkSegmentsAway !== 'number') c._walkSegmentsAway = 0;
+      if (typeof c._walkSpeed !== 'number') c._walkSpeed = 58;
+      if (typeof c._walkLastDir !== 'number') c._walkLastDir = 1;
+      if (typeof c._walkDir !== 'number') c._walkDir = 1;
+
+      // Invariante anti-slide: _walkOffset só muda em WALKING com facing de perfil.
+      function clampWalkOffset() {
+        if (c._walkOffset > 370) c._walkOffset = 370;
+        if (c._walkOffset < -370) c._walkOffset = -370;
+      }
+      function isProfileFacing() { return c.facing === 'left' || c.facing === 'right'; }
+      function setWalkState(next, durMs) {
+        c._walkState = next;
+        c._walkStateDur = Math.max(1, durMs || 1);
+        c._walkStateUntil = now + c._walkStateDur;
+      }
+      function freezeOffset() { /* no-op semântico: garante que nenhum ramo mexa no offset */ }
+
+      // Adia walk durante interação (fala/drink): mantém frente e não avança timers de passeio.
+      // Fala do barman vem por mensagem (currentMessage/messageTimeout), assim como nos clientes;
+      // espelha para pose/poseUntil para a state machine pausar no lugar (sem deslizar).
+      var barmanTalking = !!(c.isTalking || (c.currentMessage && c.messageTimeout && c.messageTimeout > now));
+      var barmanDrinking = (c.pose === 'drink') && c.poseUntil && now < c.poseUntil;
+      if (barmanTalking && !barmanDrinking) {
+        c.pose = 'talk';
+        c.poseUntil = Math.max(c.poseUntil || 0, c.messageTimeout || (now + 200));
+      } else if (c.pose === 'talk' && !barmanTalking) {
+        // Sem mensagem ativa: não deixar pose de fala "grudar" e travar o barman.
+        c.pose = 'idle';
+        c.poseUntil = 0;
+      }
+      if (c.pose === 'drink' && c.poseUntil && now > c.poseUntil) {
+        c.pose = 'idle';
+        c.poseUntil = 0;
+      }
+      var barmanBusy = barmanDrinking || ((c.pose === 'talk' || c.pose === 'drink') && c.poseUntil && now < c.poseUntil) || barmanTalking;
+      if (barmanBusy) {
+        // Congela offset (nunca desliza para centro). Se estava em WALKING/TURN,
+        // normaliza para idle frontal NO LUGAR.
+        freezeOffset();
+        c.facing = 'front';
+        c.facingDir = c._walkLastDir || 1;
+        c.turn = 1; c.headTurn = 1;
+        c._walkStateUntil = Math.max(c._walkStateUntil || 0, now + 600);
+        if (c._walkState === 'WALKING' || c._walkState === 'TURN_TO_WALK' || c._walkState === 'TURN_TO_FRONT') {
+          if (Math.abs(c._walkOffset) <= 0.5) {
+            c._walkOffset = 0;
+            c._walkState = 'IDLE_FRONT_CENTER';
+            c._walkSegmentsAway = 0;
+          } else {
+            c._walkState = 'IDLE_FRONT';
+            c._walkTarget = c._walkOffset;
+          }
+        }
+        if (c.pose !== 'talk' && c.pose !== 'drink') c.pose = 'idle';
+        return;
+      }
+
+      function pickAnchorAway(fromOffset) {
+        var opts = [];
+        var farOpts = [];
+        for (var ai = 0; ai < ANCHORS.length; ai++) {
+          var a = ANCHORS[ai];
+          if (Math.abs(a - fromOffset) < 40) continue;
+          if (Math.abs(a) < 20) continue; // não escolher centro como "passeio"
+          opts.push(a);
+          if (Math.abs(a - fromOffset) >= 210) farOpts.push(a);
+        }
+        var pool = farOpts.length ? farOpts : opts;
+        if (!pool.length) return fromOffset;
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+      function faceToDir(dir) {
+        c.facing = dir > 0 ? 'right' : 'left';
+        c.facingDir = dir;
+        c.turn = -0.25;
+        c.headTurn = -0.25; // acompanha corpo (perfil)
+        c._walkLastDir = dir;
+      }
+      function faceToThreeQuarter(dir) {
+        c.facing = dir > 0 ? 'threeQuarterRight' : 'threeQuarterLeft';
+        c.facingDir = dir;
+        c.turn = 0.45;
+        c.headTurn = 0.45; // acompanha corpo (3/4)
+        c._walkLastDir = dir;
+      }
+      function faceFront() {
+        c.facing = 'front'; c.facingDir = c._walkLastDir || 1; c.turn = 1; c.headTurn = 1;
+      }
+      function startTurnToWalk(targetOffset) {
+        c._walkTarget = targetOffset;
+        c._walkDir = (c._walkTarget - c._walkOffset) >= 0 ? 1 : -1;
+        setWalkState('TURN_TO_WALK', 180 + Math.random() * 100); // 180-280ms
+        // Fase A começa em 3/4 (sem mover offset).
+        faceToThreeQuarter(c._walkDir);
+      }
+
+      var dtSec = (typeof dt === 'number' && dt > 0) ? dt : 0.016;
+      var st = c._walkState;
+
+      if (st === 'IDLE_FRONT_CENTER') {
+        // Invariante: sem easing de posição aqui. Só snap se já estiver no centro.
+        if (Math.abs(c._walkOffset - MATIAS_CENTER) <= 0.5) {
+          c._walkOffset = MATIAS_CENTER;
+          faceFront();
+          c._walkSegmentsAway = 0;
+          if (now >= c._walkStateUntil) {
+            // 20-30% chance de passeio; senão continua no centro (70-80%).
+            if (Math.random() < 0.26) {
+              startTurnToWalk(pickAnchorAway(c._walkOffset));
+            } else {
+              setWalkState('IDLE_FRONT_CENTER', 8000 + Math.random() * 8000); // 8-16s
+            }
+          }
+        } else {
+          // Fora do centro: NÃO fazer ease; virar e caminhar de perfil até o centro.
+          faceFront();
+          startTurnToWalk(MATIAS_CENTER);
+        }
+      } else if (st === 'TURN_TO_WALK') {
+        // Offset congelado. Vira corpo inteiro antes de deslocar.
+        freezeOffset();
+        var dirT = c._walkDir || ((c._walkTarget - c._walkOffset) >= 0 ? 1 : -1);
+        c._walkDir = dirT;
+        var totalT = c._walkStateDur || 220;
+        var elapsedT = clamp(totalT - (c._walkStateUntil - now), 0, totalT);
+        // Fase A (~60%) 3/4, Fase B (~40%) perfil 90°.
+        if (elapsedT < totalT * 0.60) {
+          faceToThreeQuarter(dirT);
+        } else {
+          // Fase B: perfil; olhar segue destino no fim.
+          faceToDir(dirT);
+          c.headTurn = -0.25; // acompanha corpo/olhar para o destino
+        }
+        if (now >= c._walkStateUntil) {
+          // Guarda: só entra em WALKING após atingir perfil.
+          faceToDir(dirT);
+          c._walkState = 'WALKING';
+          c._walkSpeed = 45 + Math.random() * 25; // 45-70 px/s
+          // sem _walkStateUntil rígido; WALKING termina por chegada
+        }
+      } else if (st === 'WALKING') {
+        // Único estado que altera offset. Requer facing perfil.
+        var deltaW = c._walkTarget - c._walkOffset;
+        var dirW = deltaW >= 0 ? 1 : -1;
+        c._walkDir = dirW;
+        faceToDir(dirW); // perfil 90° coerente com direção
+        var distAbs = Math.abs(deltaW);
+        // Easing in/out: desacelera perto do alvo (calmo).
+        var speedMul = 0.35 + 0.65 * Math.min(1, distAbs / 120);
+        var stepW = dtSec * c._walkSpeed * speedMul;
+        if (distAbs <= stepW || distAbs < 0.5) {
+          c._walkOffset = c._walkTarget;
+          clampWalkOffset();
+          setWalkState('TURN_TO_FRONT', 150 + Math.random() * 110); // 150-260ms
+          // Mantém perfil no início da virada (fase A).
+          faceToDir(dirW);
+        } else {
+          // Guarda de coerência: só integra se perfil.
+          if (isProfileFacing()) {
+            c._walkOffset += dirW * stepW;
+            clampWalkOffset();
+          }
+        }
+      } else if (st === 'TURN_TO_FRONT') {
+        // Offset congelado. Perfil -> 3/4 -> frente.
+        freezeOffset();
+        var dirF = c._walkDir || c._walkLastDir || 1;
+        var totalF = c._walkStateDur || 200;
+        var elapsedF = clamp(totalF - (c._walkStateUntil - now), 0, totalF);
+        var pF = elapsedF / totalF;
+        if (pF < 0.60) {
+          // Fase A (~60%) perfil
+          faceToDir(dirF);
+        } else if (pF < 0.85) {
+          // Fase B (~25%) 3/4 mesmo lado
+          faceToThreeQuarter(dirF);
+        } else {
+          // Fase C (~15%) frente
+          faceFront();
+        }
+        if (now >= c._walkStateUntil) {
+          faceFront();
+          var atCenter = Math.abs(c._walkOffset) < 30;
+          if (atCenter) {
+            c._walkOffset = 0;
+            c._walkSegmentsAway = 0;
+            setWalkState('IDLE_FRONT_CENTER', 8000 + Math.random() * 8000);
+          } else {
+            c._walkSegmentsAway = (c._walkSegmentsAway || 0) + 1;
+            setWalkState('IDLE_FRONT', 1200 + Math.random() * 1600); // 1.2-2.8s
+          }
+        }
+      } else if (st === 'IDLE_FRONT') {
+        // Offset congelado.
+        freezeOffset();
+        faceFront();
+        if (now >= c._walkStateUntil) {
+          // Nunca 3 deslocamentos sem voltar ao centro; máx 2 segmentos longe.
+          var mustReturn = (c._walkSegmentsAway || 0) >= 2 || Math.random() < 0.55;
+          var nextTarget = mustReturn ? MATIAS_CENTER : pickAnchorAway(c._walkOffset);
+          c._walkDir = (nextTarget - c._walkOffset) >= 0 ? 1 : -1;
+          if (Math.abs(nextTarget - c._walkOffset) < 20) {
+            // já está no alvo; normaliza
+            if (Math.abs(c._walkOffset) <= 0.5) { c._walkOffset = 0; c._walkSegmentsAway = 0; setWalkState('IDLE_FRONT_CENTER', 8000 + Math.random() * 4000); }
+            else { setWalkState('IDLE_FRONT', 1200 + Math.random() * 1200); }
+          } else {
+            startTurnToWalk(nextTarget);
+          }
+        }
+      } else {
+        // estado desconhecido: normaliza para centro (sem deslizar)
+        c._walkTarget = c._walkOffset;
+        if (Math.abs(c._walkOffset) <= 0.5) { c._walkOffset = 0; c._walkSegmentsAway = 0; setWalkState('IDLE_FRONT_CENTER', 8000 + Math.random() * 4000); faceFront(); }
+        else { setWalkState('IDLE_FRONT', 1200 + Math.random() * 800); faceFront(); }
+      }
+
+      // Coerência: se não é WALKING, offset não deve ter mudado; se facing não é perfil, velocityX efetiva é 0.
+      // (garantido pela estrutura: apenas WALKING integra offset)
+
+      // Preserva pose de interação se alguém setou (talk/drink); senão idle.
+      if (c.pose !== 'talk' && c.pose !== 'drink') c.pose = 'idle';
       return;
     }
     ensureIdleState(c, now);
@@ -1599,20 +3093,22 @@ var DRINK_STEPS = 60;                       // maior resolução temporal para a
   function updateFacing(ctxOrChars, cOrDt, pointing, talkingToBarman, cursor, focusedId) {
     var now = Date.now();
     if (Array.isArray(ctxOrChars)) {
-      for (var i = 0; i < ctxOrChars.length; i++) updateFacingOne(ctxOrChars[i], now);
+      var dt = (typeof cOrDt === 'number') ? cOrDt : 0;
+      for (var i = 0; i < ctxOrChars.length; i++) updateFacingOne(ctxOrChars[i], now, undefined, dt);
       return;
     }
     var c = cOrDt;
-    if (c && typeof c === 'object') updateFacingOne(c, now, focusedId);
+    if (c && typeof c === 'object') updateFacingOne(c, now, focusedId, 0);
   }
 
   var faceTargets = {};
 
   var spriteCache = new Map();
-  function spriteForEntry(char, ap, facing, pose, mouth, blink, gest, lift, ph, gs) {
+  function spriteForEntry(char, ap, facing, pose, mouth, blink, gest, lift, ph, gs, part) {
     var seated = !char.isBarman;
     var sc = (typeof char.scale === 'number' && Number.isFinite(char.scale)) ? char.scale : 1;
-    var key = [char.__apKey || '', seated ? 1 : 0, sc.toFixed(3), facing, pose, mouth ? 1 : 0, blink ? 1 : 0, gest, lift, ph, gs].join('|');
+    var p = part || 'all';
+    var key = [char.__apKey || '', seated ? 1 : 0, sc.toFixed(3), facing, pose, mouth ? 1 : 0, blink ? 1 : 0, gest, lift, ph, gs, p].join('|');
     var spr = spriteCache.get(key);
     if (spr) { spriteCache.delete(key); spriteCache.set(key, spr); return spr; }
     spr = mk(SPR_LW * SCALE, SPR_LH * SCALE);
@@ -1620,15 +3116,16 @@ var DRINK_STEPS = 60;                       // maior resolução temporal para a
     var g = spr.getContext('2d');
     if (!g || typeof g.setTransform !== 'function') return null;
     g.setTransform(SCALE * sc, 0, 0, SCALE * sc, SPR_OX * SCALE, SPR_OY * SCALE);
-    paintFigure(g, ap, { facing: facing, pose: pose, mouth: mouth, blink: blink, gest: gest || 0, seated: seated, lift: lift || 0, ph: (ph || 0) / DRINK_STEPS, gs: gs || 1 });
+    paintFigure(g, ap, { facing: facing, pose: pose, mouth: mouth, blink: blink, gest: gest || 0, seated: seated, lift: lift || 0, ph: (ph || 0) / DRINK_STEPS, gs: gs || 1, _walkPhase: (gest || 0) }, p);
     spriteCache.set(key, spr);
     if (spriteCache.size > 180) spriteCache.delete(spriteCache.keys().next().value);
     return spr;
   }
 
-  function drawCharacter(ctx, char) {
+  function drawCharacter(ctx, char, opts) {
     setContext(ctx);
     if (!char) return;
+    var part = (opts && opts.part) || 'all';
     ctx.save();
     if (typeof ctx.translate === 'function') ctx.translate(char.x || 0, char.y || 0);
     // garante scale uniforme (sem squeeze) — compat com testes
@@ -1645,7 +3142,24 @@ var DRINK_STEPS = 60;                       // maior resolução temporal para a
 
     var now = Date.now();
     var talking = !!(char.currentMessage && char.messageTimeout && char.messageTimeout > now);
-    var mouth = talking ? (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now / 90 + (char.phase||0)*6))) : 0;
+    char.isTalking = talking;
+    var mouth = 0;
+    if (talking) {
+      // Alternância aberta/fechada com duração aleatória por ciclo (fala natural, não metronômica).
+      if (!char._mouthUntil || now >= char._mouthUntil) {
+        var wasOpen = char._mouthOpen === 1;
+        char._mouthOpen = wasOpen ? 0 : 1;
+        // Aberto 55-170ms, fechado 45-150ms; ranges levemente diferentes por personagem.
+        var jitter = ((char.phase || 0) * 37) % 40;
+        char._mouthUntil = now + (char._mouthOpen
+          ? (55 + Math.random() * 115 + jitter * 0.3)
+          : (45 + Math.random() * 105 + jitter * 0.2));
+      }
+      mouth = char._mouthOpen ? 1 : 0;
+    } else {
+      char._mouthOpen = 0;
+      char._mouthUntil = 0;
+    }
     var blink = false;
     if (!char.nextBlink || now > char.nextBlink) { char.blinkUntil = now + 120; char.nextBlink = now + 1800 + Math.random()*2600; }
     if (char.blinkUntil && now < char.blinkUntil) blink = true;
@@ -1658,7 +3172,11 @@ var DRINK_STEPS = 60;                       // maior resolução temporal para a
       pose = 'idle';
     }
     var facing = char.facing || (char.isBarman ? 'front' : 'back');
-    if (char.isBarman) facing = 'front';
+    if (char.isBarman) {
+      // Respeita facing da state machine (side ao andar, front ao atender). Fallback seguro.
+      facing = char.facing || 'front';
+      if (facing === 'back') facing = 'front';
+    }
 
     var ph = 0;
     if (!char.isBarman && pose === 'drink' && char.poseUntil) {
@@ -1668,15 +3186,22 @@ var DRINK_STEPS = 60;                       // maior resolução temporal para a
     var breath = Math.sin(now / 850 + (char.phase || 0)) > 0.5;
     var lift = (!char.isBarman && breath) ? 1 : 0;
     var gs = (char.x || 0) < 640 ? 1 : -1; // lado relativo ao centro (Matias)
+    // Fase de caminhada do Matias: quantizada para animar pernas/balanço sem explodir cache.
+    var walkPhase = 0;
+    if (char.isBarman) {
+      var movingWalk = (char._walkState === 'WALKING');
+      var phaseRaw = movingWalk ? ((char._walkOffset || 0) * 0.18) : 0;
+      walkPhase = movingWalk ? (Math.round(phaseRaw / 0.55) * 0.55) : 0;
+    }
     char._bodyPose = pose;
     char._headPose = (facing === 'threeQuarterLeft' || facing === 'threeQuarterRight') ? 'head34' : facing;
 
-    var spr = spriteForEntry(char, a, facing, pose, mouth, blink, 0, lift, ph, gs);
+    var spr = spriteForEntry(char, a, facing, pose, mouth, blink, walkPhase, lift, ph, gs, part);
     if (spr && typeof ctx.drawImage === 'function') {
       ctx.drawImage(spr, -SPR_OX * SCALE, -SPR_OY * SCALE);
     } else {
       // fallback: desenha direto quando offscreen canvas não está disponível
-      paintFigure(ctx, a, { facing: facing, pose: pose, mouth: mouth ? 1 : 0, blink: blink, gest: 0, seated: !char.isBarman, lift: lift, ph: ph / DRINK_STEPS, gs: gs });
+      paintFigure(ctx, a, { facing: facing, pose: pose, mouth: mouth ? 1 : 0, blink: blink, gest: walkPhase, seated: !char.isBarman, lift: lift, ph: ph / DRINK_STEPS, gs: gs, _walkPhase: walkPhase }, part);
     }
     ctx.restore();
   }

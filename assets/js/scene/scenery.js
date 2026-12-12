@@ -1,7 +1,7 @@
 (function (Boteco) {
   'use strict';
 
-  var W = 640, H = 380, SCALE = 2;
+  var W = 640, H = 400, SCALE = 2;
   var OUT = '#2a1812';
   // Tampo mais profundo (BACK->FRONT) para o copo pousar visualmente sobre a madeira.
   var COUNTER_BACK = 252, COUNTER_FRONT = 274, FACE_END = 348;
@@ -547,13 +547,15 @@ var ATMOSPHERE = buildAtmosphere();
     ctx.restore();
   }
 
-  function drawStool(ctx, x, seatYOrY, floorYOrScale, scaleMaybe) {
+  function drawStool(ctx, x, seatYOrY, floorYOrScale, scaleMaybe, partMaybe) {
     // Compat: renderer chama drawStool(ctx, x, seatY, floorY, scale) em coords 1280-space.
     // P0.3: respeita âncora/escala do cliente (ou modelo fixo V15).
+    // partMaybe: 'all' (default) | 'base' | 'seat' (permite redesenhar assento por cima de pernas back-view)
     var sx = (typeof x === 'number') ? x : 0;
     var seatTop = 572; // V15 286*2
     var floorY = 670;  // V15 335*2
     var sc = 1;
+    var part = (partMaybe === 'base' || partMaybe === 'seat') ? partMaybe : 'all';
     if (typeof scaleMaybe === 'number') {
       // Formato atual: (ctx, x, seatY, floorY, scale)
       seatTop = (typeof seatYOrY === 'number') ? seatYOrY : seatTop;
@@ -564,6 +566,12 @@ var ATMOSPHERE = buildAtmosphere();
       seatTop = seatYOrY * 2;
       sc = floorYOrScale || 1;
       floorY = seatTop + 98 * sc;
+    } else if (typeof scaleMaybe === 'string' && (scaleMaybe === 'base' || scaleMaybe === 'seat' || scaleMaybe === 'all')) {
+      // (ctx, x, seatY, floorY, part)
+      seatTop = (typeof seatYOrY === 'number') ? seatYOrY : seatTop;
+      floorY = (typeof floorYOrScale === 'number') ? floorYOrScale : floorY;
+      sc = Math.max(0.5, (floorY - seatTop) / 98);
+      part = scaleMaybe;
     } else if (typeof seatYOrY === 'number' && typeof floorYOrScale === 'number') {
       // (ctx, x, seatY, floorY) sem scale
       seatTop = seatYOrY;
@@ -571,27 +579,143 @@ var ATMOSPHERE = buildAtmosphere();
       sc = Math.max(0.5, (floorY - seatTop) / 98);
     }
 
-    // Geometria V15 escalada a partir de (seatTop,floorY,sc).
-    var baseHalfW = 24 * sc;
-    var baseHalfH = 6 * sc;
+    // Geometria V15 escalada a partir de (seatTop,floorY,sc). seatTop/floorY vêm do renderer.
+    var baseHalfW = 25 * sc;
+    var baseHalfH = 6.2 * sc;
     var seatHalfW = 28 * sc;
     var seatHalfH = 10.4 * sc;
     var seatBottom = seatTop + 8 * sc;
     var poleTop = seatBottom + 8 * sc;
-    var poleBottom = floorY + 1 * sc;
-    var poleW = 3 * sc;
-    var ringY = seatTop + 60 * sc; // 286+30 = 316
+    var poleW = 3.2 * sc;
+    // Base assenta no piso: contato em floorY, com disco de metal fundido e colar.
+    var baseContactY = floorY + 1.5 * sc;
+    var baseTopY = baseContactY - 5.5 * sc;
+    var collarY = baseTopY - 3.5 * sc;
+    var poleBottom = collarY + 1 * sc;
+    // Apoio dos pés proporcional ao vão da haste (desce junto quando o banquinho alonga).
+    // ringY menor = argola mais alta; 0.45 sobe um pouco sem alterar assento/base/personagens.
+    var ringY = poleTop + (poleBottom - poleTop) * 0.45;
 
     ctx.save();
-    // base e haste cromada (cano um pouco mais longo para assentar no piso)
-    ctx.fillStyle = '#3a3a3a';
-    ctx.beginPath(); ctx.ellipse(sx, floorY + 1 * sc, baseHalfW, baseHalfH, 0, 0, Math.PI * 2); ctx.fill();
-    var pole = ctx.createLinearGradient(sx - 4 * sc, 0, sx + 4 * sc, 0);
-    pole.addColorStop(0, '#6b6b6b'); pole.addColorStop(0.5, '#e6e6e6'); pole.addColorStop(1, '#5a5a5a');
-    ctx.fillStyle = pole; ctx.fillRect(sx - poleW, poleTop, poleW * 2, Math.max(0, poleBottom - poleTop));
-    // apoio para os pés
-    ctx.strokeStyle = '#c9c9c9'; ctx.lineWidth = 3.2 * sc;
+    if (part === 'all' || part === 'base') {
+
+    // Sombra de contato no piso (assenta o banquinho, sem flutuar).
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(sx, baseContactY + 2.2 * sc, baseHalfW + 5 * sc, baseHalfH + 2.2 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath();
+    ctx.ellipse(sx, baseContactY + 1.2 * sc, baseHalfW + 1.5 * sc, baseHalfH + 0.8 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Base de chão: disco de metal fundido/cromado pesado com volume.
+    // Saia externa (borda que toca o piso).
+    var baseRim = ctx.createLinearGradient(sx - baseHalfW, 0, sx + baseHalfW, 0);
+    baseRim.addColorStop(0, '#2a2a2a');
+    baseRim.addColorStop(0.18, '#6a6a66');
+    baseRim.addColorStop(0.42, '#9a9a96');
+    baseRim.addColorStop(0.58, '#7f7f7a');
+    baseRim.addColorStop(0.82, '#4a4a48');
+    baseRim.addColorStop(1, '#262626');
+    ctx.fillStyle = baseRim;
+    ctx.beginPath();
+    ctx.ellipse(sx, baseContactY, baseHalfW, baseHalfH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Corpo do disco (espessura) para leitura de volume.
+    ctx.fillStyle = '#3a3a38';
+    ctx.beginPath();
+    ctx.moveTo(sx - baseHalfW, baseContactY);
+    ctx.ellipse(sx, baseContactY, baseHalfW, baseHalfH, 0, Math.PI, 0, true);
+    ctx.lineTo(sx + baseHalfW, baseTopY);
+    ctx.ellipse(sx, baseTopY, baseHalfW * 0.9, baseHalfH * 0.72, 0, 0, Math.PI, true);
+    ctx.closePath();
+    ctx.fill();
+    // Face superior do disco (cromado escuro quente, levemente abobadado).
+    var baseTop = ctx.createRadialGradient(sx - 6 * sc, baseTopY - 2 * sc, 1 * sc, sx, baseTopY, baseHalfW);
+    baseTop.addColorStop(0, '#b8b8b2');
+    baseTop.addColorStop(0.25, '#8d8d88');
+    baseTop.addColorStop(0.6, '#5e5e5a');
+    baseTop.addColorStop(1, '#3f3f3d');
+    ctx.fillStyle = baseTop;
+    ctx.beginPath();
+    ctx.ellipse(sx, baseTopY, baseHalfW * 0.9, baseHalfH * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Chanfro/highlight da borda superior.
+    ctx.strokeStyle = 'rgba(235,232,220,0.38)';
+    ctx.lineWidth = 1 * sc;
+    ctx.beginPath();
+    ctx.ellipse(sx, baseTopY, baseHalfW * 0.88, baseHalfH * 0.66, 0, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(20,18,16,0.35)';
+    ctx.lineWidth = 0.8 * sc;
+    ctx.beginPath();
+    ctx.ellipse(sx, baseContactY, baseHalfW - 0.5 * sc, baseHalfH - 0.4 * sc, 0, Math.PI * 0.08, Math.PI * 0.92);
+    ctx.stroke();
+
+    // Colar/peça de transição haste -> base (mais crível que encaixe direto).
+    var collar = ctx.createLinearGradient(sx - 7 * sc, 0, sx + 7 * sc, 0);
+    collar.addColorStop(0, '#5a5a58');
+    collar.addColorStop(0.3, '#cfcfca');
+    collar.addColorStop(0.5, '#f0eee8');
+    collar.addColorStop(0.72, '#9a9a96');
+    collar.addColorStop(1, '#4e4e4c');
+    ctx.fillStyle = collar;
+    ctx.beginPath();
+    ctx.moveTo(sx - 6.5 * sc, baseTopY + 0.8 * sc);
+    ctx.lineTo(sx - 4.2 * sc, collarY);
+    ctx.quadraticCurveTo(sx, collarY - 1.2 * sc, sx + 4.2 * sc, collarY);
+    ctx.lineTo(sx + 6.5 * sc, baseTopY + 0.8 * sc);
+    ctx.ellipse(sx, baseTopY + 0.8 * sc, 6.5 * sc, 1.8 * sc, 0, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(40,36,30,0.35)';
+    ctx.lineWidth = 0.8 * sc;
+    ctx.stroke();
+    // Tampa/porca discreta no topo do colar.
+    ctx.fillStyle = 'rgba(210,205,195,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(sx, collarY + 0.2 * sc, 3.2 * sc, 0.9 * sc, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Haste cromada com volume/reflexo sutil (mantém geometria e leitura).
+    var pole = ctx.createLinearGradient(sx - poleW - 1 * sc, 0, sx + poleW + 1 * sc, 0);
+    pole.addColorStop(0, '#5f5f5d');
+    pole.addColorStop(0.22, '#8f8f8b');
+    pole.addColorStop(0.45, '#e8e8e2');
+    pole.addColorStop(0.55, '#d6d6d0');
+    pole.addColorStop(0.78, '#8a8a86');
+    pole.addColorStop(1, '#555553');
+    ctx.fillStyle = pole;
+    ctx.fillRect(sx - poleW, poleTop, poleW * 2, Math.max(0, poleBottom - poleTop));
+    // filete de brilho e sombra lateral para volume do tubo.
+    ctx.fillStyle = 'rgba(255,252,242,0.35)';
+    ctx.fillRect(sx - 0.8 * sc, poleTop + 2 * sc, 0.9 * sc, Math.max(0, poleBottom - poleTop - 4 * sc));
+    ctx.fillStyle = 'rgba(20,18,16,0.18)';
+    ctx.fillRect(sx + poleW - 0.7 * sc, poleTop + 2 * sc, 0.7 * sc, Math.max(0, poleBottom - poleTop - 4 * sc));
+
+    // Apoio para os pés: aro metálico com leve leitura de volume.
+    ctx.save();
+    ctx.strokeStyle = 'rgba(30,28,26,0.35)';
+    ctx.lineWidth = 4.2 * sc;
+    ctx.beginPath(); ctx.ellipse(sx, ringY + 0.8 * sc, 22 * sc, 5.2 * sc, 0, 0, Math.PI * 2); ctx.stroke();
+    var ringMetal = ctx.createLinearGradient(sx - 22 * sc, 0, sx + 22 * sc, 0);
+    ringMetal.addColorStop(0, '#7a7a78');
+    ringMetal.addColorStop(0.25, '#cfcfca');
+    ringMetal.addColorStop(0.5, '#f2f0ea');
+    ringMetal.addColorStop(0.75, '#b8b8b2');
+    ringMetal.addColorStop(1, '#6e6e6c');
+    ctx.strokeStyle = ringMetal;
+    ctx.lineWidth = 3.2 * sc;
     ctx.beginPath(); ctx.ellipse(sx, ringY, 22 * sc, 5.2 * sc, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,252,244,0.45)';
+    ctx.lineWidth = 0.8 * sc;
+    ctx.beginPath(); ctx.ellipse(sx, ringY - 0.6 * sc, 19.5 * sc, 3.8 * sc, 0, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.restore();
+    }
+    if (part === 'all' || part === 'seat') {
     // assento de couro
     var leather = ctx.createLinearGradient(sx - seatHalfW, 0, sx + seatHalfW, 0);
     leather.addColorStop(0, '#6a1f1a'); leather.addColorStop(0.5, '#b8463a'); leather.addColorStop(1, '#6a1f1a');
@@ -602,6 +726,7 @@ var ATMOSPHERE = buildAtmosphere();
     ctx.strokeStyle = OUT; ctx.lineWidth = 2.2 * sc; ctx.stroke();
     ctx.fillStyle = 'rgba(255,220,180,.25)';
     ctx.beginPath(); ctx.ellipse(sx - 6 * sc, seatTop - 3 * sc, 10 * sc, 3.2 * sc, 0, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
 

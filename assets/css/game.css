@@ -81,9 +81,9 @@
 .stage-frame {
   position: relative;
   /* P0.1/P2.9: frame V15 (prioridade ao palco, dvh, margem menor). */
-  width: min(100%, 1600px, calc((100dvh - 112px) * 1280 / 760));
+  width: min(100%, 1600px, calc((100dvh - 112px) * 1280 / 780));
   max-width: 100%;
-  aspect-ratio: 1280 / 760;
+  aspect-ratio: 1280 / 780;
   padding: clamp(4px, 0.65vw, 9px);
   border: 1px solid rgba(231,190,128,.30);
   border-radius: clamp(10px, 1.3vw, 22px);
@@ -379,6 +379,7 @@
 .auto-toggle.is-on .auto-toggle-thumb {
   transform: translateX(14px); background: #f0c58a;
 }
+.auto-toggle-label { font-size: 11px; }
 .auto-toggle[aria-pressed="true"] .auto-toggle-label { color: #f0deb9; }
 #auto-count { color: #93a297; font: 10px/1 'DM Mono', monospace; }
 .chat-badge {

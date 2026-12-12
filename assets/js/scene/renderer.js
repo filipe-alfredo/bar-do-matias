@@ -13,7 +13,7 @@
   const BARMAN_HEM_TARGET_Y = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y) || 478;
 
   const DESIGN_W = 1280;
-  const DESIGN_H = 760;
+  const DESIGN_H = 780;
   const MAX_DPR = 2;
 
   const motionQuery = (typeof window !== 'undefined' && window.matchMedia)
@@ -82,7 +82,10 @@
     const MATIAS_ANCHOR = 520; // V15 260*2
 
     if (barman) {
-      barman.x = MATIAS_X;
+      // Movimento do Matias pelo balcão (offset calculado em updateFacing; reduzido = sem movimento).
+      var walk = (typeof barman._walkOffset === 'number') ? barman._walkOffset : 0;
+      // Âncoras cobrem o bar todo (280..1000); margem de segurança nas bordas.
+      barman.x = clamp(MATIAS_X + walk, 260, 1020);
       barman.scale = 1; // V15 MATIAS_SCALE
       barman.y = MATIAS_ANCHOR; // V15 MATIAS_ANCHOR*2
       barman.bodyBottom = BARMAN_HEM_LOCAL_Y;
@@ -410,16 +413,28 @@
       // 4 bancos fixos como no exemplo V15 (SEATS=[96,224,416,544] em 640-space).
       const STOOL_SEATS = [192, 448, 832, 1088];
       const STOOL_SCALE = 1.06;
+      const stoolAnchorY = 672 - 104 * STOOL_SCALE;
+      const stoolSeatY = stoolAnchorY + 30; // âncora base (personagens usam a mesma fórmula em c.y)
+      const stoolFloorY = 722; // contato da base um pouco acima de 736 (assento/anchor inalterados) para reduzir o alongamento do banquinho
       for (const sx of STOOL_SEATS) {
         if (scenery && scenery.drawStool) {
-          const anchorY = 672 - 104 * STOOL_SCALE;
-          const seatY = anchorY + 30; // desce 20px adicionais (total +30) junto com personagens
-          const floorY = 718; // base/haste esticadas para baixo (piso real = 696); assento não muda
-          scenery.drawStool(ctx, sx, seatY, floorY, STOOL_SCALE);
+          scenery.drawStool(ctx, sx, stoolSeatY + 6, stoolFloorY, STOOL_SCALE); // desce só o assento vermelho (+6px); base/piso e personagens não mudam
         }
       }
       for (const c of clients) {
-        charsMod.drawCharacter(ctx, c);
+        var backSeated = c && c.facing === 'back';
+        if (backSeated) {
+          // Back-view (de frente para o Matias): ordem por pintura para o bumbum
+          // ficar visível por cima do assento sem buraco na madeira do balcão:
+          // pernas+sapatos (atrás do assento) -> assento -> pelve/bumbum+tronco+cabeça.
+          charsMod.drawCharacter(ctx, c, { part: 'lower' });
+          if (scenery && scenery.drawStool) {
+            scenery.drawStool(ctx, c.x, stoolSeatY + 6, stoolFloorY, STOOL_SCALE, 'seat');
+          }
+          charsMod.drawCharacter(ctx, c, { part: 'upper' });
+        } else {
+          charsMod.drawCharacter(ctx, c);
+        }
       }
     }
     // Atmosfera como camada final (V15). drawLighting pulsante removido (ref não tem).
