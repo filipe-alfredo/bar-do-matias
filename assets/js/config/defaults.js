@@ -138,8 +138,8 @@
 
   function createSampleAgents() {
     return [
-      { id: 'c1', name: 'João', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' },
-      { id: 'c2', name: 'Ana', gender: 'mulher', skinColor: '#f1c27d', provider: OLLAMA_PROVIDER, model: '', skills: ['reclamar do trabalho', 'fofocar'], hairStyle: 'long', hairColor: '#090806', beard: 'none', mustache: 'nao', glasses: 'round', shirtColor: '#e76f51', pantsColor: '#264653' }
+      { id: 'c1', name: 'Maria', gender: 'mulher', skinColor: '#d9a87a', provider: OLLAMA_PROVIDER, model: '', skills: ['contar histórias', 'ouvir conselhos'], hairStyle: 'long', hairColor: '#6f4a2d', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#b45b5b', pantsColor: '#4a3a32' },
+      { id: 'c2', name: 'João', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' }
     ];
   }
 
@@ -201,6 +201,7 @@
     const shirtColor = C.SHIRT_COLORS.includes(a.shirtColor) ? a.shirtColor : defaultShirtColor(idStr);
     const pantsList = C.PANTS_COLORS || [];
     const pantsColor = pantsList.includes(a.pantsColor) ? a.pantsColor : defaultPantsColor(idStr);
+    const mustache = a.mustache === true || a.mustache === 'sim' ? 'sim' : 'nao';
     return {
       id: idStr,
       name: typeof a.name === 'string' ? a.name.slice(0, C.LIMITS.MAX_NAME_LENGTH) : 'Cliente',
@@ -209,7 +210,7 @@
       hairStyle: C.HAIR_STYLES.includes(a.hairStyle) ? a.hairStyle : 'auto',
       hairColor,
       beard: C.BEARD_TYPES.includes(a.beard) ? a.beard : 'none',
-      mustache: a.mustache === 'sim' ? 'sim' : 'nao',
+      mustache,
       glasses: C.GLASSES_TYPES.includes(a.glasses) ? a.glasses : 'none',
       shirtColor,
       pantsColor,

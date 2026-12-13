@@ -164,7 +164,8 @@ test('chatView action botões têm aria-label descritivo em PT-BR', () => {
   assert.ok(userCopy, 'usuário deve ter botão copy');
   assert.ok(userEdit, 'usuário deve ter botão edit');
   assert.equal(userCopy.getAttribute('aria-label'), 'Copiar mensagem');
-  assert.equal(userEdit.getAttribute('aria-label'), 'Editar última mensagem');
+  assert.equal(userEdit.getAttribute('aria-label'), 'Editar');
+  assert.equal(userEdit.getAttribute('title'), 'Editar');
 
   // Botões da mensagem do assistente: copy, regenerate
   const asstCopy = assistantRow.querySelector('[data-copy]');
@@ -174,10 +175,9 @@ test('chatView action botões têm aria-label descritivo em PT-BR', () => {
   assert.equal(asstCopy.getAttribute('aria-label'), 'Copiar mensagem');
   assert.equal(asstRegen.getAttribute('aria-label'), 'Regenerar resposta');
 
-  // textContent preservado (versão curta) para ações textuais
-  assert.equal(userEdit.textContent, 'Editar');
-  // Copiar/Regenerar viraram ícone discreto (sem texto visível), com acessibilidade preservada.
+  // Copiar/Regenerar/Editar viraram ícone discreto (sem texto visível), com acessibilidade preservada.
   assert.equal(userCopy.textContent, '');
+  assert.equal(userEdit.textContent, '');
   assert.equal(userCopy.getAttribute('title'), 'Copiar mensagem');
   assert.match(userCopy.innerHTML, /<svg[\s>]/);
   assert.equal(asstCopy.textContent, '');

@@ -288,21 +288,51 @@ test('auto: abortCurrent interrompe a fala em voo e encerra o loop', async () =>
   assert.equal(state.auto.running, false);
 });
 
-test('auto: JSON inválido esgota reparo e pausa com erro de sistema (sem conteúdo inventado)', async () => {
+test('auto: JSON inválido esgota reparo e entra em fallback natural do Matias sem desligar o toggle (sem loop infinito, sem conteúdo inventado)', async () => {
   const { Boteco, messages, directCalls, toggle, state } = loadGroupAuto({
-    directImpl: async () => 'não é json'
+    directImpl: async (_payload, opts, callNumber) => {
+      if (callNumber > 9) {
+        // Simula request em voo para inspecionar estado: prova que o loop continuou (não desligou sozinho).
+        return new Promise((_, reject) => {
+          const signal = opts && opts.signal;
+          if (signal) signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })), { once: true });
+        });
+      }
+      return 'não é json';
+    }
   });
 
-  await Boteco.chat.auto.run();
+  const running = Boteco.chat.auto.run();
+  // Espera o primeiro ciclo de falhas (3 turnos * (1+2 reparos) = 9 chamadas) + fallback.
+  for (let i = 0; i < 200 && (directCalls.length < 9 || messages.filter(m => m.role === 'assistant').length < 1); i++) {
+    await new Promise(r => setTimeout(r, 10));
+  }
+  // Garante que o próximo ciclo já começou (prova que não desligou sozinho).
+  for (let i = 0; i < 200 && directCalls.length < 10; i++) {
+    await new Promise(r => setTimeout(r, 10));
+  }
 
-  // 3 turnos falhos * (1 tentativa + 2 reparos) = 9 chamadas
-  assert.equal(directCalls.length, 9);
-  assert.equal(toggle.checked, false);
-  assert.equal(state.auto.running, false);
-  assert.equal(messages.filter(m => m.role === 'assistant').length, 0);
+  // 9 chamadas do 1º ciclo + 1ª chamada do 2º ciclo = continuou sem desligar.
+  assert.equal(directCalls.length, 10);
+  // NÃO desliga nem pausa sozinho — controle é do usuário.
+  assert.equal(toggle.checked, true);
+  assert.notEqual(state.auto.paused, true);
+  // Sem a mensagem feia de sistema de pausa; Matias entra com fala de fallback natural.
   const sys = messages.filter(m => m.role === 'system');
-  assert.equal(sys.length, 1);
-  assert.match(sys[0].content, /Papo espontâneo pausado/);
+  assert.equal(sys.some(m => /Papo espontâneo pausado/i.test(String(m.content || ''))), false);
+  const spoken = messages.filter(m => m.role === 'assistant');
+  assert.equal(spoken.length, 1);
+  assert.equal(spoken[0].agentId, 'matias');
+  assert.equal(spoken[0].name, 'Matias');
+  assert.ok(String(spoken[0].content || '').trim().length > 0);
+  // Não deve vazar o conteúdo inválido da IA.
+  assert.doesNotMatch(String(spoken[0].content || ''), /não é json/i);
+
+  // Usuário desliga manualmente (controle do usuário) — aí sim para.
+  toggle.checked = false;
+  Boteco.chat.auto.abortCurrent();
+  await running;
+  assert.equal(state.auto.running, false);
 });
 
 test('auto: turno JSON válido fala como personagem escolhido pela IA e incrementa contagem', async () => {

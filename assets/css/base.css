@@ -23,6 +23,14 @@
   --brass: #c9a24a;
   --brass-light: #e8c987;
 
+  /* Aliases de compatibilidade para o game.css (reskin do palco) */
+  --ink: #0a1411;
+  --gold: #e2be81;
+  --gold-2: #f0c36a;
+  --muted: #d2c4a8;
+  --green: #6eaa7c;
+  --danger: #d97a6a;
+
   --vermillion: #e2604a;
   --teal: #8ce0ce;
 
@@ -1079,8 +1087,6 @@ select option { background: #10201b; color: var(--cream); }
   background: rgba(255,255,255,0.04); color: var(--cream-dim); font-size: 0.9rem; line-height: 1;
 }
 .client-duplicate:hover { background: rgba(255,207,139,0.12); color: #ffe3b4; }
-.preset-person { display: inline-flex; align-items: center; gap: 6px; margin: 2px 6px 2px 0; }
-.preset-person .avatar { width: 28px; height: 28px; }
 
 .client-fields {
   display: grid;
@@ -1099,7 +1105,7 @@ details.appearance {
 details.appearance > summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   min-height: 46px;
   padding: 12px 14px;
@@ -1434,3 +1440,77 @@ details.appearance[open] > summary::before { content: '−'; }
 .lobby-checklist-hint { font-size: 0.66rem; color: var(--cream-dim); text-align: right; }
 .lobby-checklist-item.is-missing .lobby-checklist-hint { color: #f3cf91; }
 .lobby-checklist-item.is-ready .lobby-checklist-hint { color: var(--teal); }
+
+
+/* --- Preservado: estilos funcionais do editor (swatches/bigode) --- */
+/* Swatches */
+.swatch-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.swatch {
+  width: 24px; height: 24px; padding: 0;
+  border: 2px solid rgba(255,255,255,.14);
+  border-radius: 50%;
+  background: #555;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
+  cursor: pointer;
+  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+.swatch:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.65); }
+.swatch.is-selected {
+  border-color: #f4d49a;
+  box-shadow: 0 0 0 2px #24342a, 0 0 0 3px #d5a25e;
+}
+.swatch:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.swatch-auto {
+  background: linear-gradient(135deg, #090806 50%, #e3ccb8 50%);
+  color: var(--cream);
+  font: 800 9px/1 'DM Sans', sans-serif;
+  display: inline-grid; place-items: center;
+}
+.swatch-label { color: #93a297; font-size: 11px; margin-left: 4px; }
+
+/* Swatch colors (CSP-safe, no inline styles) */
+.swatch[data-swatch="#ffd1aa"] { background: #ffd1aa; }
+.swatch[data-swatch="#f1c27d"] { background: #f1c27d; }
+.swatch[data-swatch="#e0ac69"] { background: #e0ac69; }
+.swatch[data-swatch="#c68642"] { background: #c68642; }
+.swatch[data-swatch="#8d5524"] { background: #8d5524; }
+.swatch[data-swatch="#5c3a21"] { background: #5c3a21; }
+.swatch[data-swatch="#3d2210"] { background: #3d2210; }
+.swatch[data-swatch="#090806"] { background: #090806; }
+.swatch[data-swatch="#2c222b"] { background: #2c222b; }
+.swatch[data-swatch="#4a3628"] { background: #4a3628; }
+.swatch[data-swatch="#422c1b"] { background: #422c1b; }
+.swatch[data-swatch="#71635a"] { background: #71635a; }
+.swatch[data-swatch="#b7a69e"] { background: #b7a69e; }
+.swatch[data-swatch="#e3ccb8"] { background: #e3ccb8; }
+.swatch[data-swatch="#c9a24a"] { background: #c9a24a; }
+.swatch[data-swatch="#8f2b2b"] { background: #8f2b2b; }
+.swatch[data-swatch="#264653"] { background: #264653; }
+.swatch[data-swatch="#2a9d8f"] { background: #2a9d8f; }
+.swatch[data-swatch="#e9c46a"] { background: #e9c46a; }
+.swatch[data-swatch="#f4a261"] { background: #f4a261; }
+.swatch[data-swatch="#e76f51"] { background: #e76f51; }
+.swatch[data-swatch="#1d3557"] { background: #1d3557; }
+.swatch[data-swatch="#457b9d"] { background: #457b9d; }
+.swatch[data-swatch="#555555"] { background: #555555; }
+.swatch[data-swatch="#5e548e"] { background: #5e548e; }
+.swatch[data-swatch="#3b2f2f"] { background: #3b2f2f; }
+.swatch[data-swatch="#2f3e2e"] { background: #2f3e2e; }
+.swatch[data-swatch="#3d2b4f"] { background: #3d2b4f; }
+.swatch[data-swatch="#5c4a2d"] { background: #5c4a2d; }
+
+/* Bigode toggle */
+.toggle-check {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: #d7d5c7; font-size: 13px; cursor: pointer;
+}
+.toggle-check input[type="checkbox"] {
+  width: 18px; height: 18px; margin: 0;
+  accent-color: var(--amber); cursor: pointer;
+}
+
+
+/* Compat: editor funcional (mantido) */
+.client-card-actions { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.client-edit-toggle { white-space: nowrap; }
+.field-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

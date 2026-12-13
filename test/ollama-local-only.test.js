@@ -239,20 +239,18 @@ test('applyModelToAll + updateClientModel + updateBarmanModel: somente match exa
   assert.equal(Boteco.state.config.barman.model, 'namespace/name:tag');
 });
 
-test('renderPresets + applyPreset + addClient + duplicateClient + resetCast + renderLobbySummary + renderLobbyChecklist: Ollama only', () => {
+test('addClient + duplicateClient + resetCast + renderLobbySummary + renderLobbyChecklist: Ollama only (sem Mesas prontas)', () => {
   const { Boteco, elements } = loadRendering();
   setModels(Boteco, [MODEL]);
   Boteco.state.config.agents = [];
   Boteco.state.config.barman = { provider: 'Gemini', model: 'remote-id', skills: ['ouvir'] };
 
-  Boteco.ui.configScreen.renderPresets();
-  let presetHTML = elements['presets-container'].innerHTML;
-  assert.ok(!presetHTML.includes('Gemini'));
-  assert.ok(!presetHTML.includes('remote-id'));
-  assert.ok(!presetHTML.includes('<optgroup'));
-
-  assert.equal(Boteco.ui.configScreen.applyPreset('mesa-boteco-clasico'), true);
-  assert.ok(Boteco.state.config.agents.length > 0);
+  // Sem UI de "Mesas prontas": elenco inicial/reset deve ser Maria e João.
+  Boteco.ui.lobby.resetCast();
+  const resetNames = Boteco.state.config.agents.map(a => a.name);
+  assert.equal(resetNames.length, 2);
+  assert.equal(resetNames[0], 'Maria');
+  assert.equal(resetNames[1], 'João');
   assert.ok(Boteco.state.config.agents.every(a => a.provider === OLLAMA));
   assert.ok(Boteco.state.config.agents.every(a => a.model === '' || typeof a.model === 'string'));
   assert.ok(!Boteco.state.config.agents.some(a => REMOTE_PROVIDERS.includes(a.provider)));
@@ -280,6 +278,10 @@ test('renderPresets + applyPreset + addClient + duplicateClient + resetCast + re
   Boteco.state.config.agents = [baseAgent({ id: 'remote', provider: 'Mistral', model: 'mistral-large-latest' })];
   Boteco.state.config.barman = { provider: 'Cohere', model: 'command-a', skills: ['x'] };
   Boteco.ui.lobby.resetCast();
+  const resetNames2 = Boteco.state.config.agents.map(a => a.name);
+  assert.equal(resetNames2.length, 2);
+  assert.equal(resetNames2[0], 'Maria');
+  assert.equal(resetNames2[1], 'João');
   assert.ok(Boteco.state.config.agents.every(a => a.provider === OLLAMA));
   assert.ok(!Boteco.state.config.agents.some(a => a.model === 'mistral-large-latest'));
   assert.equal(Boteco.state.config.barman.provider, OLLAMA);
@@ -438,23 +440,9 @@ test('migration sanitizeConfig/sanitizeAgent/sanitizeBarman/toStoredConfig/resol
   assert.equal(stored.barman.provider, OLLAMA);
   assert.equal(stored.barman.model, '');
 
-  // renderPresets + applyPreset remoto vira Ollama + blank; provider/model válido Ollama permanece.
-  const originalCreatePresets = d.createPresets;
-  d.createPresets = () => [{
-    id: 'remote-preset', nome: 'Remote', descricao: '', agentes: [remoteAgent]
-  }, {
-    id: 'valid-preset', nome: 'Valid', descricao: '', agentes: [validAgent]
-  }];
-  Boteco.state.config.agents = [];
-  Boteco.ui.configScreen.renderPresets();
-  Boteco.ui.configScreen.applyPreset('remote-preset');
-  assert.equal(Boteco.state.config.agents[0].provider, OLLAMA);
-  assert.equal(Boteco.state.config.agents[0].model, '');
-  Boteco.state.config.agents = [];
-  Boteco.ui.configScreen.applyPreset('valid-preset');
-  assert.equal(Boteco.state.config.agents[0].provider, OLLAMA);
-  assert.equal(Boteco.state.config.agents[0].model, MODEL);
-  d.createPresets = originalCreatePresets;
+  // Sem UI de "Mesas prontas": renderPresets/applyPreset removidos; reset/init usam elenco simples Maria e João.
+  assert.equal(typeof Boteco.ui.configScreen.renderPresets, 'undefined');
+  assert.equal(typeof Boteco.ui.configScreen.applyPreset, 'undefined');
 
   // resetCast remote provider/model migration.
   Boteco.state.config.agents = [remoteAgent];

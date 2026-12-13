@@ -13,7 +13,7 @@
   const BARMAN_HEM_TARGET_Y = (depthLayout && depthLayout.DEPTH_LAYOUT && depthLayout.DEPTH_LAYOUT.BARMAN_HEM_TARGET_Y) || 478;
 
   const DESIGN_W = 1280;
-  const DESIGN_H = 720;
+  const DESIGN_H = 780;
   const MAX_DPR = 2;
 
   const motionQuery = (typeof window !== 'undefined' && window.matchMedia)
@@ -24,16 +24,13 @@
     return Boolean(motionQuery && motionQuery.matches);
   }
 
-  // A cena é desenhada num espaço lógico de 1280x720.
-  // Usa cover limitado para evitar "zoom gigante" em proporções extremas,
-  // mantendo a cena legível sem deformar. Alinha ao topo (o chão preenche abaixo).
+  // A cena é desenhada num espaço lógico de 1280x760.
+  // P1.7: contain/letterbox para fidelidade (sem cortar piso/balcão) em tamanhos comuns.
   function viewportFor(canvas) {
     const w = (canvas && canvas.width) || DESIGN_W;
     const h = (canvas && canvas.height) || DESIGN_H;
     const contain = Math.min(w / DESIGN_W, h / DESIGN_H) || 1;
-    const cover = Math.max(w / DESIGN_W, h / DESIGN_H) || 1;
-    // Limita o zoom do cover: prioriza mostrar mais da cena.
-    const scale = Math.min(cover, contain * 1.18);
+    const scale = contain;
     const visW = w / scale;
     const visH = h / scale;
     return {
@@ -64,8 +61,9 @@
     return Math.max(min, Math.min(max, value));
   }
 
-  // Distribui os clientes dentro da área realmente visível do canvas.
-  // O barman permanece no centro, atrás do balcão.
+  // Distribui os clientes no balcão. Base fiel ao V15 (640-space *2 => 1280-space):
+  // SEATS=[192,448,832,1088], CLIENT_SCALE=1.06, ancora com sola em 672.
+  // Adaptação mínima só se a área visível for insuficiente.
   function layoutCharacters(canvas, characters) {
     const vp = viewportFor(canvas);
     const list = Array.isArray(characters) ? characters : [];
@@ -73,50 +71,51 @@
     const clients = list.filter(c => c && !c.isBarman);
 
     const visibleBottom = vp.offsetY + vp.visH;
-
     function fitBody(c) {
-      c.bodyBottom = Math.max(300, (visibleBottom - c.y) / c.scale + 40);
+      c.bodyBottom = Math.max(300, (visibleBottom - c.y) / (c.scale || 1) + 40);
     }
 
     const n = clients.length;
-
-    const margin = n ? Math.min(120, vp.visW * 0.12) : 120;
-    const left = n ? vp.offsetX + margin : 0;
-    const right = n ? vp.offsetX + vp.visW - margin : 0;
-    const usable = Math.max(120, right - left);
-    const spacing = n > 1 ? Math.min(230, usable / (n - 1)) : 0;
-    const total = spacing * (n - 1);
-    // Com 1 cliente, desloca para o lado para não cobrir o Matias/placas.
-    const start = n === 1 ? (DESIGN_W / 2 - 170) : (DESIGN_W / 2 - total / 2);
-    const fitScale = n ? Math.min(0.98, usable / (n * 190)) : 0.98;
-    const clientTypicalScale = depthLayout && depthLayout.clientScaleForN
-      ? depthLayout.clientScaleForN(n, fitScale)
-      : Math.max(0.58, Math.min(SCALE_BY_N[Math.min(Math.max(n, 1), 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
+    const SEATS = [192, 448, 832, 1088]; // V15 SEATS*2
+    const CLIENT_SCALE = 1.06; // V15
+    const MATIAS_X = DESIGN_W / 2; // 640
+    const MATIAS_ANCHOR = 520; // V15 260*2
 
     if (barman) {
-      // Profundidade real: recuado, escala MENOR que a típica dos clientes
-      // (BARMAN_RATIO em sceneryLayout.DEPTH_LAYOUT) e base (hem local) na
-      // faixa do tampo (450-500) — o balcão desenhado depois oclui a base.
-      const barmanLayout = depthLayout && depthLayout.barmanLayoutFor
-        ? depthLayout.barmanLayoutFor(n, fitScale)
-        : null;
-      barman.x = DESIGN_W / 2;
-      barman.scale = barmanLayout ? barmanLayout.scale
-        : Math.round(clientTypicalScale * BARMAN_RATIO * 100) / 100;
-      barman.y = barmanLayout ? barmanLayout.y : (BARMAN_HEM_TARGET_Y - BARMAN_HEM_LOCAL_Y * barman.scale);
-      // Hem local fixo: termina dentro do tampo, sem depender do viewport.
+      // Movimento do Matias pelo balcão (offset calculado em updateFacing; reduzido = sem movimento).
+      var walk = (typeof barman._walkOffset === 'number') ? barman._walkOffset : 0;
+      // Âncoras cobrem o bar todo (280..1000); margem de segurança nas bordas.
+      barman.x = clamp(MATIAS_X + walk, 260, 1020);
+      barman.scale = 1; // V15 MATIAS_SCALE
+      barman.y = MATIAS_ANCHOR; // V15 MATIAS_ANCHOR*2
       barman.bodyBottom = BARMAN_HEM_LOCAL_Y;
       barman.bubbleLift = 0;
     }
 
     if (!n) return;
 
+    // Seleção determinística de assentos canônicos (mantém composição V15).
+    let seatIndexes;
+    if (n === 1) seatIndexes = [1];          // 448: deslocado à esquerda, não cobre Matias
+    else if (n === 2) seatIndexes = [1, 2];   // 448, 832
+    else if (n === 3) seatIndexes = [0, 1, 2]; // 192, 448, 832
+    else seatIndexes = [0, 1, 2, 3];           // 4: bate com ref
+
+    const visibleLeft = vp.offsetX + 24;
+    const visibleRight = vp.offsetX + vp.visW - 24;
+    const center = DESIGN_W / 2;
+
     clients.forEach((c, index) => {
-      c.x = start + index * spacing;
-      // Ancora canonica: sola local 538 no piso de design 675; assento local 316.
-      c.scale = Math.max(0.58, Math.min(SCALE_BY_N[Math.min(n, 4) - 1] || 0.58, Math.max(fitScale, 0.58)));
-      c.y = 675 - 538 * c.scale;
-      // Com muita gente, alterna a altura das bolhas para não empilhar.
+      const seatIndex = seatIndexes[Math.min(index, seatIndexes.length - 1)];
+      let x = SEATS[seatIndex];
+      // Adaptação mínima apenas se viewport realmente insuficiente.
+      if (x < visibleLeft || x > visibleRight) {
+        const t = (SEATS[seatIndex] - center) / center; // -1..1
+        x = clamp(center + t * ((visibleRight - visibleLeft) / 2 - 24), visibleLeft, visibleRight);
+      }
+      c.x = x;
+      c.scale = CLIENT_SCALE;
+      c.y = 672 - 104 * c.scale + 30; // ancora canônica +30px para acompanhar banquinho
       c.bubbleLift = n >= 3 ? (index % 2) * 118 : 0;
       fitBody(c);
     });
@@ -297,9 +296,17 @@
     }
 
     let focusedIndex = -1;
+    let kbdSceneNav = false;
+    // Modalidade: só navegação por teclado (Tab) ativa o anel de foco.
+    window.addEventListener('keydown', (e) => { if (e.key === 'Tab') kbdSceneNav = true; }, true);
+    window.addEventListener('pointerdown', () => { kbdSceneNav = false; }, true);
 
     canvas.addEventListener('focus', () => {
       state.sceneFocused = true;
+      // Anel de foco de teclado só quando o foco veio por Tab.
+      // Clique/toque no canvas (ex.: ícone "i") não deve selecionar o botão do Matias.
+      if (!kbdSceneNav) return;
+      kbdSceneNav = false;
       const buttons = infoButtons();
       if (buttons.length && focusedIndex < 0) setFocusedIndex(0);
     });
@@ -396,38 +403,44 @@
       -vp.offsetY * vp.scale
     );
 
+    // Ordem V15: BG -> Matias -> COUNTER -> stools -> clients -> ATMOSPHERE -> bubbles.
     if (scenery && scenery.drawBackground) scenery.drawBackground(ctx, vp);
-    // Garrafas/taças em camada própria (slots do sceneryLayout), logo após
-    // o fundo e antes da luz de ambiente — nunca por cima de personagens.
-    if (scenery && scenery.drawBottleLayer) scenery.drawBottleLayer(ctx, vp);
-    if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, reduced ? 0 : nowMs);
     const chars = Array.isArray(state.activeCharacters) ? state.activeCharacters : [];
     if (charsMod && charsMod.drawCharacter) {
       chars.filter(c => c.zIndex === 0).forEach(c => charsMod.drawCharacter(ctx, c));
       if (scenery && scenery.drawCounter) scenery.drawCounter(ctx, vp);
-      // Clientes/bancos à FRENTE do balcão, mas atrás do topo da bancada:
-      // desenhar o topo por cima do quadril cria a oclusão de quem sentou
-      // ao balcão em vez de flutuar sobre a frente dele.
       const clients = chars.filter(c => c.zIndex === 1);
-      clients.forEach(c => {
+      // 4 bancos fixos como no exemplo V15 (SEATS=[96,224,416,544] em 640-space).
+      const STOOL_SEATS = [192, 448, 832, 1088];
+      const STOOL_SCALE = 1.06;
+      const stoolAnchorY = 672 - 104 * STOOL_SCALE;
+      const stoolSeatY = stoolAnchorY + 30; // âncora base (personagens usam a mesma fórmula em c.y)
+      const stoolFloorY = 722; // contato da base um pouco acima de 736 (assento/anchor inalterados) para reduzir o alongamento do banquinho
+      for (const sx of STOOL_SEATS) {
         if (scenery && scenery.drawStool) {
-          const seatY = c.y + 316 * (c.scale || 1);
-          const floorY = c.y + 538 * (c.scale || 1);
-          scenery.drawStool(ctx, c.x, seatY, floorY, c.scale || 1);
+          scenery.drawStool(ctx, sx, stoolSeatY + 6, stoolFloorY, STOOL_SCALE); // desce só o assento vermelho (+6px); base/piso e personagens não mudam
         }
-        charsMod.drawCharacter(ctx, c);
-      });
-      if (scenery && scenery.drawCounterTop) scenery.drawCounterTop(ctx, vp);
-      clients.forEach(c => {
-        if (scenery && scenery.drawCounterGlass) {
-          const glassDir = c._bodyPose === 'profile_l' ? -1 : 1;
-          scenery.drawCounterGlass(ctx, c.x + glassDir * 62 * (c.scale || 1), 498);
+      }
+      for (const c of clients) {
+        var backSeated = c && c.facing === 'back';
+        if (backSeated) {
+          // Back-view (de frente para o Matias): ordem por pintura para o bumbum
+          // ficar visível por cima do assento sem buraco na madeira do balcão:
+          // pernas+sapatos (atrás do assento) -> assento -> pelve/bumbum+tronco+cabeça.
+          charsMod.drawCharacter(ctx, c, { part: 'lower' });
+          if (scenery && scenery.drawStool) {
+            scenery.drawStool(ctx, c.x, stoolSeatY + 6, stoolFloorY, STOOL_SCALE, 'seat');
+          }
+          charsMod.drawCharacter(ctx, c, { part: 'upper' });
+        } else {
+          charsMod.drawCharacter(ctx, c);
         }
-      });
+      }
     }
+    // Atmosfera como camada final (V15). drawLighting pulsante removido (ref não tem).
+    if (scenery && scenery.drawAmbience) scenery.drawAmbience(ctx, canvas, 0);
     if (overlays && overlays.drawNameTags) overlays.drawNameTags(ctx, canvas, chars);
     if (overlays && overlays.drawSpeechBubble) chars.forEach(c => overlays.drawSpeechBubble(ctx, canvas, c));
-    if (scenery && scenery.drawLighting) scenery.drawLighting(ctx, vp);
     if (overlays && overlays.drawCharacterDetail) overlays.drawCharacterDetail(ctx, canvas, chars);
 
     // Focus ring virtual ao redor do botão de info focado (apenas quando o canvas tem foco).

@@ -91,8 +91,13 @@
     parts.push(`<rect width="80" height="80" rx="40" fill="#193028"/>`);
     parts.push(`<circle cx="40" cy="31" r="27" fill="${escapeValue(skin)}" opacity=".07"/>`);
 
-    if (!barman && (hairStyle === 'long' || hairStyle === 'curly')) {
-      parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v25c0 7-4 12-9 12H30c-5 0-9-5-9-12z" fill="${escapeValue(hairColor)}"/>`);
+    if (!barman && (hairStyle === 'long' || hairStyle === 'curly' || hairStyle === 'medium')) {
+      const backLen = hairStyle === 'long' ? 25 : hairStyle === 'medium' ? 14 : 25;
+      parts.push(`<path d="M21 30c0-15 8-24 19-24s19 9 19 24v${backLen}c0 7-4 10-9 10H30c-5 0-9-3-9-10z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (!barman && hairStyle === 'ponytail') {
+      // Rabo de cavalo (visto por trás/peeking) no preview.
+      parts.push(`<path d="M50 22c2 1 4 3 5 6c2 7 1 16-1 25c-1 4-3 6-5 6c-1 0-2-1-2-3c2-8 3-18 1-27c0-2-1-4-2-6z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<ellipse cx="49" cy="24" rx="3.2" ry="2.2" fill="${escapeValue(hairDark)}"/>`);
     }
 
     parts.push(`<path d="M31 52h18v16c0 4-4 7-9 7s-9-3-9-7z" fill="${escapeValue(skin)}"/>`);
@@ -104,14 +109,24 @@
 
     if (hairStyle === 'short') {
       parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-7-8-11-16-11s-13 4-16 11z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'medium') {
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-6-8-9-16-9s-13 3-16 9z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M23 32c-3 8-2 15 1 20h6c-3-7-4-13-2-19z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M57 32c3 8 2 15-1 20h-6c3-7 4-13 2-19z" fill="${escapeValue(hairColor)}"/>`);
     } else if (hairStyle === 'long') {
       parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-6-8-9-16-9s-13 3-16 9z" fill="${escapeValue(hairColor)}"/>`);
-      parts.push(`<path d="M24 30c-3 10-2 21 1 29h6c-3-9-4-19-2-27z" fill="${escapeValue(hairColor)}"/>`);
-      parts.push(`<path d="M56 30c3 10 2 21-1 29h-6c3-9 4-19 2-27z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M24 30c-3 10-2 24 1 34h6c-3-10-4-22-2-32z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M56 30c3 10 2 24-1 34h-6c3-10 4-22 2-32z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'ponytail') {
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-7-8-10-16-10s-13 3-16 10z" fill="${escapeValue(hairColor)}"/>`);
+      parts.push(`<path d="M52 26c3 1 5 4 4 7c-1 1-2 1-4 0c0-3-1-5-2-7z" fill="${escapeValue(hairDark)}"/>`);
     } else if (hairStyle === 'curly') {
       parts.push(`<circle cx="28" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="40" cy="19" r="9" fill="${escapeValue(hairColor)}"/><circle cx="52" cy="24" r="8" fill="${escapeValue(hairColor)}"/><circle cx="23" cy="34" r="6" fill="${escapeValue(hairColor)}"/><circle cx="57" cy="34" r="6" fill="${escapeValue(hairColor)}"/>`);
     } else if (hairStyle === 'spiky') {
       parts.push(`<path d="M24 32c0-12 7-19 16-19s16 7 16 19l-5-5-3 7-4-8-4 8-4-8-3 7z" fill="${escapeValue(hairColor)}"/>`);
+    } else if (hairStyle === 'buzz') {
+      // Raspado rente: sombra tonal suave (sem pontos, sem massa), pele respira por baixo.
+      parts.push(`<path d="M24 34c0-13 7-21 16-21s16 8 16 21c-3-8-8-13-16-13s-13 5-16 13z" fill="${escapeValue(hairDark)}" opacity=".16"/>`);
     } else {
       parts.push(`<ellipse cx="40" cy="26" rx="15" ry="12" fill="${escapeValue(skinLight)}" opacity=".35"/>`);
     }
@@ -347,6 +362,20 @@
     }).join('');
   }
 
+  function swatchesHTML(field, index, values, current, labels, autoValue) {
+    const items = [];
+    if (autoValue) {
+      const selected = current === autoValue ? ' is-selected' : '';
+      items.push(`<button type="button" class="swatch swatch-auto${selected}" data-swatch-field="${escapeValue(field)}" data-swatch-value="${escapeValue(autoValue)}" data-index="${index}" aria-label="Automático" aria-pressed="${current === autoValue ? 'true' : 'false'}" title="Automático">A</button>`);
+    }
+    (Array.isArray(values) ? values : []).forEach((value, i) => {
+      const selected = current === value ? ' is-selected' : '';
+      const label = (labels && labels[i]) || value;
+      items.push(`<button type="button" class="swatch${selected}" data-swatch-field="${escapeValue(field)}" data-swatch-value="${escapeValue(value)}" data-index="${index}" data-swatch="${escapeValue(value)}" aria-label="${escapeValue(label)}" aria-pressed="${current === value ? 'true' : 'false'}" title="${escapeValue(label)}"></button>`);
+    });
+    return `<div class="swatch-group" role="group" aria-label="${escapeValue(field)}">${items.join('')}</div>`;
+  }
+
   function clientModelOptions(provider, model) {
     const models = installedOllamaModels();
     const currentModel = provider === OLLAMA_PROVIDER && typeof model === 'string' ? model : '';
@@ -386,15 +415,25 @@
       const skillTags = Array.isArray(agent.skills)
         ? agent.skills.map(s => `<span class="tag">${escapeValue(s)}<button type="button" class="tag-remove" data-remove-skill="${index}" data-skill="${escapeValue(s)}" aria-label="Remover assunto ${escapeValue(s)}">×</button></span>`).join('')
         : '';
+      const skillSummary = (Array.isArray(agent.skills) && agent.skills.length)
+        ? agent.skills.slice(0, 2).join(' · ')
+        : 'Sem assuntos ainda';
+      const modelLabel = (agent.provider === OLLAMA_PROVIDER && agent.model) ? shortModelName(agent.model) : 'Modelo pendente';
+      const hairNamedValues = Object.keys(C.HAIR_NAMED || {});
+      const hairNamedLabels = hairNamedValues.map(v => (C.HAIR_NAMED || {})[v]);
+      const skinLabels = C.SKIN_LABELS || [];
+      const mustacheChecked = agent.mustache === 'sim' ? 'checked' : '';
       return `<article class="client-card" data-client-index="${index}">
         <div class="client-card-head">
           <span class="avatar" data-client-avatar="${index}" aria-hidden="true">${avatarSVG(agent)}</span>
           <div class="client-card-id">
-            <p class="cast-role">Cliente ${index + 1}</p>
+            <p class="cast-role">Cliente do balcão</p>
             <input class="client-name-input" type="text" id="${baseId}-name" maxlength="${C.LIMITS.MAX_NAME_LENGTH}" value="${escapeValue(agent.name || '')}" data-field="name" data-index="${index}" aria-label="Nome do cliente ${index + 1}" autocomplete="off">
+            <p class="cast-meta client-meta">${escapeValue(skillSummary)} · ${escapeValue(modelLabel)}</p>
           </div>
-          <button type="button" class="client-duplicate" data-action="duplicate-client" data-index="${index}" aria-label="Duplicar ${escapeValue(agent.name || 'cliente')}">⧉</button>
-          <button type="button" class="client-remove" data-action="remove-client" data-index="${index}" aria-label="Remover ${escapeValue(agent.name || 'cliente')}">×</button>
+          <button type="button" class="btn btn-ghost btn-small client-edit-toggle" data-action="toggle-edit" data-index="${index}" aria-expanded="false" aria-controls="${baseId}-appearance">Editar</button>
+          <button type="button" class="client-duplicate" data-action="duplicate-client" data-index="${index}" aria-label="Duplicar ${escapeValue(agent.name || 'cliente')}" title="Duplicar">⧉</button>
+          <button type="button" class="client-remove" data-action="remove-client" data-index="${index}" aria-label="Remover ${escapeValue(agent.name || 'cliente')}" title="Remover">×</button>
         </div>
 
         <div class="client-fields">
@@ -407,10 +446,8 @@
             </select>
           </div>
           <div class="field">
-            <label for="${baseId}-skin">Tom de pele</label>
-            <select id="${baseId}-skin" data-field="skinColor" data-index="${index}">
-              ${(C.SKIN_TONES || []).map((tone, toneIndex) => `<option value="${escapeValue(tone)}" ${agent.skinColor === tone ? 'selected' : ''}>${escapeValue((C.SKIN_LABELS && C.SKIN_LABELS[toneIndex]) || '')}</option>`).join('')}
-            </select>
+            <span class="field-label" id="${baseId}-skin-label">Tom de pele</span>
+            ${swatchesHTML('skinColor', index, C.SKIN_TONES || [], agent.skinColor, skinLabels)}
           </div>
           <div class="field field-wide">
             <label for="${baseId}-model">Modelo Ollama</label>
@@ -421,28 +458,35 @@
           </div>
         </div>
 
-        <details class="appearance">
-          <summary>Aparência de ${escapeValue(agent.name || 'cliente')}</summary>
+        <details class="appearance" id="${baseId}-appearance">
+          <summary>Aparência</summary>
           <div class="appearance-body">
             <div class="field">
-              <label for="${baseId}-hair">Cabelo</label>
+              <label for="${baseId}-hair">Estilo de cabelo</label>
               <select id="${baseId}-hair" data-field="hairStyle" data-index="${index}">${optionsHTML(C.HAIR_STYLE_OPTS || [], agent.hairStyle || 'auto')}</select>
             </div>
             <div class="field">
-              <label for="${baseId}-hair-color">Cor do cabelo</label>
-              <select id="${baseId}-hair-color" data-field="hairColor" data-index="${index}">${optionsHTML([['auto', 'Automática'], ...Object.entries(C.HAIR_NAMED || {})], agent.hairColor || 'auto')}</select>
+              <span class="field-label" id="${baseId}-hair-color-label">Cor do cabelo</span>
+              ${swatchesHTML('hairColor', index, hairNamedValues, agent.hairColor || 'auto', hairNamedLabels, 'auto')}
             </div>
             <div class="field">
               <label for="${baseId}-beard">Barba</label>
               <select id="${baseId}-beard" data-field="beard" data-index="${index}">${optionsHTML(C.BEARD_OPTS || [], agent.beard || 'none')}</select>
             </div>
             <div class="field">
-              <label for="${baseId}-mustache">Bigode</label>
-              <select id="${baseId}-mustache" data-field="mustache" data-index="${index}">${optionsHTML([['nao', 'Sem bigode'], ['sim', 'Com bigode']], agent.mustache || 'nao')}</select>
+              <span class="field-label">Bigode</span>
+              <label class="toggle-check" for="${baseId}-mustache">
+                <input type="checkbox" id="${baseId}-mustache" data-field="mustache" data-index="${index}" ${mustacheChecked}>
+                <span>Usar bigode</span>
+              </label>
             </div>
             <div class="field">
-              <label for="${baseId}-shirt">Camisa</label>
-              <select id="${baseId}-shirt" data-field="shirtColor" data-index="${index}">${(C.SHIRT_COLORS || []).map(c => `<option value="${escapeValue(c)}" ${agent.shirtColor === c ? 'selected' : ''}>${escapeValue(c)}</option>`).join('')}</select>
+              <span class="field-label" id="${baseId}-shirt-label">Camisa</span>
+              ${swatchesHTML('shirtColor', index, C.SHIRT_COLORS || [], agent.shirtColor, C.SHIRT_COLORS || [])}
+            </div>
+            <div class="field">
+              <span class="field-label" id="${baseId}-pants-label">Calça</span>
+              ${swatchesHTML('pantsColor', index, C.PANTS_COLORS || [], agent.pantsColor, C.PANTS_COLORS || [])}
             </div>
             <div class="field field-wide">
               <label for="${baseId}-glasses">Óculos</label>
@@ -517,68 +561,12 @@
     }).join(' • ');
   }
 
-  function renderPresets() {
-    const container = document.getElementById('presets-container');
-    if (!container || !defaults || !defaults.createPresets) return;
-    const presets = defaults.createPresets();
-    const state = Boteco.state;
-    const currentCount = state && state.config && Array.isArray(state.config.agents)
-      ? state.config.agents.length
-      : 0;
-    const cards = (presets || []).map(preset => {
-      const rawAgents = Array.isArray(preset.agentes) ? preset.agentes : [];
-      const agents = rawAgents.map((a, i) => defaults.sanitizeAgent ? defaults.sanitizeAgent(a, i) : a).filter(Boolean);
-      const canFit = currentCount + agents.length <= C.LIMITS.MAX_CLIENTS;
-      const chips = agents.map(a => `<span class="preset-person"><span class="avatar" aria-hidden="true">${avatarSVG(a)}</span><span class="tag">${escapeValue(a.name || 'Cliente')}</span></span>`).join('');
-      return `<article class="preset-card">
-        <div class="preset-card-head">
-          <h4 class="preset-name">${escapeValue(preset.nome)}</h4>
-          <p class="preset-desc">${escapeValue(preset.descricao)}</p>
-        </div>
-        <div class="preset-cast">${chips}</div>
-        ${canFit ? '' : `<p class="muted">Não cabe tudo (${C.LIMITS.MAX_CLIENTS - currentCount} vaga(s) livres).</p>`}
-        <button type="button" class="btn btn-secondary" data-apply-preset="${escapeValue(preset.id)}" aria-label="Adicionar mesa '${escapeValue(preset.nome)}' (não substitui)" ${canFit ? '' : 'disabled'}>${canFit ? 'Adicionar (não substitui)' : 'Não cabe tudo'}</button>
-      </article>`;
-    }).join('');
-
-    container.innerHTML = `<div class="presets-section">
-      <h3>Mesas prontas</h3>
-      <p class="muted">Escolha um elenco pré-montado para adicionar ao balcão.</p>
-      ${cards}
-    </div>`;
-  }
-
-  function applyPreset(presetId) {
-    const state = Boteco.state;
-    if (!state || !defaults || !defaults.createPresets || !defaults.sanitizeAgent) return false;
-
-    const preset = (defaults.createPresets() || []).find(p => p.id === presetId);
-    if (!preset) return false;
-
-    const agents = state.config.agents || [];
-    const mapped = (preset.agentes || []).map(a => defaults.sanitizeAgent ? defaults.sanitizeAgent(a) : a).filter(Boolean);
-    const sanitized = defaults.uniquePresetAgents ? defaults.uniquePresetAgents(mapped, agents) : mapped;
-    const space = C.LIMITS.MAX_CLIENTS - agents.length;
-    if (sanitized.length > space) {
-      showConfigStatus(`Não cabe tudo: "${preset.nome}" precisa de ${sanitized.length} vaga(s) e há ${space}. Nada foi adicionado.`, true);
-      renderPresets();
-      return false;
-    }
-    agents.push(...sanitized);
-    const toAdd = sanitized;
-    renderClients();
-    renderPresets();
-    renderLobbySummary();
-    renderLobbyChecklist();
-    persistConfig();
-
-    const added = toAdd.length;
-    if (added > 0) {
-      showConfigStatus(`Mesa "${preset.nome}" aplicada (${added} cliente${added !== 1 ? 's' : ''} adicionado${added !== 1 ? 's' : ''}).`, false);
-    } else {
-      showConfigStatus(`Não foi possível adicionar a mesa "${preset.nome}" (elenco cheio).`, true);
-    }
-    return true;
+  function createDefaultCastAgents() {
+    // Elenco inicial simples (somente quando não houver ninguém/resetado).
+    return [
+      { id: 'maria', name: 'Maria', gender: 'mulher', skinColor: '#d9a87a', provider: OLLAMA_PROVIDER, model: '', skills: ['contar histórias', 'ouvir conselhos'], hairStyle: 'long', hairColor: '#6f4a2d', beard: 'none', mustache: 'nao', glasses: 'none', shirtColor: '#b45b5b', pantsColor: '#4a3a32' },
+      { id: 'joao', name: 'João', gender: 'homem', skinColor: '#c68642', provider: OLLAMA_PROVIDER, model: '', skills: ['falar de futebol', 'pedir fiado'], hairStyle: 'short', hairColor: '#4a3628', beard: 'stubble', mustache: 'nao', glasses: 'none', shirtColor: '#264653', pantsColor: '#3b2f2f' }
+    ].map((a, i) => (defaults && defaults.sanitizeAgent ? defaults.sanitizeAgent(a, i) : a)).filter(Boolean);
   }
 
   function refreshClientAvatar(index) {
@@ -607,7 +595,6 @@
     if (!state) return;
     state.config.agents.splice(index, 1);
     renderClients();
-    renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
     persistConfig();
@@ -625,7 +612,7 @@
     clone.id = nid;
     clone.name = ((src.name || 'Cliente') + ' 2').slice(0, C.LIMITS.MAX_NAME_LENGTH);
     state.config.agents.splice(index + 1, 0, clone);
-    renderClients(); renderPresets(); renderLobbySummary(); renderLobbyChecklist(); persistConfig();
+    renderClients(); renderLobbySummary(); renderLobbyChecklist(); persistConfig();
     return true;
   }
 
@@ -925,7 +912,6 @@
       renderClients();
       renderLobbySummary();
       renderLobbyChecklist();
-      renderPresets();
       showSettingsStatus('Mesa importada do link compartilhado (sem chaves).', false);
       if (history && history.replaceState) history.replaceState(null, '', location.pathname + location.search);
     } catch (_) { /* hash inválido: ignora */ }
@@ -948,6 +934,36 @@
         if (dupBtn) { duplicateClient(Number(dupBtn.dataset.index)); return; }
         const applyBtn = event.target.closest('[data-action="apply-model-all"]');
         if (applyBtn) { applyModelToAll(Number(applyBtn.dataset.index)); return; }
+        const toggleEdit = event.target.closest('[data-action="toggle-edit"]');
+        if (toggleEdit) {
+          const idx = Number(toggleEdit.dataset.index);
+          const details = container.querySelector('#client-' + idx + '-appearance');
+          if (details) {
+            details.open = !details.open;
+            toggleEdit.textContent = details.open ? 'Fechar' : 'Editar';
+            toggleEdit.setAttribute('aria-expanded', details.open ? 'true' : 'false');
+          }
+          return;
+        }
+        const swatch = event.target.closest('[data-swatch-field]');
+        if (swatch) {
+          const idx = Number(swatch.dataset.index);
+          const field = swatch.dataset.swatchField;
+          const value = swatch.dataset.swatchValue;
+          if (Number.isFinite(idx) && field) {
+            updateClient(idx, field, value);
+            // atualiza seleção visual dos swatches no mesmo grupo
+            const group = swatch.closest('.swatch-group');
+            if (group) {
+              group.querySelectorAll('[data-swatch-field]').forEach(btn => {
+                const on = btn === swatch;
+                btn.classList.toggle('is-selected', on);
+                btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+              });
+            }
+          }
+          return;
+        }
         const removeButton = event.target.closest('[data-action="remove-client"]');
         if (removeButton) {
           if (removeButton.dataset.armed !== 'true') {
@@ -958,7 +974,7 @@
             setTimeout(() => { removeButton.textContent = orig; removeButton.classList.remove('is-armed'); removeButton.dataset.armed = 'false'; }, 4000);
             return;
           }
-          removeClient(Number(removeButton.dataset.index)); renderPresets(); return;
+          removeClient(Number(removeButton.dataset.index)); return;
         }
         const removeSkillBtn = event.target.closest('[data-remove-skill]');
         if (removeSkillBtn) { removeSkill(Number(removeSkillBtn.dataset.removeSkill), removeSkillBtn.dataset.skill); return; }
@@ -972,9 +988,13 @@
         const index = Number(idx);
         if (field === 'model') {
           updateClientModel(index, event.target.value);
-        } else {
-          updateClient(index, field, event.target.value);
+          return;
         }
+        if (field === 'mustache') {
+          updateClient(index, field, event.target.checked ? 'sim' : 'nao');
+          return;
+        }
+        updateClient(index, field, event.target.value);
       });
       container.addEventListener('input', (event) => {
         const field = event.target.dataset.field;
@@ -991,6 +1011,16 @@
           input.value = '';
         }
       });
+      container.addEventListener('toggle', (event) => {
+        const details = event.target;
+        if (!details || !details.classList || !details.classList.contains('appearance')) return;
+        const card = details.closest('[data-client-index]');
+        const btn = card && card.querySelector('[data-action="toggle-edit"]');
+        if (btn) {
+          btn.textContent = details.open ? 'Fechar' : 'Editar';
+          btn.setAttribute('aria-expanded', details.open ? 'true' : 'false');
+        }
+      }, true);
     }
 
     if (barmanSkills) {
@@ -1033,22 +1063,11 @@
       });
     }
 
-    const presetsContainer = document.getElementById('presets-container');
-    if (presetsContainer) {
-      presetsContainer.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-apply-preset]');
-        if (!button) return;
-        if (button.disabled) return;
-        applyPreset(button.dataset.applyPreset);
-      });
-    }
-
     bindSettings();
 
     renderClients();
     renderBarman();
     renderProviderKeys(true);
-    renderPresets();
     renderLobbySummary();
     renderLobbyChecklist();
     maybeImportSharedConfigFromHash();
@@ -1063,8 +1082,6 @@
     renderLobbyChecklist,
     renderProviderKeys,
     renderMetrics,
-    renderPresets,
-    applyPreset,
     avatarSVG,
     addClient,
     removeClient,

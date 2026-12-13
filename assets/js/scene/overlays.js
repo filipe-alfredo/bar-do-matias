@@ -86,39 +86,45 @@
       const btnX = baseX + pillW + btnGap;
       const btnY = y + (h - btnSize) / 2;
 
-      // Pill do nome
+      // Pill do nome (discreta, P1.8)
       ctx.save();
-      ctx.fillStyle = (isHovered || isOpen) ? 'rgba(20, 42, 34, 0.94)' : 'rgba(9, 20, 16, 0.8)';
+      ctx.shadowColor = 'rgba(0,0,0,0.18)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
+      ctx.fillStyle = (isHovered || isOpen) ? 'rgba(18, 34, 28, 0.92)' : 'rgba(12, 24, 20, 0.62)';
       roundRect(ctx, x, y, pillW, h, radius);
       ctx.fill();
-      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.78)' : (isHovered ? 'rgba(255, 207, 139, 0.55)' : 'rgba(201, 162, 74, 0.32)');
-      ctx.lineWidth = (isHovered || isOpen) ? 1.5 : 1;
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = isOpen ? 'rgba(255, 214, 150, 0.70)' : (isHovered ? 'rgba(255, 207, 139, 0.42)' : 'rgba(201, 162, 74, 0.18)');
+      ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillStyle = (isHovered || isOpen) ? '#fff1cf' : '#f0e0c6';
+      ctx.fillStyle = (isHovered || isOpen) ? '#f7eddc' : 'rgba(242,228,204,0.88)';
       ctx.font = `600 ${nameSize}px "Inter", sans-serif`;
       ctx.fillText(nameLabel, x + pillW / 2, y + h / 2 + px(0.5));
       ctx.restore();
 
-      // Botão discreto de info (abre/fecha ficha).
+      // Botão "i" discreto: visível só em hover/foco/seleção (P1.8), mas clicável.
       ctx.save();
-      const btnAlpha = isOpen ? 1 : (isHovered ? 0.95 : 0.55);
+      const btnAlpha = isOpen ? 0.95 : (isHovered ? 0.82 : 0.18);
       ctx.globalAlpha = btnAlpha;
-      ctx.fillStyle = isOpen ? 'rgba(201, 162, 74, 0.22)' : 'rgba(9, 20, 16, 0.72)';
+      ctx.fillStyle = isOpen ? 'rgba(201, 162, 74, 0.22)' : 'rgba(12, 24, 20, 0.55)';
       ctx.beginPath();
       ctx.arc(btnX + btnSize / 2, btnY + btnSize / 2, btnSize / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = isOpen ? 'rgba(255, 207, 139, 0.9)' : 'rgba(201, 162, 74, 0.7)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = isOpen ? 'rgba(255, 214, 150, 0.85)' : 'rgba(201, 162, 74, 0.35)';
+      ctx.lineWidth = 1;
       ctx.stroke();
       // Ícone "i"
-      ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
+      ctx.fillStyle = isOpen ? '#ffe9c2' : '#f0e0c6';
       const icx = btnX + btnSize / 2;
       const icy = btnY + btnSize / 2;
       ctx.beginPath();
       ctx.arc(icx, icy - px(4.2), px(1.5), 0, Math.PI * 2);
       ctx.fill();
       roundRect(ctx, icx - px(1.2), icy - px(1.5), px(2.4), px(7), px(1));
-      ctx.fillStyle = isOpen ? '#ffe3b4' : '#f0e0c6';
+      ctx.fillStyle = isOpen ? '#ffe9c2' : '#f0e0c6';
       ctx.fill();
       ctx.restore();
 
@@ -180,28 +186,32 @@
     char.messageProgress = targetProgress;
     const visibleLength = Math.floor(char.currentMessage.length * char.messageProgress);
     const visibleText = char.currentMessage.slice(0, visibleLength);
+
+    // Balão discreto acima da cabeça (não cobre o rosto).
     ctx.save();
     const bx = char.x;
-    const by = char.y - 72 * (char.scale || 1) - (char.bubbleLift || 0);
-    const k = clamp(0.95 / vp.scale, 0.7, 1.1);
-    const maxWidth = Math.min(340 * k, vp.visW - 24);
-    const padding = 18 * k;
-    const lineHeight = 27 * k;
-    const fontSize = Math.round(22 * k);
-    ctx.font = fontSize + 'px "Inter", sans-serif';
-    const short = (text && text.shortMsg) ? text.shortMsg(visibleText) : (visibleText.length <= 110 ? visibleText : visibleText.slice(0, 110) + '…');
-    let lines = wrapBubbleText(ctx, short, maxWidth - padding * 2);
+    const by = char.y - 170 * (char.scale || 1) - (char.bubbleLift || 0);
+    const fontSize = 15;
+    const lineHeight = 19;
+    const maxWidth = Math.min(240, vp.visW - 32);
+    const paddingX = 10;
+    const paddingY = 7;
+    ctx.font = '600 ' + fontSize + 'px "DM Sans", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    const short = (text && text.shortMsg) ? text.shortMsg(visibleText) : (visibleText.length <= 90 ? visibleText : visibleText.slice(0, 90) + '…');
+    let lines = wrapBubbleText(ctx, short, maxWidth - paddingX * 2);
     const MAX_LINES = 3;
     if (lines.length > MAX_LINES) {
       lines = lines.slice(0, MAX_LINES);
       let last = lines[MAX_LINES - 1];
-      while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth - padding * 2) {
+      while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth - paddingX * 2) {
         last = last.slice(0, -1);
       }
       lines[MAX_LINES - 1] = last.replace(/\s+\S*$/, '') + '…';
     }
-    const bw = Math.min(maxWidth, Math.max(150, ...lines.map(line => ctx.measureText(line).width + padding * 2)));
-    const bh = (lines.length * lineHeight) + padding * 2;
+    const bw = Math.max(...lines.map(line => ctx.measureText(line).width)) + paddingX * 2;
+    const bh = lines.length * lineHeight + paddingY * 2;
     const minX = vp.offsetX + 8;
     const maxX = vp.offsetX + vp.visW - bw - 8;
     const minY = vp.offsetY + 8;
@@ -209,42 +219,36 @@
     const startY = Math.max(minY, by - bh);
     const centerX = startX + bw / 2;
 
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 6;
-    ctx.fillStyle = '#fff6e9';
-    roundRect(ctx, startX, startY, bw, bh, 12 * k);
+    ctx.fillStyle = 'rgba(246, 237, 216, 0.94)';
+    roundRect(ctx, startX, startY, bw, bh, 8);
     ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = 'rgba(201, 162, 74, 0.45)';
+    ctx.strokeStyle = 'rgba(42, 26, 16, 0.75)';
     ctx.lineWidth = 1.5;
-    roundRect(ctx, startX, startY, bw, bh, 12 * k);
+    roundRect(ctx, startX, startY, bw, bh, 8);
     ctx.stroke();
 
-    const tailX = clamp(bx, startX + 16 * k, startX + bw - 16 * k);
+    const tailX = clamp(bx, startX + 12, startX + bw - 12);
     ctx.beginPath();
-    ctx.moveTo(tailX - 10 * k, startY + bh);
-    ctx.lineTo(tailX + 10 * k, startY + bh);
-    ctx.lineTo(tailX, startY + bh + 15 * k);
+    ctx.moveTo(tailX - 6, startY + bh);
+    ctx.lineTo(tailX + 6, startY + bh);
+    ctx.lineTo(tailX, startY + bh + 8);
     ctx.closePath();
-    ctx.fillStyle = '#fff6e9';
+    ctx.fillStyle = 'rgba(246, 237, 216, 0.94)';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(42, 26, 16, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tailX - 6, startY + bh);
+    ctx.lineTo(tailX, startY + bh + 8);
+    ctx.lineTo(tailX + 6, startY + bh);
+    ctx.stroke();
+    // tampa a linha interna do ponteiro
+    ctx.fillStyle = 'rgba(246, 237, 216, 0.96)';
+    ctx.fillRect(tailX - 5, startY + bh - 2, 10, 3);
 
-    ctx.fillStyle = '#2b1a12';
-    ctx.font = Math.round(22 * k) + 'px "Inter", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#2a1a10';
     for (let i = 0; i < lines.length; i++) {
-      ctx.fillText(lines[i], centerX, startY + padding + (i * lineHeight));
-    }
-    if (char.messageProgress < 1 && lines.length) {
-      const lastLineWidth = ctx.measureText(lines[lines.length - 1]).width;
-      const cursorX = centerX + lastLineWidth / 2 + 8;
-      const cursorY = startY + padding + (lines.length - 1) * lineHeight;
-      ctx.fillStyle = '#e2604a';
-      roundRect(ctx, cursorX, cursorY, 3, lineHeight - 4, 1.5);
-      ctx.fill();
+      ctx.fillText(lines[i], centerX, startY + paddingY + (i * lineHeight));
     }
     ctx.restore();
   }

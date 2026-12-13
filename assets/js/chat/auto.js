@@ -17,14 +17,33 @@
     return { min: a.MIN_DELAY_MS || 20000, max: a.MAX_DELAY_MS || 45000 };
   }
 
+  function isOn(el) {
+    if (!el) return false;
+    if (typeof el.checked === 'boolean') return Boolean(el.checked);
+    if (el.getAttribute) return el.getAttribute('aria-pressed') === 'true';
+    return false;
+  }
+
+  function setOn(el, value) {
+    if (!el) return;
+    const on = Boolean(value);
+    if (typeof el.checked === 'boolean') el.checked = on;
+    if (el.setAttribute) {
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      el.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    if (el.classList && el.classList.toggle) el.classList.toggle('is-on', on);
+  }
+
   function setAutoCount(count, opts) {
     const el = document.getElementById('auto-count');
     if (!el) return;
     const toggle = document.getElementById('auto-toggle');
-    const on = Boolean(toggle && toggle.checked);
+    const on = isOn(toggle);
     const paused = opts && opts.paused;
     if (!on && !paused) { el.textContent = 'Desligado'; return; }
     const n = Math.max(0, Number(count) || 0);
+    // "Pausado" só é exibido se algum estado legado marcar paused; o auto NÃO se pausa sozinho.
     if (paused) { el.textContent = n > 0 ? ('Pausado · ' + n + ' falas') : 'Pausado'; return; }
     el.textContent = n + ' ' + (n === 1 ? 'fala' : 'falas');
   }
@@ -238,7 +257,9 @@
     if (!character) return;
     const chatView = Boteco.ui && Boteco.ui.chatView;
     const controller = Boteco.chat && Boteco.chat.controller;
-    const safeText = String(text || '').slice(0, C.LIMITS.MESSAGE_LENGTH);
+    const strip = Boteco.text && Boteco.text.stripRoleplayActions;
+    const cleaned = strip ? strip(String(text || '')) : String(text || '');
+    const safeText = String(cleaned || text || '').slice(0, C.LIMITS.MESSAGE_LENGTH);
     if (controller && controller.recordMessage) {
       controller.recordMessage('assistant', character.name, safeText, character.id);
     } else {
@@ -316,18 +337,38 @@
     }
   }
 
+  function fallbackBarmanLine() {
+    const lines = [
+      'Perdi o fio da meada aqui. Puxa outro assunto que eu acompanho.',
+      'A conversa embaralhou aqui do meu lado. Quem puxa a próxima?',
+      'Me enrolei um pouco agora. Segue o jogo — o que mais tá rendendo por aí?',
+      'Tive um tropeço aqui e não consegui responder direito. Manda de novo?'
+    ];
+    return lines[Math.floor(Math.random() * lines.length)];
+  }
+
+  function gracefulFallback(auto) {
+    // Fallback natural: Matias fala uma fala curta. NÃO desliga/pausa o toggle — só o usuário controla.
+    const chars = activeCharacters();
+    var barman = null;
+    for (var i = 0; i < chars.length; i++) { if (chars[i].isBarman) { barman = chars[i]; break; } }
+    if (barman) {
+      try { speak(barman, fallbackBarmanLine()); } catch (_) {}
+    }
+  }
+
   async function run() {
     const state = Boteco.state;
     const toggle = document.getElementById('auto-toggle');
     const auto = state && state.auto;
     if (!state || !auto) return;
-    if (!toggle || !toggle.checked) { setAutoCount(auto.count || 0); return; }
+    if (!isOn(toggle)) { setAutoCount(auto.count || 0); return; }
     if (auto.running) return; // loop já ativo
     if (activeCharacters().length < 2) {
-      toggle.checked = false;
+      // Não desliga: só o usuário controla o toggle. Aguarda elenco suficiente.
       setAutoCount(auto.count || 0);
-      noteSystem('Papo espontâneo precisa de pelo menos 2 pessoas no bar.');
-      return;
+      noteSystem('Papo espontâneo ligado. Precisa de pelo menos 2 pessoas no bar — retomo assim que houver elenco.');
+      // segue para o loop, que já espera enquanto houver < 2 personagens
     }
 
     auto.running = true;
@@ -344,7 +385,7 @@
       while (true) {
         if (isAborted(auto, signal)) break;
         const t = document.getElementById('auto-toggle');
-        if (!t || !t.checked) break;
+        if (!isOn(t)) break;
         if (document.hidden) {
           await sleep((C.AUTO && C.AUTO.PAUSE_MS) || 3500, signal).catch(function () {});
           continue;
@@ -398,12 +439,12 @@
           auto.consecutiveErrors = (Number(auto.consecutiveErrors) || 0) + 1;
           const maxErr = (C.AUTO && C.AUTO.MAX_CONSECUTIVE_ERRORS) || 3;
           if (auto.consecutiveErrors >= maxErr) {
-            const tgl = document.getElementById('auto-toggle');
-            if (tgl) tgl.checked = false;
-            auto.paused = true;
-            setAutoCount(auto.count || 0, { paused: true });
-            noteSystem('Papo espontâneo pausado: ' + String(error && error.message ? error.message : 'falha ao gerar turno').slice(0, 180));
-            break;
+            // NÃO desliga o toggle (controle é do usuário). Fala fallback natural e faz backoff.
+            gracefulFallback(auto);
+            auto.consecutiveErrors = 0;
+            const backoffMs = 15000 + Math.random() * 10000;
+            await sleep(backoffMs, signal).catch(function () {});
+            continue;
           }
           await sleep(3000, signal).catch(function () {});
           continue;
@@ -417,7 +458,7 @@
 
         if (isAborted(auto, signal)) break;
         const t2 = document.getElementById('auto-toggle');
-        if (!t2 || !t2.checked) break;
+        if (!isOn(t2)) break;
         const d = delays();
         const waitMs = d.min + Math.random() * Math.max(0, d.max - d.min);
         await sleep(waitMs, signal).catch(function () {});
@@ -441,13 +482,13 @@
           const st3 = Boteco.state;
           const auto3 = st3 && st3.auto;
           const tgl3 = document.getElementById('auto-toggle');
-          if (tgl3 && tgl3.checked && auto3 && !auto3.aborted && !auto3.running) {
+          if (isOn(tgl3) && auto3 && !auto3.aborted && !auto3.running) {
             try { run(); } catch (_) {}
-          } else if (!tgl3 || !tgl3.checked) {
+          } else if (!isOn(tgl3)) {
             setAutoCount((auto3 && auto3.count) || 0, { paused: Boolean(auto3 && auto3.paused) });
           }
         });
-      } else if (!tgl2 || !tgl2.checked) {
+      } else if (!isOn(tgl2)) {
         setAutoCount(auto.count || 0, { paused: Boolean(auto.paused) });
       }
     }
@@ -456,11 +497,15 @@
   function bindToggle() {
     const toggle = document.getElementById('auto-toggle');
     if (!toggle) return;
-    toggle.addEventListener('change', function (e) {
+    const handler = function () {
       const state = Boteco.state;
       if (!state || !state.auto) return;
       clearTimeout(state.auto.timer);
-      if (e.target.checked) {
+      if (toggle.tagName === 'BUTTON' || (toggle.getAttribute && toggle.getAttribute('role') === 'switch')) {
+        setOn(toggle, !isOn(toggle));
+      }
+      const on = isOn(toggle);
+      if (on) {
         state.auto.aborted = false;
         state.auto.paused = false;
         var hasHistory = Array.isArray(state.conversationHistory) && state.conversationHistory.length > 0;
@@ -473,7 +518,9 @@
         abortCurrent();
         setAutoCount(state.auto.count || 0);
       }
-    });
+    };
+    if (toggle.tagName === 'BUTTON') toggle.addEventListener('click', handler);
+    else toggle.addEventListener('change', handler);
   }
 
   Boteco.chat = Boteco.chat || {};
